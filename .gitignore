@@ -122,3 +122,13 @@ docker/mariadb/init/*
 !docker/mariadb/init/.gitkeep
 *.sql
 *.sql.gz
+
+# Frontend: dependency & aset yang dijana (npm run build)
+node_modules/
+public/assets/css/
+public/assets/js/
+public/assets/vendor/
+public/assets/fonts/
+
+# Gambar asal (resolusi penuh) - tidak di-commit, versi dioptimumkan ada di public/assets/img
+resources/img-asal/

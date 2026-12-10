@@ -33,6 +33,7 @@ class Filters extends BaseFilters
         'cors'          => Cors::class,
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
+        'pemohon'       => \App\Filters\PemohonAuth::class,
         'performance'   => PerformanceMetrics::class,
     ];
 

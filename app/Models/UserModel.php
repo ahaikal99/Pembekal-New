@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+/**
+ * Jadual `users` sedia ada (dikongsi dengan sistem lama).
+ *
+ * Nota keselamatan: column `password_text` TIDAK boleh ditulis oleh sistem ini.
+ */
+class UserModel extends Model
+{
+    /** Role "Pengguna" (orang awam / pemohon) dalam jadual `roles`. */
+    public const ROLE_PEMOHON = 3;
+
+    public const STATUS_AKTIF = 1;
+
+    protected $table         = 'users';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
+    protected $useTimestamps = false; // jadual menggunakan timestamp unix sendiri
+
+    protected $allowedFields = [
+        'first_name', 'last_name', 'username', 'email_address', 'pending_email_address', 'phone',
+        'password', 'timezone', 'language', 'role', 'online_date', 'status', 'is_verified',
+        'oauth_identifier', 'registered_month_year', 'registered_at', 'registration_source',
+        'last_login', 'last_activity', 'updated_at',
+    ];
+
+    /** Peraturan validasi nama penuh. */
+    public static function peraturanNama(): array
+    {
+        return [
+            'rules'  => 'required|min_length[3]|max_length[150]|regex_match[/^[\p{L}\s\'\.\-@\/]+$/u]',
+            'errors' => [
+                'required'    => 'Sila masukkan nama penuh.',
+                'min_length'  => 'Nama penuh terlalu pendek.',
+                'max_length'  => 'Nama penuh tidak boleh melebihi 150 aksara.',
+                'regex_match' => 'Nama penuh hanya boleh mengandungi huruf dan simbol \' . - @ /',
+            ],
+        ];
+    }
+
+    /** Peraturan validasi no. telefon (selepas dinormalkan). */
+    public static function peraturanTelefon(): array
+    {
+        return [
+            'rules'  => 'required|regex_match[/^(01[0-9]{8,9}|0[2-9][0-9]{7,8})$/]',
+            'errors' => [
+                'required'    => 'Sila masukkan no. telefon.',
+                'regex_match' => 'No. telefon tidak sah. Contoh: 0123456789',
+            ],
+        ];
+    }
+
+    /** Peraturan kekuatan kata laluan baharu. */
+    public static function peraturanKataLaluan(): array
+    {
+        return [
+            'rules'  => 'required|min_length[8]|max_length[72]|regex_match[/[A-Z]/]|regex_match[/[a-z]/]|regex_match[/[0-9]/]',
+            'errors' => [
+                'required'    => 'Sila masukkan kata laluan.',
+                'min_length'  => 'Kata laluan mestilah sekurang-kurangnya 8 aksara.',
+                'max_length'  => 'Kata laluan tidak boleh melebihi 72 aksara.',
+                'regex_match' => 'Kata laluan mesti mengandungi huruf besar, huruf kecil dan nombor.',
+            ],
+        ];
+    }
+
+    /** Buang ruang, sengkang dan kod negara (+60 / 60) daripada no. telefon. */
+    public static function normalkanTelefon(string $telefon): string
+    {
+        $digit = preg_replace('/\D+/', '', $telefon);
+
+        return str_starts_with($digit, '60') ? substr($digit, 1) : $digit;
+    }
+
+    /** Normalkan nama: buang ruang berlebihan. */
+    public static function normalkanNama(string $nama): string
+    {
+        return preg_replace('/\s+/u', ' ', trim($nama));
+    }
+
+    /**
+     * Cari akaun pemohon (role Pengguna) berdasarkan e-mel.
+     */
+    public function cariPemohonIkutEmel(string $emel): ?array
+    {
+        return $this->where('email_address', $emel)
+            ->where('role', self::ROLE_PEMOHON)
+            ->first();
+    }
+
+    /**
+     * Daftar akaun pemohon baharu. Kata laluan di-hash menggunakan bcrypt
+     * (serasi dengan hash `$2y$` sedia ada dalam jadual).
+     */
+    public function daftarPemohon(string $nama, string $emel, string $telefon, string $kataLaluan): int
+    {
+        $sekarang = time();
+
+        return (int) $this->insert([
+            'first_name'            => $nama,
+            'last_name'             => null,
+            'username'              => $emel,
+            'email_address'         => $emel,
+            'pending_email_address' => '',
+            'phone'                 => $telefon,
+            'password'              => password_hash($kataLaluan, PASSWORD_BCRYPT),
+            'timezone'              => 'Asia/Kuala_Lumpur',
+            'language'              => 'malay',
+            'role'                  => self::ROLE_PEMOHON,
+            'online_date'           => date('Y-m-d', $sekarang),
+            'status'                => self::STATUS_AKTIF,
+            'is_verified'           => 0,
+            'oauth_identifier'      => '',
+            'registered_month_year' => date('m-Y', $sekarang),
+            'registered_at'         => $sekarang,
+            'registration_source'   => 1,
+        ], true);
+    }
+
+    /** Kemas kini nama & no. telefon pemohon. */
+    public function kemaskiniProfil(int $id, string $nama, string $telefon): bool
+    {
+        return $this->update($id, ['first_name' => $nama, 'phone' => $telefon, 'updated_at' => time()]);
+    }
+
+    /**
+     * Tukar kata laluan (bcrypt). Column `password_text` sengaja TIDAK disentuh.
+     */
+    public function tukarKataLaluan(int $id, string $kataLaluanBaru): bool
+    {
+        return $this->update($id, ['password' => password_hash($kataLaluanBaru, PASSWORD_BCRYPT), 'updated_at' => time()]);
+    }
+}

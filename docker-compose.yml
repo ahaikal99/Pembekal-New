@@ -61,6 +61,20 @@ services:
         condition: service_healthy
     networks: [pembekal]
 
+  # Build aset frontend (Tailwind + SweetAlert2). Tidak berjalan secara default.
+  #   docker compose run --rm node npm install
+  #   docker compose run --rm node npm run build
+  #   docker compose run --rm node npm run watch
+  node:
+    image: node:24-alpine
+    container_name: pembekal-node
+    working_dir: /app
+    user: "node"
+    volumes:
+      - ./:/app
+    profiles: ["tools"]
+    networks: [pembekal]
+
 volumes:
   dbdata:
 

@@ -20,3 +20,11 @@ docker-compose*.yml
 docker/mariadb/init
 *.sql
 *.sql.gz
+node_modules
+public/assets/css
+public/assets/js
+public/assets/vendor
+public/assets/fonts
+build
+db_change.txt
+resources/img-asal

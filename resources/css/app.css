@@ -1,0 +1,107 @@
+@import "tailwindcss" source(none);
+
+/* Fail yang diimbas untuk kelas Tailwind */
+@source "../../app/Views";
+@source "../js";
+
+@font-face {
+    font-family: "Plus Jakarta Sans Variable";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("../fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@theme {
+    --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* Warna jenama: biru air PAIP */
+    --color-brand-50: #eef7ff;
+    --color-brand-100: #d9edff;
+    --color-brand-200: #bce0ff;
+    --color-brand-300: #8eceff;
+    --color-brand-400: #59b1ff;
+    --color-brand-500: #338ffc;
+    --color-brand-600: #1d70f1;
+    --color-brand-700: #155ade;
+    --color-brand-800: #1849b4;
+    --color-brand-900: #1a418e;
+    --color-brand-950: #0b1b3f;
+
+    /* Aksen: kuning keselamatan (topi keledar kontraktor) */
+    --color-accent-300: #fcd96a;
+    --color-accent-400: #fbc93d;
+    --color-accent-500: #f5ad0b;
+
+    --animate-float: float 6s ease-in-out infinite;
+    --animate-float-slow: float 8s ease-in-out infinite;
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+}
+
+@layer base {
+    html { scroll-behavior: smooth; }
+    body { @apply bg-white font-sans text-slate-700 antialiased; }
+    ::selection { @apply bg-brand-200 text-brand-950; }
+    [x-cloak] { display: none; }
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold
+           transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 cursor-pointer;
+}
+@utility btn-primary {
+    @apply btn bg-brand-600 text-white shadow-lg shadow-brand-600/25 hover:bg-brand-700 hover:-translate-y-0.5
+           focus-visible:outline-brand-600;
+}
+@utility btn-accent {
+    @apply btn bg-accent-400 text-brand-950 shadow-lg shadow-accent-500/25 hover:bg-accent-300 hover:-translate-y-0.5
+           focus-visible:outline-accent-400;
+}
+@utility btn-ghost {
+    @apply btn bg-white/10 text-white ring-1 ring-white/25 backdrop-blur hover:bg-white/20 focus-visible:outline-white;
+}
+@utility btn-outline {
+    @apply btn bg-white text-brand-900 ring-1 ring-slate-200 hover:ring-brand-300 hover:text-brand-700
+           focus-visible:outline-brand-600;
+}
+@utility section-eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold uppercase
+           tracking-wider text-brand-700 ring-1 ring-brand-100;
+}
+@utility section-title {
+    @apply mt-4 text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl;
+}
+
+/* SweetAlert2: selaraskan dengan tema */
+.swal2-popup { font-family: var(--font-sans); border-radius: 1.25rem !important; }
+.swal2-title { color: var(--color-brand-950) !important; }
+.swal2-styled.swal2-confirm { background-color: var(--color-brand-600) !important; border-radius: .75rem !important; }
+.swal2-styled.swal2-cancel { border-radius: .75rem !important; }
+.swal2-input { border-radius: .75rem !important; }
+.swal2-input:focus { border-color: var(--color-brand-400) !important; box-shadow: 0 0 0 3px var(--color-brand-100) !important; }
+
+/* Animasi muncul semasa skrol (hanya bila JS aktif) */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+/* ---------- Tema air: gelombang & gelembung ---------- */
+@keyframes gelombang { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes gelembung {
+    0%   { transform: translateY(0) scale(1); opacity: 0; }
+    15%  { opacity: .6; }
+    100% { transform: translateY(-220px) scale(1.15); opacity: 0; }
+}
+.gelombang { width: 200%; animation: gelombang 14s linear infinite; }
+.gelombang-perlahan { width: 200%; animation: gelombang 22s linear infinite reverse; }
+.gelembung { animation: gelembung 9s ease-in infinite; }
+.gelembung:nth-child(2) { animation-delay: 2.5s; animation-duration: 11s; }
+.gelembung:nth-child(3) { animation-delay: 5s; animation-duration: 8s; }
+.gelembung:nth-child(4) { animation-delay: 1.2s; animation-duration: 12s; }
+.gelembung:nth-child(5) { animation-delay: 6.5s; animation-duration: 10s; }
+@media (prefers-reduced-motion: reduce) {
+    .gelombang, .gelombang-perlahan, .gelembung { animation: none; }
+}

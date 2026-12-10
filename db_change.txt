@@ -1,0 +1,31 @@
+================================================================================
+ REKOD PERUBAHAN DATABASE - Sistem Pembekal (DB: Pembekal)
+ Jalankan mengikut turutan pada server production.
+================================================================================
+
+--------------------------------------------------------------------------------
+[1] 2026-12-10 - Besarkan users.first_name untuk simpan nama penuh
+--------------------------------------------------------------------------------
+Sebab : Borang daftar pemohon menyimpan "Nama Penuh" dalam first_name.
+        Saiz asal VARCHAR(25) terlalu pendek (2,074 rekod sedia ada sudah
+        terpotong pada 25 aksara). Hanya membesarkan saiz - tiada data berubah.
+
+ALTER TABLE users MODIFY first_name VARCHAR(150) NOT NULL;
+
+--------------------------------------------------------------------------------
+[2] 2026-12-10 - Index pada maklumat_latar_belakang.loid
+--------------------------------------------------------------------------------
+Sebab : Papan pemuka pemohon menyenaraikan syarikat berdasarkan
+        maklumat_latar_belakang.loid = users.id. Tanpa index, setiap paparan
+        mengimbas keseluruhan jadual. Tiada data berubah.
+
+ALTER TABLE maklumat_latar_belakang ADD INDEX idx_loid (loid);
+
+--------------------------------------------------------------------------------
+[3] 2026-12-10 - Index pada rekod_kaunter.NoRujukan
+--------------------------------------------------------------------------------
+Sebab : Papan pemuka memaparkan ulasan semakan kaunter terkini (rekod_kaunter)
+        bagi setiap syarikat berdasarkan NoRujukan. Tiada data berubah.
+
+ALTER TABLE rekod_kaunter ADD INDEX idx_norujukan (NoRujukan, rkid);
+

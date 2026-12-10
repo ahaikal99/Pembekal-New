@@ -11,6 +11,18 @@ RUN composer install --no-dev --no-scripts --no-interaction --prefer-dist \
         --optimize-autoloader --classmap-authoritative --ignore-platform-req=ext-*
 
 ############################
+# Stage 1b: aset frontend (Tailwind CSS + SweetAlert2)
+############################
+FROM node:24-alpine AS assets
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY scripts ./scripts
+COPY resources ./resources
+COPY app/Views ./app/Views
+RUN npm run build
+
+############################
 # Stage 2: base runtime
 ############################
 FROM php:8.5.13-apache AS base
@@ -53,8 +65,12 @@ RUN cp /usr/local/etc/php/php.ini-production /usr/local/etc/php/php.ini
 COPY docker/php/php-prod.ini /usr/local/etc/php/conf.d/zz-pembekal-prod.ini
 COPY --chown=root:root . /var/www/html
 COPY --from=vendor --chown=root:root /app/vendor /var/www/html/vendor
+COPY --from=assets --chown=root:root /app/public/assets/css /var/www/html/public/assets/css
+COPY --from=assets --chown=root:root /app/public/assets/js /var/www/html/public/assets/js
+COPY --from=assets --chown=root:root /app/public/assets/vendor /var/www/html/public/assets/vendor
+COPY --from=assets --chown=root:root /app/public/assets/fonts /var/www/html/public/assets/fonts
 # Kod read-only untuk www-data; hanya writable/ boleh ditulis
-RUN rm -rf /var/www/html/docker /var/www/html/tests \
+RUN rm -rf /var/www/html/docker /var/www/html/tests /var/www/html/resources /var/www/html/scripts /var/www/html/package*.json \
  && chown -R www-data:www-data /var/www/html/writable \
  && find /var/www/html/writable -type d -exec chmod 750 {} \;
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \

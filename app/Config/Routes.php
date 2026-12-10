@@ -3,4 +3,39 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-$routes->get('/', 'Home::index');
+$routes->get('/', 'Home::index', ['as' => 'landing']);
+$routes->post('semak-status', 'SemakStatus::semak', ['as' => 'semak.status']);
+
+// ---------------------------------------------------------------------------
+// Portal Pemohon (orang awam)
+// ---------------------------------------------------------------------------
+$routes->group('', ['filter' => 'pemohon:tetamu'], static function (RouteCollection $routes): void {
+    $routes->get('log-masuk', 'Pemohon\Auth::login', ['as' => 'pemohon.login']);
+    $routes->post('log-masuk', 'Pemohon\Auth::prosesLogin', ['as' => 'pemohon.login.proses']);
+    $routes->get('daftar', 'Pemohon\Auth::daftar', ['as' => 'pemohon.daftar']);
+    $routes->post('daftar', 'Pemohon\Auth::prosesDaftar', ['as' => 'pemohon.daftar.proses']);
+});
+
+$routes->group('public', ['filter' => 'pemohon'], static function (RouteCollection $routes): void {
+    $routes->get('/', 'Pemohon\Dashboard::index', ['as' => 'pemohon.dashboard']);
+
+    // Profil & tetapan akaun
+    $routes->get('profil', 'Pemohon\Profil::index', ['as' => 'pemohon.profil']);
+    $routes->post('profil', 'Pemohon\Profil::simpan', ['as' => 'pemohon.profil.simpan']);
+    $routes->get('tetapan', 'Pemohon\Tetapan::index', ['as' => 'pemohon.tetapan']);
+    $routes->post('tetapan/kata-laluan', 'Pemohon\Tetapan::tukarKataLaluan', ['as' => 'pemohon.tetapan.katalaluan']);
+
+    // Daftar syarikat: semak No. syarikat -> maklumat syarikat
+    $routes->get('daftar-syarikat', 'Pemohon\DaftarSyarikat::index', ['as' => 'pemohon.syarikat.daftar']);
+    $routes->post('daftar-syarikat/semak', 'Pemohon\DaftarSyarikat::semak', ['as' => 'pemohon.syarikat.semak']);
+    $routes->post('daftar-syarikat/tukar', 'Pemohon\DaftarSyarikat::tukar', ['as' => 'pemohon.syarikat.tukar']);
+    $routes->post('daftar-syarikat', 'Pemohon\DaftarSyarikat::simpan', ['as' => 'pemohon.syarikat.simpan']);
+});
+$routes->post('log-keluar', 'Pemohon\Auth::logout', ['as' => 'pemohon.logout']);
+
+// ---------------------------------------------------------------------------
+// Portal Pegawai (manager)
+// ---------------------------------------------------------------------------
+$routes->group('manager', static function (RouteCollection $routes): void {
+    $routes->get('/', 'Home::akanDatang/manager', ['as' => 'manager.home']);
+});

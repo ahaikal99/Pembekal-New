@@ -28,7 +28,24 @@ cp .env.example .env          # isi kata laluan DB (sudah dijana jika .env wujud
 docker compose up -d --build
 docker compose exec app composer install
 docker compose exec app php spark key:generate   # jika encryption.key kosong
+
+# Aset frontend (Tailwind CSS v4 + SweetAlert2) - dijalankan melalui container Node
+docker compose run --rm node npm install
+docker compose run --rm node npm run build
 ```
+
+### Frontend
+
+| Fail | Keterangan |
+|------|------------|
+| `resources/css/app.css` | Sumber Tailwind (tema warna, font, komponen `btn-*`) |
+| `resources/js/app.js` | Skrip halaman (menu, animasi, SweetAlert2) |
+| `public/assets/img/` | Ilustrasi SVG |
+| `public/assets/{css,js,vendor,fonts}/` | **Dijana** oleh `npm run build` — tidak di-commit |
+
+Semasa membangunkan view, jalankan `docker compose run --rm node npm run watch` supaya CSS dijana semula secara automatik.
+Semua aset di-host sendiri (tiada CDN) supaya serasi dengan Content-Security-Policy di production.
+Image production membina aset secara automatik (stage `assets` dalam Dockerfile).
 
 - Aplikasi: http://localhost:8080
 - phpMyAdmin: http://localhost:8081 (log masuk dengan `DB_USERNAME` / `DB_PASSWORD`)

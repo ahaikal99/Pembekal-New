@@ -1,0 +1,20 @@
+{
+  "name": "sistem-pembekal-assets",
+  "private": true,
+  "description": "Frontend assets (Tailwind CSS + SweetAlert2) untuk Sistem Pembekal",
+  "scripts": {
+    "build": "npm run vendor && npm run build:css && npm run build:js",
+    "build:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --minify",
+    "build:js": "node scripts/build-js.mjs",
+    "watch": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --watch=always",
+    "vendor": "node scripts/copy-vendor.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "sweetalert2": "^11.26.26"
+  }
+}
