@@ -1,0 +1,28 @@
+# Sistem Pembekal - Production override (Ubuntu 24.04 + Apache host sebagai reverse proxy)
+# Guna: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  app:
+    build:
+      target: prod
+    image: pembekal-app:prod
+    volumes: !override
+      - ./.env:/var/www/html/.env:ro
+      - writable:/var/www/html/writable
+    read_only: false
+    security_opt:
+      - no-new-privileges:true
+
+  db:
+    ports: !reset []
+    security_opt:
+      - no-new-privileges:true
+
+  # phpMyAdmin hanya bind ke 127.0.0.1 -> akses melalui SSH tunnel sahaja:
+  #   ssh -L 8081:127.0.0.1:8081 user@server  lalu buka http://localhost:8081
+  phpmyadmin:
+    profiles: ["tools"]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  writable:
