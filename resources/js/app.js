@@ -5,13 +5,56 @@
 (() => {
     'use strict';
 
+    /* ---------- SweetAlert2: tema Sistem Pembekal ---------- */
+    // Butang & elemen digayakan oleh CSS (resources/css/app.css, bahagian "SweetAlert2")
+    const Alert = Swal.mixin({
+        buttonsStyling: false,
+        reverseButtons: true,
+        showCloseButton: true,
+        closeButtonHtml: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.3 5.2a.75.75 0 0 0-1.06 1.06L8.94 10l-3.7 3.7a.75.75 0 1 0 1.06 1.06L10 11.06l3.7 3.7a.75.75 0 1 0 1.06-1.06L11.06 10l3.7-3.7a.75.75 0 0 0-1.06-1.06L10 8.94 6.3 5.2Z"/></svg>',
+        confirmButtonText: 'Baik',
+        cancelButtonText: 'Batal',
+        customClass: {
+            container: 'paip-swal-latar',
+            popup: 'paip-swal',
+            icon: 'paip-swal-ikon',
+            title: 'paip-swal-tajuk',
+            htmlContainer: 'paip-swal-teks',
+            actions: 'paip-swal-tindakan',
+            confirmButton: 'paip-swal-butang paip-swal-sahkan',
+            cancelButton: 'paip-swal-butang paip-swal-batal',
+            denyButton: 'paip-swal-butang paip-swal-tolak',
+            closeButton: 'paip-swal-tutup',
+            input: 'paip-swal-input',
+            validationMessage: 'paip-swal-ralat',
+        },
+    });
+
     const Toast = () => Swal.mixin({
         toast: true,
         position: 'top-end',
         showConfirmButton: false,
-        timer: 4000,
+        showCloseButton: true,
+        closeButtonHtml: '&times;',
+        timer: 4500,
         timerProgressBar: true,
+        customClass: {
+            container: 'paip-toast-bekas',
+            popup: 'paip-toast',
+            title: 'paip-toast-tajuk',
+            icon: 'paip-toast-ikon',
+            closeButton: 'paip-toast-tutup',
+            timerProgressBar: 'paip-toast-masa',
+        },
+        didOpen: (toast) => {
+            toast.addEventListener('mouseenter', Swal.stopTimer);
+            toast.addEventListener('mouseleave', Swal.resumeTimer);
+        },
     });
+
+    // Untuk kegunaan halaman lain
+    window.PaipAlert = Alert;
+    window.PaipToast = Toast;
 
     /* ---------- Header: tukar gaya bila skrol ---------- */
     const header = document.querySelector('[data-header]');
@@ -65,7 +108,7 @@
         const el = e.target.closest('[data-swal="coming-soon"]');
         if (!el) return;
         e.preventDefault();
-        Swal.fire({
+        Alert.fire({
             icon: 'info',
             title: 'Akan dibuka tidak lama lagi',
             text: `${el.dataset.feature || 'Fungsi ini'} sedang dalam pembangunan dan akan dibuka tidak lama lagi.`,
@@ -150,6 +193,128 @@
         };
         select.addEventListener('change', kemaskini);
         kemaskini();
+    });
+
+    /* ---------- Pengira aksara (data-kiraan-untuk="id-medan") ---------- */
+    document.querySelectorAll('[data-kiraan-untuk]').forEach((label) => {
+        const medan = document.getElementById(label.dataset.kiraanUntuk);
+        if (!medan) return;
+        const maks = Number(medan.getAttribute('maxlength')) || 0;
+        const kemaskini = () => { label.textContent = `${medan.value.length}/${maks}`; };
+        medan.addEventListener('input', kemaskini);
+        kemaskini();
+    });
+
+    /* ---------- Zon lampiran: seret & lepas, pilih fail, tampal screenshot ---------- */
+    document.querySelectorAll('[data-zon-lampiran]').forEach((zon) => {
+        const input = zon.querySelector('input[type="file"]');
+        const zonLepas = zon.querySelector('[data-zon-lepas]');
+        const senarai = zon.querySelector('[data-senarai-lampiran]');
+        if (!input || !zonLepas || !senarai || typeof DataTransfer === 'undefined') return;
+
+        const maksFail = Number(zon.dataset.maksFail) || 3;
+        const maksSaiz = Number(zon.dataset.maksSaiz) || 5 * 1024 * 1024;
+        const jenisSah = ['image/png', 'image/jpeg', 'application/pdf'];
+        let fail = [];
+
+        const amaran = (mesej) => window.PaipToast?.().fire({ icon: 'warning', title: mesej });
+        const saiz = (b) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
+
+        const segerak = () => {
+            const dt = new DataTransfer();
+            fail.forEach((f) => dt.items.add(f));
+            input.files = dt.files;
+        };
+
+        const papar = () => {
+            senarai.querySelectorAll('img[src^="blob:"]').forEach((img) => URL.revokeObjectURL(img.src));
+            senarai.replaceChildren();
+            fail.forEach((f, i) => {
+                const li = document.createElement('li');
+                li.className = 'group relative overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200';
+
+                let pratonton;
+                if (f.type.startsWith('image/')) {
+                    pratonton = document.createElement('img');
+                    pratonton.src = URL.createObjectURL(f);
+                    pratonton.alt = f.name;
+                    pratonton.className = 'aspect-[4/3] w-full bg-slate-50 object-cover';
+                } else {
+                    pratonton = document.createElement('span');
+                    pratonton.className = 'grid aspect-[4/3] w-full place-items-center bg-red-50 text-sm font-bold text-red-500';
+                    pratonton.textContent = 'PDF';
+                }
+
+                const info = document.createElement('span');
+                info.className = 'block border-t border-slate-100 px-3 py-2';
+                const nama = document.createElement('span');
+                nama.className = 'block truncate text-xs font-medium text-slate-700';
+                nama.textContent = f.name;
+                const ukuran = document.createElement('span');
+                ukuran.className = 'block text-[11px] text-slate-400';
+                ukuran.textContent = saiz(f.size);
+                info.append(nama, ukuran);
+
+                const buang = document.createElement('button');
+                buang.type = 'button';
+                buang.className = 'absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-white/90 text-slate-500 shadow ring-1 ring-slate-200 transition hover:bg-red-500 hover:text-white cursor-pointer';
+                buang.setAttribute('aria-label', `Buang ${f.name}`);
+                buang.innerHTML = '<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.3 5.2a.75.75 0 0 0-1.06 1.06L8.94 10l-3.7 3.7a.75.75 0 1 0 1.06 1.06L10 11.06l3.7 3.7a.75.75 0 1 0 1.06-1.06L11.06 10l3.7-3.7a.75.75 0 0 0-1.06-1.06L10 8.94 6.3 5.2Z"/></svg>';
+                buang.addEventListener('click', () => { fail.splice(i, 1); segerak(); papar(); });
+
+                li.append(pratonton, info, buang);
+                senarai.append(li);
+            });
+        };
+
+        const tambah = (senaraiBaru) => {
+            for (const f of senaraiBaru) {
+                if (fail.length >= maksFail) { amaran(`Maksimum ${maksFail} lampiran sahaja.`); break; }
+                if (!jenisSah.includes(f.type)) { amaran(`"${f.name}" bukan fail PNG, JPG atau PDF.`); continue; }
+                if (f.size > maksSaiz) { amaran(`"${f.name}" melebihi had 5MB.`); continue; }
+                fail.push(f);
+            }
+            segerak();
+            papar();
+        };
+
+        input.addEventListener('change', () => { const baru = [...input.files]; segerak(); tambah(baru); });
+
+        ['dragenter', 'dragover'].forEach((ev) => zonLepas.addEventListener(ev, (e) => { e.preventDefault(); zonLepas.dataset.seret = ''; }));
+        ['dragleave', 'drop'].forEach((ev) => zonLepas.addEventListener(ev, (e) => { e.preventDefault(); delete zonLepas.dataset.seret; }));
+        zonLepas.addEventListener('drop', (e) => tambah([...(e.dataTransfer?.files || [])]));
+
+        // Tampal screenshot dari papan klip (Ctrl+V / Cmd+V) di mana-mana dalam halaman
+        document.addEventListener('paste', (e) => {
+            const imej = [...(e.clipboardData?.items || [])]
+                .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+                .map((item) => item.getAsFile())
+                .filter(Boolean)
+                .map((f, i) => new File([f], `screenshot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}${i ? '-' + i : ''}.png`, { type: f.type }));
+            if (imej.length === 0) return;
+            e.preventDefault();
+            tambah(imej);
+            window.PaipToast?.().fire({ icon: 'success', title: 'Screenshot ditambah sebagai lampiran.' });
+        });
+    });
+
+    /* ---------- Pengesahan sebelum hantar borang (data-sahkan="Soalan?") ---------- */
+    document.querySelectorAll('form[data-sahkan]').forEach((borang) => {
+        borang.addEventListener('submit', async (e) => {
+            if (borang.dataset.disahkan === '1') return;
+            e.preventDefault();
+            const { isConfirmed } = await Alert.fire({
+                icon: 'question',
+                title: borang.dataset.sahkan,
+                text: borang.dataset.sahkanTeks || '',
+                showCancelButton: true,
+                confirmButtonText: borang.dataset.sahkanButang || 'Ya, teruskan',
+            });
+            if (isConfirmed) {
+                borang.dataset.disahkan = '1';
+                borang.requestSubmit();
+            }
+        });
     });
 
     /* ---------- Mesej flash dari server ---------- */

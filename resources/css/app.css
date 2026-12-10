@@ -76,13 +76,82 @@
     @apply mt-4 text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl;
 }
 
-/* SweetAlert2: selaraskan dengan tema */
-.swal2-popup { font-family: var(--font-sans); border-radius: 1.25rem !important; }
-.swal2-title { color: var(--color-brand-950) !important; }
-.swal2-styled.swal2-confirm { background-color: var(--color-brand-600) !important; border-radius: .75rem !important; }
-.swal2-styled.swal2-cancel { border-radius: .75rem !important; }
-.swal2-input { border-radius: .75rem !important; }
-.swal2-input:focus { border-color: var(--color-brand-400) !important; box-shadow: 0 0 0 3px var(--color-brand-100) !important; }
+/* ================================================================
+   SweetAlert2 - tema Sistem Pembekal (air)
+   ================================================================ */
+.paip-swal-latar.swal2-backdrop-show { background: rgb(11 27 63 / .45) !important; backdrop-filter: blur(6px); }
+
+.paip-swal {
+    @apply relative w-[26rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl bg-white px-7 pt-9 pb-7 font-sans shadow-2xl shadow-brand-950/25 ring-1 ring-slate-900/5;
+    /* jalur air di bahagian atas */
+    background-image:
+        radial-gradient(120% 70% at 50% -20%, var(--color-sky-100) 0%, transparent 60%),
+        linear-gradient(white, white);
+}
+.paip-swal::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 5px;
+    background: linear-gradient(90deg, var(--color-sky-400), var(--color-brand-600), var(--color-brand-800));
+}
+.paip-swal-tajuk { @apply !p-0 !pt-2 text-xl !font-bold tracking-tight !text-brand-950; }
+.paip-swal-teks { @apply !mx-0 !mt-2 !p-0 text-sm leading-relaxed !text-slate-500; }
+.paip-swal-tindakan { @apply !mt-7 !w-full flex-col-reverse gap-2.5 sm:flex-row sm:justify-center; }
+.paip-swal-butang {
+    @apply inline-flex min-w-28 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition duration-200
+           focus-visible:outline-2 focus-visible:outline-offset-2;
+}
+.paip-swal-sahkan { @apply bg-gradient-to-r from-sky-500 to-brand-600 text-white shadow-lg shadow-brand-600/25 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-brand-600; }
+.paip-swal-batal { @apply bg-slate-100 text-slate-700 hover:bg-slate-200 focus-visible:outline-slate-400; }
+.paip-swal-tolak { @apply bg-red-50 text-red-700 ring-1 ring-red-200 hover:bg-red-100 focus-visible:outline-red-500; }
+.paip-swal-tutup {
+    @apply !absolute !top-3 !right-3 !grid !size-8 place-items-center !rounded-full !text-slate-400 transition hover:!bg-slate-100 hover:!text-slate-600 focus:!shadow-none;
+}
+.paip-swal-tutup svg { @apply size-4; }
+.paip-swal-input {
+    @apply !mx-0 !mt-5 !w-full !rounded-xl !border-0 !px-4 !py-3 !text-sm !text-brand-950 !shadow-sm !ring-1 !ring-slate-200 focus:!ring-2 focus:!ring-brand-500;
+}
+.paip-swal-ralat { @apply !mx-0 !mt-3 !rounded-xl !bg-red-50 !text-xs !font-medium !text-red-700; }
+
+/* Ikon: dalam bulatan berwarna lembut */
+.paip-swal-ikon.swal2-icon { @apply !m-0 !mx-auto; zoom: .8; }
+.paip-swal-ikon.swal2-icon .swal2-icon-content { @apply !font-bold; }
+.paip-swal-ikon.swal2-info     { @apply !border-sky-200 !bg-sky-50 !text-sky-500; }
+.paip-swal-ikon.swal2-question { @apply !border-brand-200 !bg-brand-50 !text-brand-600; }
+.paip-swal-ikon.swal2-warning  { @apply !border-amber-200 !bg-amber-50 !text-amber-500; }
+.paip-swal-ikon.swal2-error    { @apply !border-red-200 !bg-red-50; }
+.paip-swal-ikon.swal2-error [class^="swal2-x-mark-line"] { @apply !bg-red-500; }
+.paip-swal-ikon.swal2-success  { @apply !border-emerald-200 !bg-emerald-50; }
+.paip-swal-ikon.swal2-success [class^="swal2-success-line"] { @apply !bg-emerald-500; }
+.paip-swal-ikon.swal2-success .swal2-success-ring { @apply !border-emerald-200; }
+.paip-swal-ikon.swal2-success [class^="swal2-success-circular-line"],
+.paip-swal-ikon.swal2-success .swal2-success-fix { @apply !bg-transparent; }
+
+/* Toast */
+.paip-toast-bekas { @apply !p-4 sm:!p-6; }
+.paip-toast {
+    @apply !relative !flex !items-center !gap-3 !overflow-hidden !rounded-2xl !bg-white !py-3.5 !pr-10 !pl-4 font-sans !shadow-xl !shadow-slate-900/10 !ring-1 !ring-slate-900/5;
+}
+.paip-toast::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--color-sky-500); }
+.paip-toast:has(.swal2-success)::before { background: var(--color-emerald-500); }
+.paip-toast:has(.swal2-error)::before { background: var(--color-red-500); }
+.paip-toast:has(.swal2-warning)::before { background: var(--color-amber-500); }
+.paip-toast-tajuk { @apply !m-0 !p-0 !text-sm !font-semibold !text-brand-950; }
+.paip-toast-ikon.swal2-icon { @apply !m-0 !size-8 !min-w-8 !border-2; }
+.paip-toast-ikon.swal2-icon .swal2-icon-content { @apply !text-lg; }
+.paip-toast-ikon.swal2-info    { @apply !border-sky-200 !bg-sky-50 !text-sky-500; }
+.paip-toast-ikon.swal2-warning { @apply !border-amber-200 !bg-amber-50 !text-amber-500; }
+.paip-toast-ikon.swal2-error   { @apply !border-red-200 !bg-red-50; }
+.paip-toast-ikon.swal2-error [class^="swal2-x-mark-line"] { @apply !bg-red-500; }
+.paip-toast-ikon.swal2-success { @apply !border-emerald-200 !bg-emerald-50; }
+.paip-toast-ikon.swal2-success [class^="swal2-success-line"] { @apply !bg-emerald-500; }
+.paip-toast-ikon.swal2-success .swal2-success-ring { @apply !border-emerald-200; }
+.paip-toast-ikon.swal2-success [class^="swal2-success-circular-line"],
+.paip-toast-ikon.swal2-success .swal2-success-fix { @apply !bg-transparent; }
+.paip-toast-tutup { @apply !absolute !top-1/2 !right-2 !size-7 !-translate-y-1/2 !rounded-full !text-lg !text-slate-400 hover:!bg-slate-100 hover:!text-slate-600 focus:!shadow-none; }
+.paip-toast-masa { @apply !h-[3px] !bg-gradient-to-r !from-sky-400 !to-brand-600; }
+
+@media (prefers-reduced-motion: reduce) {
+    .paip-swal-sahkan { @apply hover:translate-y-0; }
+}
 
 /* Animasi muncul semasa skrol (hanya bila JS aktif) */
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }

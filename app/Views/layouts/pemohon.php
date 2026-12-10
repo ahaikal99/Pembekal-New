@@ -32,12 +32,33 @@
                 </span>
             </a>
 
-            <!-- Soalan lazim -->
-            <a href="<?= url_to('landing') ?>#soalan" class="ml-auto inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-sky-50 hover:text-brand-700 sm:px-4" title="Soalan Lazim">
-                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
-                <span class="hidden sm:inline">Soalan Lazim</span>
-                <span class="sr-only sm:hidden">Soalan Lazim</span>
-            </a>
+            <!-- Bantuan -->
+            <div class="relative ml-auto" data-dropdown>
+                <button type="button" data-dropdown-toggle aria-expanded="false" aria-haspopup="menu" aria-controls="menu-bantuan"
+                        class="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-sky-50 hover:text-brand-700 aria-expanded:bg-sky-50 aria-expanded:text-brand-700 sm:px-4 cursor-pointer">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
+                    <span class="hidden sm:inline">Bantuan</span>
+                    <span class="sr-only sm:hidden">Bantuan</span>
+                </button>
+                <div id="menu-bantuan" data-dropdown-menu hidden role="menu"
+                     class="absolute right-0 mt-3 w-72 overflow-hidden rounded-2xl bg-white p-2 shadow-2xl shadow-slate-900/10 ring-1 ring-slate-200">
+                    <?php foreach ([
+                        [url_to('pemohon.aduan.baru') . '?dari=' . rawurlencode(service('request')->getUri()->getPath()), 'Hantar Aduan', 'Laporkan ralat atau masalah', 'M12 5v14M5 12h14', 'from-sky-400 to-brand-600 text-white'],
+                        [url_to('pemohon.aduan'), 'Aduan Saya', 'Semak status aduan anda', 'M9 12h6M9 16h6M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z', 'from-slate-100 to-slate-100 text-slate-500'],
+                        [url_to('landing') . '#soalan', 'Soalan Lazim', 'Jawapan kepada soalan biasa', 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01', 'from-slate-100 to-slate-100 text-slate-500'],
+                    ] as [$href, $label, $huraian, $ikon, $warna]): ?>
+                        <a href="<?= esc($href, 'attr') ?>" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-slate-50">
+                            <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br <?= $warna ?>">
+                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<?= $ikon ?>"/></svg>
+                            </span>
+                            <span class="leading-tight">
+                                <span class="block text-sm font-semibold text-brand-950"><?= esc($label) ?></span>
+                                <span class="block text-xs text-slate-500"><?= esc($huraian) ?></span>
+                            </span>
+                        </a>
+                    <?php endforeach ?>
+                </div>
+            </div>
 
             <!-- Menu pengguna -->
             <div class="relative" data-dropdown>

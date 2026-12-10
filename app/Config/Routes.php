@@ -25,6 +25,16 @@ $routes->group('public', ['filter' => 'pemohon'], static function (RouteCollecti
     $routes->get('tetapan', 'Pemohon\Tetapan::index', ['as' => 'pemohon.tetapan']);
     $routes->post('tetapan/kata-laluan', 'Pemohon\Tetapan::tukarKataLaluan', ['as' => 'pemohon.tetapan.katalaluan']);
 
+    // Bantuan & aduan (helpdesk sedia ada)
+    $routes->get('aduan', 'Pemohon\Aduan::index', ['as' => 'pemohon.aduan']);
+    $routes->get('aduan/baru', 'Pemohon\Aduan::baru', ['as' => 'pemohon.aduan.baru']);
+    $routes->post('aduan', 'Pemohon\Aduan::simpan', ['as' => 'pemohon.aduan.simpan']);
+    $routes->get('aduan/(:num)', 'Pemohon\Aduan::lihat/$1', ['as' => 'pemohon.aduan.lihat']);
+    $routes->get('aduan/(:num)/lampiran/(:num)', 'Pemohon\Aduan::lampiran/$1/$2', ['as' => 'pemohon.aduan.lampiran']);
+    $routes->post('aduan/(:num)/balas', 'Pemohon\Aduan::balas/$1', ['as' => 'pemohon.aduan.balas']);
+    $routes->post('aduan/(:num)/tutup', 'Pemohon\Aduan::tutup/$1', ['as' => 'pemohon.aduan.tutup']);
+    $routes->get('aduan/(:num)/balasan/(:num)/lampiran/(:num)', 'Pemohon\Aduan::lampiranBalasan/$1/$2/$3', ['as' => 'pemohon.aduan.lampiran.balasan']);
+
     // Daftar syarikat: semak No. syarikat -> maklumat syarikat
     $routes->get('daftar-syarikat', 'Pemohon\DaftarSyarikat::index', ['as' => 'pemohon.syarikat.daftar']);
     $routes->post('daftar-syarikat/semak', 'Pemohon\DaftarSyarikat::semak', ['as' => 'pemohon.syarikat.semak']);

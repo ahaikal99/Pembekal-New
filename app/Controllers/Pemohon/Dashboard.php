@@ -18,7 +18,7 @@ class Dashboard extends PemohonController
         }
 
         return view('pemohon/dashboard', [
-            'title'      => 'Papan Pemuka',
+            'title'      => 'Dashboard',
             'user'       => $user,
             'permohonan' => model(MaklumatLatarBelakangModel::class)->senaraiUntukPengguna((int) $user['id']),
         ]);
