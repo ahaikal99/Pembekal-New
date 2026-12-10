@@ -116,3 +116,9 @@ vendor/
 # Docker / Sistem Pembekal
 #-------------------------
 docker-compose.override.yml
+
+# Dump database (data sebenar) - JANGAN commit
+docker/mariadb/init/*
+!docker/mariadb/init/.gitkeep
+*.sql
+*.sql.gz
