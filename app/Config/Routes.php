@@ -40,6 +40,9 @@ $routes->group('public', ['filter' => 'pemohon'], static function (RouteCollecti
     $routes->post('daftar-syarikat/semak', 'Pemohon\DaftarSyarikat::semak', ['as' => 'pemohon.syarikat.semak']);
     $routes->post('daftar-syarikat/tukar', 'Pemohon\DaftarSyarikat::tukar', ['as' => 'pemohon.syarikat.tukar']);
     $routes->post('daftar-syarikat', 'Pemohon\DaftarSyarikat::simpan', ['as' => 'pemohon.syarikat.simpan']);
+
+    // Permohonan (selepas syarikat didaftarkan)
+    $routes->get('permohonan/(:num)', 'Pemohon\Permohonan::index/$1', ['as' => 'pemohon.permohonan']);
 });
 $routes->post('log-keluar', 'Pemohon\Auth::logout', ['as' => 'pemohon.logout']);
 

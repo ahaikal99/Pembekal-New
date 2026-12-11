@@ -163,9 +163,34 @@ class DaftarSyarikat extends BaseController
             return redirect()->route('pemohon.syarikat.daftar')->withInput()->with('errors', $ralat);
         }
 
-        // TODO: simpan rekod pendaftaran & teruskan ke langkah seterusnya (alamat, pengarah, dokumen).
-        return redirect()->route('pemohon.syarikat.daftar')->withInput()
-            ->with('info', 'Maklumat syarikat telah disahkan. Langkah seterusnya sedang dalam pembangunan.');
+        // Cipta rekod dalam 5 jadual (satu transaksi)
+        try {
+            $baharu = $syarikat->daftarBaharu((int) session('pemohon.id'), [
+                'no_roc'      => $noRoc,
+                'no_roc_baru' => $data['no_roc_baru'],
+                'no_tin'      => $data['no_tin'],
+                'nama'        => $data['nama'],
+                'kategori'    => (int) $data['kategori'],
+                'jenis'       => (int) $data['jenis'],
+            ]);
+        } catch (\RuntimeException $e) {
+            if ($syarikat->noRocWujud($noRoc)) {
+                session()->remove(self::SESI);
+
+                return redirect()->route('pemohon.syarikat.daftar')->with('semak_wujud', $noRoc);
+            }
+            log_message('error', 'Daftar syarikat gagal (loid {loid}, ROC {roc}): {msg}', [
+                'loid' => session('pemohon.id'), 'roc' => $noRoc, 'msg' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('pemohon.syarikat.daftar')->withInput()
+                ->with('error', 'Pendaftaran tidak dapat disimpan. Sila cuba sebentar lagi.');
+        }
+
+        session()->remove(self::SESI);
+
+        return redirect()->route('pemohon.permohonan', [$baharu['vid']])
+            ->with('success', 'Syarikat berjaya didaftarkan. No. rujukan: ' . $baharu['no_rujukan']);
     }
 
     // ------------------------------------------------------------------

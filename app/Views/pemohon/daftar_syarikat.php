@@ -10,55 +10,43 @@ $semakRalat = session('semak_ralat');
 $semakWujud = session('semak_wujud');
 $langkah    = $noRoc === null ? 1 : 2;
 $titisan    = 'M12 2.5c-.3 0-.6.1-.8.4C9.6 5 5 11 5 14.6 5 18.7 8.1 21.5 12 21.5s7-2.8 7-6.9C19 11 14.4 5 12.8 2.9c-.2-.3-.5-.4-.8-.4Z';
-$kelasInput = 'block w-full rounded-xl border-0 bg-white px-4 py-3 text-sm text-brand-950 shadow-sm ring-1 placeholder:text-slate-400 focus:ring-2 focus:outline-none';
-$cincin     = static fn (string $medan): string => isset($errors[$medan]) ? 'ring-red-300 focus:ring-red-500' : 'ring-slate-200 focus:ring-brand-500';
+$kelasInput = 'block w-full rounded-xl border-0 bg-white px-4 py-3 text-sm text-slate-900 shadow-sm ring-1 placeholder:text-slate-400 focus:ring-2 focus:outline-none';
+$cincin     = static fn (string $medan): string => isset($errors[$medan]) ? 'ring-red-300 focus:ring-red-500' : 'ring-slate-200 focus:ring-sky-500';
 $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
     ? '<p id="ralat-' . $medan . '" class="mt-1.5 text-xs font-medium text-red-600">' . esc($errors[$medan]) . '</p>'
     : '';
 ?>
 
-<?= view('partials/butang_kembali', [], ['saveData' => false]) ?>
-
-<!-- ============ Pengepala ============ -->
-<section class="relative isolate mt-5 overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-950 via-brand-900 to-sky-800 px-6 py-8 shadow-xl shadow-brand-950/15 sm:px-10">
-    <svg class="pointer-events-none absolute -top-8 right-6 -z-10 h-56 text-white/[.06]" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="<?= $titisan ?>"/></svg>
-    <svg class="pointer-events-none absolute inset-x-0 -bottom-1 -z-10 h-12 w-full text-sky-300/15" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 30c240-25 480-25 720 0s480 25 720 0V60H0Z"/></svg>
-
-    <div class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <div>
-            <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Daftar Syarikat</h1>
-            <p class="mt-2 max-w-xl text-sky-100/80">Semak No. syarikat terlebih dahulu sebelum mengisi maklumat syarikat.</p>
-        </div>
-
-        <!-- Langkah -->
-        <ol class="flex items-center gap-3" aria-label="Langkah pendaftaran">
-            <?php foreach ([1 => 'Semak No. Syarikat', 2 => 'Maklumat Syarikat'] as $n => $nama): ?>
-                <?php if ($n > 1): ?>
-                    <li aria-hidden="true" class="h-0.5 w-8 rounded-full <?= $langkah >= $n ? 'bg-sky-300' : 'bg-white/20' ?>"></li>
+<?php ob_start() ?>
+<!-- Langkah -->
+<ol class="flex shrink-0 items-center gap-3" aria-label="Langkah pendaftaran">
+    <?php foreach ([1 => 'Semak No. Syarikat', 2 => 'Maklumat Syarikat'] as $n => $nama): ?>
+        <?php if ($n > 1): ?>
+            <li aria-hidden="true" class="h-0.5 w-8 rounded-full <?= $langkah >= $n ? 'bg-sky-400' : 'bg-slate-200' ?>"></li>
+        <?php endif ?>
+        <li class="flex items-center gap-2" <?= $langkah === $n ? 'aria-current="step"' : '' ?>>
+            <span class="grid size-8 place-items-center rounded-full text-sm font-bold <?= $langkah > $n ? 'bg-sky-500 text-white' : ($langkah === $n ? 'bg-white text-sky-600 ring-2 ring-sky-500' : 'bg-white text-slate-400 ring-1 ring-slate-200') ?>">
+                <?php if ($langkah > $n): ?>
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+                <?php else: ?>
+                    <?= $n ?>
                 <?php endif ?>
-                <li class="flex items-center gap-2" <?= $langkah === $n ? 'aria-current="step"' : '' ?>>
-                    <span class="grid size-8 place-items-center rounded-full text-sm font-bold <?= $langkah > $n ? 'bg-sky-400 text-white' : ($langkah === $n ? 'bg-white text-brand-800 ring-4 ring-white/20' : 'bg-white/10 text-white/60') ?>">
-                        <?php if ($langkah > $n): ?>
-                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
-                        <?php else: ?>
-                            <?= $n ?>
-                        <?php endif ?>
-                    </span>
-                    <span class="text-sm font-semibold <?= $langkah >= $n ? 'text-white' : 'text-white/60' ?>"><?= esc($nama) ?></span>
-                </li>
-            <?php endforeach ?>
-        </ol>
-    </div>
-</section>
+            </span>
+            <span class="text-sm font-semibold <?= $langkah >= $n ? 'text-slate-900' : 'text-slate-400' ?>"><?= esc($nama) ?></span>
+        </li>
+    <?php endforeach ?>
+</ol>
+<?php $langkahHtml = ob_get_clean() ?>
+<?= view('partials/pengepala_halaman', ['tajuk' => 'Daftar Syarikat', 'keterangan' => 'Semak No. syarikat terlebih dahulu sebelum mengisi maklumat syarikat.', 'tambahan' => $langkahHtml], ['saveData' => false]) ?>
 
 <?php if ($langkah === 1): ?>
     <!-- ============ Langkah 1: Semak No. syarikat ============ -->
-    <section class="mx-auto mt-8 max-w-2xl rounded-3xl bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,.04),0_8px_24px_-8px_rgba(15,23,42,.08)] ring-1 ring-slate-900/5 sm:p-10">
+    <section style="--d:120ms" class="dash-masuk mx-auto mt-8 max-w-2xl kad p-6 sm:p-10">
         <div class="text-center">
-            <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 via-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/30">
+            <span class="ikon-lembut mx-auto size-14 !rounded-2xl">
                 <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.35-4.35"/></svg>
             </span>
-            <h2 class="mt-5 text-xl font-bold text-brand-950">Semak No. Syarikat</h2>
+            <h2 class="mt-5 text-xl font-bold text-slate-900">Semak No. Syarikat</h2>
             <p class="mx-auto mt-2 max-w-md text-sm text-slate-500">
                 Masukkan No. pendaftaran syarikat (contoh: No. SSM <span class="font-semibold text-slate-700">123456-A</span>) untuk memastikan syarikat belum didaftarkan.
             </p>
@@ -81,7 +69,7 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
 
         <form action="<?= url_to('pemohon.syarikat.semak') ?>" method="post" novalidate class="mt-8">
             <?= csrf_field() ?>
-            <label for="no_roc" class="mb-2 block text-sm font-semibold text-brand-950">No. syarikat</label>
+            <label for="no_roc" class="mb-2 block text-sm font-semibold text-slate-900">No. syarikat</label>
             <div class="flex flex-col gap-3 sm:flex-row">
                 <div class="relative flex-1">
                     <span class="pointer-events-none absolute inset-y-0 left-0 grid w-12 place-items-center text-slate-400">
@@ -90,9 +78,9 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
                     <input id="no_roc" name="no_roc" type="text" value="<?= esc(old('no_roc'), 'attr') ?>" required maxlength="50" autocomplete="off" autofocus
                            placeholder="Contoh: 123456-A" data-huruf-besar
                            <?= is_string($semakRalat) ? 'aria-invalid="true" aria-describedby="ralat-semak"' : '' ?>
-                           class="<?= $kelasInput ?> py-3.5 pl-12 text-base font-semibold tracking-wide uppercase placeholder:font-normal placeholder:normal-case <?= is_string($semakRalat) ? 'ring-red-300 focus:ring-red-500' : 'ring-slate-200 focus:ring-brand-500' ?>">
+                           class="<?= $kelasInput ?> py-3.5 pl-12 text-base font-semibold tracking-wide uppercase placeholder:font-normal placeholder:normal-case <?= is_string($semakRalat) ? 'ring-red-300 focus:ring-red-500' : 'ring-slate-200 focus:ring-sky-500' ?>">
                 </div>
-                <button type="submit" class="btn-primary !px-7 !py-3.5 !text-base">
+                <button type="submit" class="btn-gelap !px-7 !py-3.5 !text-base">
                     <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.39l3.08 3.08a.75.75 0 1 1-1.06 1.06l-3.08-3.08A7 7 0 0 1 2 9Z" clip-rule="evenodd"/></svg>
                     Semak
                 </button>
@@ -110,10 +98,10 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
 
 <?php else: ?>
     <!-- ============ Langkah 2: Maklumat syarikat ============ -->
-    <div class="mx-auto mt-8 max-w-4xl space-y-6">
-        <div class="flex flex-col gap-4 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50/50 p-4 ring-1 ring-emerald-200 sm:flex-row sm:items-center sm:justify-between">
+    <div style="--d:120ms" class="dash-masuk mx-auto mt-8 max-w-4xl space-y-6">
+        <div class="flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-3">
-                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25">
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500 text-white">
                     <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
                 </span>
                 <div class="text-sm">
@@ -131,18 +119,21 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
         </div>
 
         <form action="<?= url_to('pemohon.syarikat.simpan') ?>" method="post" novalidate
-              class="rounded-3xl bg-white shadow-[0_1px_2px_rgba(15,23,42,.04),0_8px_24px_-8px_rgba(15,23,42,.08)] ring-1 ring-slate-900/5">
+              data-sahkan="Simpan pendaftaran syarikat?"
+              data-sahkan-teks="Pastikan maklumat syarikat adalah betul. Rekod pendaftaran akan dicipta dan anda akan dibawa ke halaman permohonan."
+              data-sahkan-butang="Ya, simpan"
+              class="kad">
             <?= csrf_field() ?>
 
             <div class="border-b border-slate-100 p-6 sm:px-8">
-                <h2 class="text-lg font-bold text-brand-950">Maklumat Syarikat</h2>
+                <h2 class="text-lg font-bold text-slate-900">Maklumat Syarikat</h2>
                 <p class="mt-0.5 text-sm text-slate-500">Medan bertanda <span class="text-red-500">*</span> adalah wajib.</p>
             </div>
 
             <div class="grid gap-6 p-6 sm:grid-cols-2 sm:px-8">
                 <!-- Jenis pendaftaran -->
                 <div class="sm:col-span-2">
-                    <label for="jenis" class="mb-2 block text-sm font-semibold text-brand-950">Jenis pendaftaran <span class="text-red-500">*</span></label>
+                    <label for="jenis" class="mb-2 block text-sm font-semibold text-slate-900">Jenis pendaftaran <span class="text-red-500">*</span></label>
                     <div class="relative">
                         <select id="jenis" name="jenis" required data-petunjuk-sasaran="petunjuk-jenis"
                                 <?= isset($errors['jenis']) ? 'aria-invalid="true" aria-describedby="ralat-jenis"' : 'aria-describedby="petunjuk-jenis"' ?>
@@ -160,7 +151,7 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
 
                 <!-- No. syarikat (telah disemak) -->
                 <div>
-                    <label for="no_roc_papar" class="mb-2 block text-sm font-semibold text-brand-950">No. syarikat</label>
+                    <label for="no_roc_papar" class="mb-2 block text-sm font-semibold text-slate-900">No. syarikat</label>
                     <div class="relative">
                         <input id="no_roc_papar" type="text" value="<?= esc($noRoc, 'attr') ?>" readonly
                                class="<?= $kelasInput ?> cursor-not-allowed bg-slate-50 pr-10 font-semibold text-slate-600 ring-slate-200">
@@ -171,7 +162,7 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
 
                 <!-- No. syarikat format baru -->
                 <div>
-                    <label for="no_roc_baru" class="mb-2 block text-sm font-semibold text-brand-950">No. syarikat format baru</label>
+                    <label for="no_roc_baru" class="mb-2 block text-sm font-semibold text-slate-900">No. syarikat format baru</label>
                     <input id="no_roc_baru" name="no_roc_baru" type="text" inputmode="numeric" maxlength="14" autocomplete="off"
                            value="<?= esc(old('no_roc_baru'), 'attr') ?>" placeholder="Contoh: 202301045678"
                            <?= isset($errors['no_roc_baru']) ? 'aria-invalid="true" aria-describedby="ralat-no_roc_baru"' : 'aria-describedby="petunjuk-roc-baru"' ?>
@@ -181,7 +172,7 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
 
                 <!-- No. TIN -->
                 <div>
-                    <label for="no_tin" class="mb-2 block text-sm font-semibold text-brand-950">No. TIN <span class="text-red-500">*</span></label>
+                    <label for="no_tin" class="mb-2 block text-sm font-semibold text-slate-900">No. TIN <span class="text-red-500">*</span></label>
                     <input id="no_tin" name="no_tin" type="text" maxlength="20" autocomplete="off" required data-huruf-besar
                            value="<?= esc(old('no_tin'), 'attr') ?>" placeholder="Contoh: C12345678090"
                            <?= isset($errors['no_tin']) ? 'aria-invalid="true" aria-describedby="ralat-no_tin"' : 'aria-describedby="petunjuk-tin"' ?>
@@ -191,7 +182,7 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
 
                 <!-- Nama syarikat -->
                 <div>
-                    <label for="nama" class="mb-2 block text-sm font-semibold text-brand-950">Nama syarikat <span class="text-red-500">*</span></label>
+                    <label for="nama" class="mb-2 block text-sm font-semibold text-slate-900">Nama syarikat <span class="text-red-500">*</span></label>
                     <input id="nama" name="nama" type="text" maxlength="255" autocomplete="organization" required data-huruf-besar
                            value="<?= esc(old('nama'), 'attr') ?>" placeholder="Seperti dalam sijil pendaftaran"
                            <?= isset($errors['nama']) ? 'aria-invalid="true" aria-describedby="ralat-nama"' : '' ?>
@@ -201,14 +192,14 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
 
                 <!-- Kategori -->
                 <fieldset class="sm:col-span-2" <?= isset($errors['kategori']) ? 'aria-describedby="ralat-kategori"' : '' ?>>
-                    <legend class="mb-3 block text-sm font-semibold text-brand-950">Kategori <span class="text-red-500">*</span></legend>
+                    <legend class="mb-3 block text-sm font-semibold text-slate-900">Kategori <span class="text-red-500">*</span></legend>
                     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         <?php foreach ($kategori as $k): ?>
-                            <label class="group relative flex cursor-pointer items-center gap-3 rounded-2xl bg-white p-4 ring-1 transition hover:ring-sky-300 has-[:checked]:bg-sky-50/70 has-[:checked]:ring-2 has-[:checked]:ring-brand-500 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 <?= isset($errors['kategori']) ? 'ring-red-300' : 'ring-slate-200' ?>">
+                            <label class="group relative flex cursor-pointer items-center gap-3 rounded-2xl bg-white p-4 ring-1 transition hover:ring-sky-300 has-[:checked]:bg-sky-50/70 has-[:checked]:ring-2 has-[:checked]:ring-sky-500 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-500 <?= isset($errors['kategori']) ? 'ring-red-300' : 'ring-slate-200' ?>">
                                 <input type="radio" name="kategori" value="<?= $k['id'] ?>" class="peer sr-only" required <?= (string) old('kategori') === (string) $k['id'] ? 'checked' : '' ?>>
-                                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-sm font-bold text-slate-500 transition peer-checked:bg-gradient-to-br peer-checked:from-sky-400 peer-checked:to-brand-600 peer-checked:text-white"><?= esc($k['kod']) ?></span>
-                                <span class="text-sm font-semibold text-slate-700 peer-checked:text-brand-900"><?= esc($k['nama']) ?></span>
-                                <svg class="absolute top-3 right-3 hidden size-5 text-brand-600 peer-checked:block" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.86-9.8a.75.75 0 0 0-1.22-.88l-3.24 4.5-1.6-1.6a.75.75 0 1 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.09l3.73-5.24Z" clip-rule="evenodd"/></svg>
+                                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-sm font-bold text-slate-500 transition peer-checked:bg-sky-500 peer-checked:text-white"><?= esc($k['kod']) ?></span>
+                                <span class="text-sm font-semibold text-slate-700 peer-checked:text-slate-900"><?= esc($k['nama']) ?></span>
+                                <svg class="absolute top-3 right-3 hidden size-5 text-sky-600 peer-checked:block" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.86-9.8a.75.75 0 0 0-1.22-.88l-3.24 4.5-1.6-1.6a.75.75 0 1 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.09l3.73-5.24Z" clip-rule="evenodd"/></svg>
                             </label>
                         <?php endforeach ?>
                     </div>
@@ -218,7 +209,7 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
 
             <div class="flex flex-col-reverse gap-3 border-t border-slate-100 p-6 sm:flex-row sm:items-center sm:justify-end sm:px-8">
                 <a href="<?= url_to('pemohon.dashboard') ?>" class="btn-outline">Batal</a>
-                <button type="submit" class="btn-primary !px-6">
+                <button type="submit" class="btn-gelap !px-6">
                     Simpan &amp; Teruskan
                     <svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.64l-4.22-4.22a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
                 </button>

@@ -70,6 +70,168 @@ class MaklumatLatarBelakangModel extends Model
         return trim($noRocBaru) !== '' && $this->db->query($sql, [trim($noRocBaru)])->getRow() !== null;
     }
 
+    /** Jadual berkaitan yang menyimpan vid (selain jadual utama). */
+    private const JADUAL_ANAK = ['master_pembekal', 'maklumat_pendaftaran', 'maklumat_perniagaan', 'maklumat_semak'];
+
+    /**
+     * Cipta pendaftaran syarikat baharu (draf, status 0 "Belum Hantar").
+     *
+     * Mencipta rekod dalam 5 jadual:
+     *   maklumat_latar_belakang (utama, menjana vid), master_pembekal,
+     *   maklumat_pendaftaran, maklumat_perniagaan, maklumat_semak (semua menyimpan vid).
+     * Nilai lalai mengikut rekod draf yang dicipta oleh sistem lama (cth. vid 4089).
+     *
+     * PENTING: kelima-lima jadual ini MyISAM (tiada sokongan transaksi). Oleh itu:
+     *  - Transaksi InnoDB hanya pada running_permohonan (kunci FOR UPDATE) — ini juga
+     *    menyusun pendaftaran serentak supaya semakan No. syarikat berganda selamat.
+     *  - Jika mana-mana insert gagal, rekod yang telah dicipta dipadam secara manual
+     *    dan nombor rujukan dikembalikan (rollback).
+     *
+     * @param array{no_roc:string, no_roc_baru:string, no_tin:string, nama:string, kategori:int, jenis:int} $d
+     *
+     * @return array{vid:int, no_rujukan:string}
+     *
+     * @throws \RuntimeException jika No. syarikat telah wujud atau mana-mana insert gagal
+     */
+    public function daftarBaharu(int $loid, array $d): array
+    {
+        $db  = $this->db;
+        $vid = 0;
+        $db->transException(true)->transStart();
+
+        try {
+            // No. rujukan: B-{current_no}{tahun}, kemudian naikkan current_no (baris dikunci)
+            $baris = $db->query('SELECT id, current_no FROM running_permohonan ORDER BY id LIMIT 1 FOR UPDATE')->getRowArray();
+            if ($baris === null) {
+                throw new \RuntimeException('Jadual running_permohonan kosong.');
+            }
+
+            // Semak semula selepas kunci diperoleh (elak pendaftaran berganda serentak)
+            if ($this->noRocWujud($d['no_roc'])) {
+                throw new \RuntimeException('No. syarikat telah didaftarkan.');
+            }
+
+            $noRujukan = 'B-' . (int) $baris['current_no'] . date('Y');
+            $db->query('UPDATE running_permohonan SET current_no = current_no + 1 WHERE id = ?', [$baris['id']]);
+
+            $tarikhKosong = '0000-00-00';
+            $umum = [
+                'loid'                 => $loid,
+                'NamaSyarikat'         => $d['nama'],
+                'NoROC'                => $d['no_roc'],
+                'NoROCBaru'            => $d['no_roc_baru'] !== '' ? $d['no_roc_baru'] : null,
+                'NoTIN'                => $d['no_tin'],
+                'Kategori'             => $d['kategori'],
+                'JenisNoPendaftaran'   => $d['jenis'],
+                'NoRujukan'            => $noRujukan,
+                'TarikhPendaftaran'    => date('Y-m-d'),
+                'JenisPermohonan'      => 1,
+                'status'               => 0,
+                'TarikhLuputSahlaku'   => $tarikhKosong,
+                'TarikhKemaskini'      => $tarikhKosong,
+                'BerdaftarDenganGST'   => 0,
+                'NoPendaftaranGST'     => '',
+                'Keterangan'           => '',
+                'Daerah'               => 0,
+                'ssmValidDate'         => $tarikhKosong,
+                'cidbValidDate'        => $tarikhKosong,
+                'kkmValidDate'         => $tarikhKosong,
+                'tnbValidDate'         => $tarikhKosong,
+                'pkkValidDate'         => $tarikhKosong,
+                'spkkValidDate'        => $tarikhKosong,
+                'spanValidDate'        => $tarikhKosong,
+                'StatusKemaskiniCheck' => '',
+                'StatusSyarikat_lama'  => '',
+                'StatusSyarikat'       => 0,
+                'mid'                  => 0,
+                'TarikhDidaftarkan'    => $tarikhKosong,
+                'TarikhMula'           => $tarikhKosong,
+                'TarikhTamat'          => $tarikhKosong,
+                'SSM'                  => 0,
+                'KKM'                  => 0,
+                'CIDB'                 => 0,
+                'PKK'                  => 0,
+                'SPKK'                 => 0,
+                'ST'                   => 0,
+                'SPAN'                 => 0,
+                'PemohonCheck'         => 0,
+            ];
+
+            // 1) Jadual utama
+            $db->table('maklumat_latar_belakang')->insert($umum + ['isNoROCBaru' => 0, 'Luput' => 0]);
+            $vid = (int) $db->insertID();
+            if ($vid <= 0) {
+                throw new \RuntimeException('Gagal mendapatkan vid baharu.');
+            }
+
+            // 2) Salinan induk pembekal
+            $db->table('master_pembekal')->insert($umum + ['vid' => (string) $vid, 'runcheckbil' => 1]);
+
+            // 3) Maklumat pendaftaran (lesen/sijil) — kosong, diisi kemudian
+            $db->table('maklumat_pendaftaran')->insert([
+                'vid'                => (string) $vid,
+                'KDN'                => '', 'JBE' => '', 'BOA' => '', 'CIDB' => '', 'LJTM' => '', 'PIAM' => '',
+                'BEM'                => '', 'ST' => '', 'PKK' => '', 'KKM' => '', 'Lain' => '', 'SPKK' => '', 'SSM' => '',
+                'NoSijilSPKK'        => '',
+                'SahTempohHinggaKKM' => $tarikhKosong,
+            ]);
+
+            // 4) Maklumat perniagaan — kosong
+            $db->table('maklumat_perniagaan')->insert(['vid' => (string) $vid, 'cawanganBank' => '']);
+
+            // 5) Senarai semak dokumen — kosong
+            $db->table('maklumat_semak')->insert(['vid' => (string) $vid]);
+
+            $db->transComplete();
+        } catch (\Throwable $e) {
+            // Rollback manual bagi jadual MyISAM, kemudian kembalikan nombor rujukan (InnoDB)
+            if ($vid > 0) {
+                $this->padamRekod($vid);
+            }
+            $db->transRollback();
+
+            throw $e instanceof \RuntimeException ? $e : new \RuntimeException($e->getMessage(), 0, $e);
+        } finally {
+            $db->transException(false);
+        }
+
+        return ['vid' => $vid, 'no_rujukan' => $noRujukan];
+    }
+
+    /** Padam rekod pendaftaran dalam kelima-lima jadual (digunakan untuk rollback manual). */
+    private function padamRekod(int $vid): void
+    {
+        foreach (self::JADUAL_ANAK as $jadual) {
+            try {
+                $this->db->table($jadual)->where('vid', (string) $vid)->delete();
+            } catch (\Throwable $e) {
+                log_message('critical', 'Rollback manual gagal: {jadual} vid {vid}: {msg}', ['jadual' => $jadual, 'vid' => $vid, 'msg' => $e->getMessage()]);
+            }
+        }
+        try {
+            $this->db->table('maklumat_latar_belakang')->where('vid', $vid)->delete();
+        } catch (\Throwable $e) {
+            log_message('critical', 'Rollback manual gagal: maklumat_latar_belakang vid {vid}: {msg}', ['vid' => $vid, 'msg' => $e->getMessage()]);
+        }
+    }
+
+    /** Satu syarikat milik pengguna (untuk halaman permohonan). */
+    public function milikPengguna(int $vid, int $userId): ?array
+    {
+        $r = $this->db->table($this->table . ' m')
+            ->select('m.vid, m.NoRujukan, m.NamaSyarikat, m.NoROC, m.NoROCBaru, m.NoTIN, m.TarikhPendaftaran, m.status,
+                      k.Kategori AS nama_kategori, k.Kod AS kod_kategori, j.JenisNoPendaftaran AS nama_jenis, s.status AS nama_status')
+            ->join('drop_kategori k', 'k.dkid = m.Kategori', 'left')
+            ->join('drop_jenisnopendaftaran j', 'j.dnpid = m.JenisNoPendaftaran', 'left')
+            ->join('drop_statuspengesahan s', 's.dspid = m.status', 'left')
+            ->where('m.vid', $vid)
+            ->where('m.loid', $userId)
+            ->get()
+            ->getRowArray();
+
+        return $r ?: null;
+    }
+
     private function bentukItem(array $r): array
     {
         $kod        = $r['status'] === null ? null : (int) $r['status'];
