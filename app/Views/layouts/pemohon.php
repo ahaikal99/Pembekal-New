@@ -43,7 +43,7 @@
                 <div id="menu-bantuan" data-dropdown-menu hidden role="menu"
                      class="absolute right-0 mt-3 w-72 overflow-hidden rounded-2xl bg-white p-2 shadow-2xl shadow-slate-900/10 ring-1 ring-slate-200">
                     <?php foreach ([
-                        [url_to('pemohon.aduan.baru') . '?dari=' . rawurlencode(service('request')->getUri()->getPath()), 'Hantar Aduan', 'Laporkan ralat atau masalah', 'M12 5v14M5 12h14', 'from-sky-400 to-brand-600 text-white'],
+                        [url_to('pemohon.aduan.baru') . '?dari=' . rawurlencode(service('request')->getUri()->getPath()), 'Hantar Aduan', 'Laporkan ralat atau masalah', 'M12 5v14M5 12h14', 'from-sky-500 to-sky-500 text-white'],
                         [url_to('pemohon.aduan'), 'Aduan Saya', 'Semak status aduan anda', 'M9 12h6M9 16h6M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z', 'from-slate-100 to-slate-100 text-slate-500'],
                         [url_to('landing') . '#soalan', 'Soalan Lazim', 'Jawapan kepada soalan biasa', 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01', 'from-slate-100 to-slate-100 text-slate-500'],
                     ] as [$href, $label, $huraian, $ikon, $warna]): ?>
@@ -69,7 +69,7 @@
                         <span class="block text-[11px] text-slate-500">Pemohon</span>
                     </span>
                     <span class="relative">
-                        <span class="grid size-9 place-items-center rounded-full bg-gradient-to-br from-sky-400 via-brand-500 to-brand-700 text-xs font-bold tracking-wide text-white shadow-md shadow-brand-600/30 ring-2 ring-white">
+                        <span class="grid size-9 place-items-center rounded-full bg-sky-500 text-xs font-bold tracking-wide text-white ring-2 ring-white">
                             <?= esc($inisial !== '' ? $inisial : '?') ?>
                         </span>
                         <span class="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-emerald-500 ring-2 ring-white" aria-hidden="true"></span>
@@ -81,7 +81,7 @@
                 <div id="menu-pengguna" data-dropdown-menu hidden role="menu"
                      class="absolute right-0 mt-3 w-72 origin-top-right overflow-hidden rounded-2xl bg-white shadow-2xl shadow-slate-900/10 ring-1 ring-slate-200">
                     <div class="flex items-center gap-3 border-b border-slate-100 bg-slate-50/70 p-4">
-                        <span class="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-400 via-brand-500 to-brand-700 text-sm font-bold text-white shadow-md">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-full bg-sky-500 text-sm font-bold text-white">
                             <?= esc($inisial !== '' ? $inisial : '?') ?>
                         </span>
                         <div class="min-w-0">
@@ -112,21 +112,22 @@
 
     </header>
 
-    <main class="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8 lg:py-10">
+    <main class="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 lg:py-10">
         <?= $this->renderSection('content') ?>
     </main>
 
-    <footer class="relative mt-8 bg-gradient-to-r from-brand-950 via-brand-900 to-sky-900 text-sky-100/80">
-        <!-- gelombang atas -->
-        <svg class="absolute inset-x-0 -top-px h-6 w-full text-slate-50" viewBox="0 0 1440 24" preserveAspectRatio="none" aria-hidden="true">
-            <path fill="currentColor" d="M0 0h1440v8c-120 10-240 14-360 10S840 4 720 6 480 18 360 18 120 10 0 6Z"/>
-        </svg>
-        <div class="mx-auto max-w-7xl px-5 pt-10 pb-6 text-center sm:px-8">
-            <p class="flex items-center justify-center gap-2 text-sm font-semibold text-white">
-                <svg class="size-4 text-sky-300" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5c-.3 0-.6.1-.8.4C9.6 5 5 11 5 14.6 5 18.7 8.1 21.5 12 21.5s7-2.8 7-6.9C19 11 14.4 5 12.8 2.9c-.2-.3-.5-.4-.8-.4Z"/></svg>
+    <footer class="relative mt-12 overflow-hidden border-t border-sky-100 bg-gradient-to-b from-white to-sky-50/80">
+        <!-- ombak -->
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 overflow-hidden" aria-hidden="true">
+            <svg class="gelombang-perlahan absolute bottom-0 h-12 text-sky-100" viewBox="0 0 2880 120" preserveAspectRatio="none"><path fill="currentColor" d="M0 60c240 40 480 40 720 0s480-40 720 0 480 40 720 0 480-40 720 0v60H0Z"/></svg>
+            <svg class="gelombang absolute bottom-0 h-8 text-sky-200/50" viewBox="0 0 2880 120" preserveAspectRatio="none"><path fill="currentColor" d="M0 70c240-34 480-34 720 0s480 34 720 0 480-34 720 0 480 34 720 0V120H0Z"/></svg>
+        </div>
+        <div class="relative mx-auto max-w-7xl px-5 pt-8 pb-16 text-center sm:px-8">
+            <p class="flex items-center justify-center gap-2 text-sm font-semibold text-slate-700">
+                <svg class="size-4 text-sky-500" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5c-.3 0-.6.1-.8.4C9.6 5 5 11 5 14.6 5 18.7 8.1 21.5 12 21.5s7-2.8 7-6.9C19 11 14.4 5 12.8 2.9c-.2-.3-.5-.4-.8-.4Z"/></svg>
                 Sistem Pembekal &middot; Pengurusan Air Pahang Berhad
             </p>
-            <p class="mt-2 text-xs text-sky-100/60">&copy; <?= date('Y') ?> Pengurusan Air Pahang Berhad. Hak cipta terpelihara.</p>
+            <p class="mt-1.5 text-xs text-slate-500">&copy; <?= date('Y') ?> Pengurusan Air Pahang Berhad. Hak cipta terpelihara.</p>
         </div>
     </footer>
 </body>

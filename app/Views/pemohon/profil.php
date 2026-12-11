@@ -13,36 +13,36 @@ $titisan = 'M12 2.5c-.3 0-.6.1-.8.4C9.6 5 5 11 5 14.6 5 18.7 8.1 21.5 12 21.5s7-
 ?>
 <?= view('partials/pengepala_halaman', ['tajuk' => 'Profil', 'keterangan' => 'Maklumat akaun pemohon anda.'], ['saveData' => false]) ?>
 
-<div class="mt-8 grid gap-8 lg:grid-cols-3 lg:items-start">
+<div class="dash-masuk mt-8 grid gap-8 lg:grid-cols-3 lg:items-start" style="--d:120ms">
     <!-- Kad identiti -->
-    <aside class="overflow-hidden rounded-3xl bg-white shadow-[0_1px_2px_rgba(15,23,42,.04),0_8px_24px_-8px_rgba(15,23,42,.08)] ring-1 ring-slate-900/5 lg:sticky lg:top-24">
-        <div class="relative isolate h-28 overflow-hidden bg-gradient-to-br from-sky-400 via-brand-500 to-brand-700">
-            <svg class="pointer-events-none absolute -top-4 -right-4 -z-10 h-32 text-white/15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="<?= $titisan ?>"/></svg>
+    <aside class="overflow-hidden kad lg:sticky lg:top-24">
+        <div class="relative isolate h-28 overflow-hidden bg-gradient-to-br from-sky-100 via-sky-50 to-cyan-50">
+            <svg class="pointer-events-none absolute -top-4 -right-4 -z-10 h-32 text-sky-200/70" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="<?= $titisan ?>"/></svg>
             <svg class="absolute inset-x-0 -bottom-px h-8 w-full text-white" viewBox="0 0 400 32" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 18c50-14 100-14 150 0s100 14 150 0 75-10 100-6V32H0Z"/></svg>
         </div>
         <div class="-mt-12 px-6 pb-6 text-center">
-            <span class="relative mx-auto grid size-24 place-items-center rounded-full bg-gradient-to-br from-sky-400 via-brand-500 to-brand-700 text-3xl font-bold text-white shadow-xl ring-4 ring-white">
+            <span class="relative mx-auto grid size-24 place-items-center rounded-full bg-sky-500 text-3xl font-bold text-white shadow-md ring-4 ring-white">
                 <?= esc($inisial ?: '?') ?>
                 <span class="absolute right-1 bottom-1 size-5 rounded-full bg-emerald-500 ring-4 ring-white" aria-hidden="true"></span>
             </span>
-            <h2 class="mt-4 text-lg font-bold text-brand-950"><?= esc($user['first_name']) ?></h2>
+            <h2 class="mt-4 text-lg font-bold text-slate-900"><?= esc($user['first_name']) ?></h2>
             <p class="text-sm text-slate-500"><?= esc($user['email_address']) ?></p>
             <span class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
                 <span class="size-1.5 rounded-full bg-emerald-500"></span>Akaun aktif
             </span>
 
             <dl class="mt-6 grid grid-cols-2 gap-3 text-left text-sm">
-                <div class="rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-100">
+                <div class="rounded-2xl bg-slate-50 p-3.5">
                     <dt class="text-xs text-slate-500">Syarikat didaftarkan</dt>
-                    <dd class="mt-1 text-2xl font-extrabold text-brand-950"><?= $jumlahSyarikat ?></dd>
+                    <dd class="mt-1 text-2xl font-bold text-slate-900"><?= $jumlahSyarikat ?></dd>
                 </div>
-                <div class="rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-100">
+                <div class="rounded-2xl bg-slate-50 p-3.5">
                     <dt class="text-xs text-slate-500">Ahli sejak</dt>
-                    <dd class="mt-1 font-semibold text-brand-950"><?= esc($tarikh($user['registered_at'] ? (int) $user['registered_at'] : null)) ?></dd>
+                    <dd class="mt-1 font-semibold text-slate-900"><?= esc($tarikh($user['registered_at'] ? (int) $user['registered_at'] : null)) ?></dd>
                 </div>
-                <div class="col-span-2 rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-100">
+                <div class="col-span-2 rounded-2xl bg-slate-50 p-3.5">
                     <dt class="text-xs text-slate-500">Log masuk terakhir</dt>
-                    <dd class="mt-1 font-semibold text-brand-950">
+                    <dd class="mt-1 font-semibold text-slate-900">
                         <?= $user['last_login'] ? esc($tarikh((int) $user['last_login']) . ', ' . date('g:i a', (int) $user['last_login'])) : '—' ?>
                     </dd>
                 </div>
@@ -52,14 +52,14 @@ $titisan = 'M12 2.5c-.3 0-.6.1-.8.4C9.6 5 5 11 5 14.6 5 18.7 8.1 21.5 12 21.5s7-
 
     <!-- Borang maklumat akaun -->
     <form action="<?= url_to('pemohon.profil.simpan') ?>" method="post" novalidate
-          class="rounded-3xl bg-white shadow-[0_1px_2px_rgba(15,23,42,.04),0_8px_24px_-8px_rgba(15,23,42,.08)] ring-1 ring-slate-900/5 lg:col-span-2">
+          class="kad lg:col-span-2">
         <?= csrf_field() ?>
         <div class="flex items-center gap-3 border-b border-slate-100 p-6 sm:px-8">
-            <span class="grid size-10 place-items-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-100">
+            <span class="ikon-lembut size-10">
                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
             </span>
             <div>
-                <h2 class="text-lg font-bold text-brand-950">Maklumat akaun</h2>
+                <h2 class="text-lg font-bold text-slate-900">Maklumat akaun</h2>
                 <p class="text-sm text-slate-500">Kemas kini nama dan no. telefon anda.</p>
             </div>
         </div>
@@ -70,7 +70,7 @@ $titisan = 'M12 2.5c-.3 0-.6.1-.8.4C9.6 5 5 11 5 14.6 5 18.7 8.1 21.5 12 21.5s7-
                     'value' => $user['first_name'], 'attrs' => ['required' => 'required', 'maxlength' => '150']], ['saveData' => false]) ?>
             </div>
             <div>
-                <label for="f-email" class="mb-2 block text-sm font-semibold text-brand-950">E-mel</label>
+                <label for="f-email" class="mb-2 block text-sm font-semibold text-slate-900">E-mel</label>
                 <div class="relative">
                     <input id="f-email" type="email" value="<?= esc($user['email_address'], 'attr') ?>" readonly aria-describedby="f-email-hint"
                            class="block w-full cursor-not-allowed rounded-xl border-0 bg-slate-50 px-4 py-3 pr-10 text-sm text-slate-600 ring-1 ring-slate-200">
@@ -85,7 +85,7 @@ $titisan = 'M12 2.5c-.3 0-.6.1-.8.4C9.6 5 5 11 5 14.6 5 18.7 8.1 21.5 12 21.5s7-
         </div>
 
         <div class="flex justify-end border-t border-slate-100 p-6 sm:px-8">
-            <button type="submit" class="btn-primary !px-6">
+            <button type="submit" class="btn-gelap !px-6">
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
                 Simpan Perubahan
             </button>
