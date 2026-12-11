@@ -317,6 +317,41 @@
         });
     });
 
+    /* ---------- Huruf besar automatik untuk semua medan teks ----------
+       Dikecualikan: e-mel, kata laluan, nombor, fail, URL, tersembunyi,
+       dan mana-mana medan bertanda data-tanpa-huruf-besar. */
+    const JENIS_HURUF_BESAR = new Set(['text', 'search', 'tel', '']);
+    const perluHurufBesar = (el) =>
+        el instanceof HTMLElement &&
+        !el.readOnly && !el.disabled &&
+        !el.closest('[data-tanpa-huruf-besar]') &&
+        (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && JENIS_HURUF_BESAR.has((el.getAttribute('type') || '').toLowerCase())));
+
+    const keHurufBesar = (el) => {
+        const besar = el.value.toLocaleUpperCase('ms-MY');
+        if (besar === el.value) return;
+        const { selectionStart: mula, selectionEnd: akhir } = el;
+        el.value = besar;
+        if (document.activeElement === el) {
+            try { el.setSelectionRange(mula, akhir); } catch { /* sesetengah jenis input tiada pemilihan */ }
+        }
+    };
+    // Nilai sedia ada dipaparkan dalam huruf besar sebaik halaman dimuatkan
+    document.querySelectorAll('form input, form textarea').forEach((el) => {
+        if (perluHurufBesar(el)) keHurufBesar(el);
+    });
+
+    document.addEventListener('input', (e) => {
+        if (e.isComposing || !perluHurufBesar(e.target)) return;
+        keHurufBesar(e.target);
+    });
+    // Jaminan terakhir semasa hantar (cth. nilai diisi oleh autofill pelayar)
+    document.addEventListener('submit', (e) => {
+        e.target.querySelectorAll?.('input, textarea').forEach((el) => {
+            if (perluHurufBesar(el)) keHurufBesar(el);
+        });
+    }, true);
+
     /* ---------- Mesej flash dari server ---------- */
     document.querySelectorAll('[data-flash]').forEach((el) => {
         Toast().fire({ icon: el.dataset.flash, title: el.dataset.message });
