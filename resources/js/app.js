@@ -352,6 +352,168 @@
         });
     }, true);
 
+    /* ================================================================
+       Borang permohonan
+       ================================================================ */
+
+    /* ---------- Senarai pilihan bergantung (data-tapis-sasaran="id-select-anak") ----------
+       Pilihan anak bertanda data-induk="nilai-induk" hanya dipaparkan bagi induk yang dipilih. */
+    const tapis = (induk) => {
+        const anak = document.getElementById(induk.dataset.tapisSasaran);
+        if (!anak) return;
+        anak.querySelectorAll('option[data-induk]').forEach((opt) => {
+            const padan = induk.value !== '' && opt.dataset.induk === induk.value;
+            opt.hidden = !padan;
+            opt.disabled = !padan;
+        });
+        if (anak.selectedOptions[0]?.disabled) anak.value = '';
+    };
+    document.querySelectorAll('select[data-tapis-sasaran]').forEach((s) => {
+        tapis(s);
+        s.addEventListener('change', () => tapis(s));
+    });
+
+    /* ---------- Papar bersyarat (data-tunjuk-jika="nama=nilai") ---------- */
+    const kemasTunjuk = (borang) => {
+        borang.querySelectorAll('[data-tunjuk-jika]').forEach((el) => {
+            const [nama, nilai] = el.dataset.tunjukJika.split('=');
+            const medan = borang.elements.namedItem(nama);
+            const semasa = medan instanceof RadioNodeList ? medan.value : medan?.value;
+            el.hidden = semasa !== nilai;
+        });
+    };
+    document.querySelectorAll('form').forEach((borang) => {
+        if (!borang.querySelector('[data-tunjuk-jika]')) return;
+        kemasTunjuk(borang);
+        borang.addEventListener('change', () => kemasTunjuk(borang));
+    });
+
+    /* ---------- Salin alamat syarikat ke alamat perniagaan ---------- */
+    document.querySelectorAll('[data-salin-alamat]').forEach((kotak) => {
+        const borang = kotak.form;
+        const sasaran = [...borang.querySelectorAll('[data-salin-dari]')];
+        const salin = () => {
+            // Negeri disalin & ditapis dahulu (susunan DOM), kemudian bandar ditetapkan semula
+            sasaran.forEach((el) => {
+                el.value = document.getElementById(el.dataset.salinDari)?.value ?? '';
+                if (el.dataset.tapisSasaran) tapis(el);
+            });
+            sasaran.filter((el) => el.tagName === 'SELECT').forEach((el) => {
+                el.value = document.getElementById(el.dataset.salinDari)?.value ?? '';
+            });
+        };
+        // Tandakan jika alamat sudah sama semasa dimuatkan
+        kotak.checked = sasaran.length > 0 && sasaran.every((el) => el.value !== '' && el.value === document.getElementById(el.dataset.salinDari)?.value);
+        kotak.addEventListener('change', () => { if (kotak.checked) { salin(); borang.dispatchEvent(new Event('input', { bubbles: true })); } });
+        borang.addEventListener('input', (e) => { if (kotak.checked && !e.target.dataset.salinDari) salin(); });
+        borang.addEventListener('change', (e) => {
+            if (kotak.checked && e.target.dataset.salinDari) kotak.checked = false; // diubah sendiri
+            else if (kotak.checked) salin();
+        });
+    });
+
+    /* ---------- Dialog borang (data-buka-dialog="id", data-isi='{"medan":"nilai"}') ---------- */
+    const bukaDialog = (dialog, isi) => {
+        const borang = dialog.querySelector('form');
+        if (borang) {
+            const kemaskini = !!isi;
+            if (isi) {
+                borang.reset();
+                Object.entries(isi).forEach(([nama, nilai]) => {
+                    const el = borang.elements.namedItem(nama);
+                    if (el) el.value = nilai ?? '';
+                });
+                borang.querySelectorAll('select[data-tapis-sasaran]').forEach((s) => tapis(s));
+                Object.entries(isi).forEach(([nama, nilai]) => {
+                    const el = borang.elements.namedItem(nama);
+                    if (el instanceof HTMLSelectElement) el.value = nilai ?? '';
+                });
+            } else if (isi === null) {
+                borang.reset();
+                borang.querySelectorAll('[data-id-rekod]').forEach((i) => { i.value = ''; });
+                borang.querySelectorAll('select[data-tapis-sasaran]').forEach((s) => tapis(s));
+            }
+            const adaId = borang.querySelector('[data-id-rekod]')?.value !== '';
+            dialog.querySelectorAll('[data-tajuk-tambah]').forEach((t) => { t.hidden = kemaskini || adaId; });
+            dialog.querySelectorAll('[data-tajuk-kemaskini]').forEach((t) => { t.hidden = !(kemaskini || adaId); });
+        }
+        dialog.showModal();
+        dialog.querySelector('input:not([type=hidden]), select, textarea')?.focus();
+    };
+    document.addEventListener('click', (e) => {
+        const buka = e.target.closest('[data-buka-dialog]');
+        if (buka) {
+            const dialog = document.getElementById(buka.dataset.bukaDialog);
+            if (dialog) bukaDialog(dialog, buka.dataset.isi ? JSON.parse(buka.dataset.isi) : null);
+            return;
+        }
+        if (e.target.closest('[data-tutup-dialog]')) e.target.closest('dialog')?.close();
+    });
+    document.querySelectorAll('dialog.dialog-borang').forEach((d) => {
+        d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // klik latar
+    });
+    const auto = document.querySelector('[data-buka-dialog-auto]');
+    if (auto) {
+        const dialog = document.getElementById(auto.dataset.bukaDialogAuto);
+        if (dialog) bukaDialog(dialog, undefined); // kekalkan nilai lama selepas ralat
+    }
+
+    /* ---------- Amaran perubahan belum disimpan (form[data-pantau-ubah]) ---------- */
+    let menghantar = false;
+    const kotor = new Set();
+    document.querySelectorAll('form[data-pantau-ubah]').forEach((borang) => {
+        borang.addEventListener('input', () => kotor.add(borang));
+        borang.addEventListener('change', () => kotor.add(borang));
+    });
+    document.addEventListener('submit', (e) => {
+        if (kotor.has(e.target)) menghantar = true;
+    });
+    window.addEventListener('beforeunload', (e) => {
+        if (kotor.size > 0 && !menghantar) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+
+    /* ---------- Nama fail dipilih ---------- */
+    document.querySelectorAll('input[type=file][data-pilih-fail]').forEach((input) => {
+        input.addEventListener('change', () => {
+            const label = input.closest('label')?.querySelector('[data-nama-fail]');
+            if (label) label.textContent = input.files[0]?.name || 'Pilih fail sijil';
+        });
+    });
+
+    /* ---------- "Tiada tarikh tamat" mematikan medan tarikh ---------- */
+    document.querySelectorAll('[data-tiada-tarikh]').forEach((kotak) => {
+        const tarikh = document.getElementById(kotak.dataset.tiadaTarikh);
+        const kemas = () => { if (tarikh) { tarikh.disabled = kotak.checked; if (kotak.checked) tarikh.value = ''; } };
+        kotak.addEventListener('change', kemas);
+        kemas();
+    });
+
+    /* ---------- Panel "Ganti" sijil ---------- */
+    document.querySelectorAll('details[data-ganti]').forEach((d) => {
+        d.addEventListener('toggle', () => {
+            const panel = d.closest('article')?.querySelector('[data-panel-ganti]');
+            if (panel) panel.hidden = !d.open;
+        });
+    });
+
+    /* ---------- Pembilang senarai semak ---------- */
+    document.querySelectorAll('[data-kumpulan-semak]').forEach((kump) => {
+        const lencana = kump.querySelector('[data-kiraan-semak]');
+        const kemas = () => {
+            const jumlah = Number(lencana.dataset.jumlah);
+            const dijawab = new Set([...kump.querySelectorAll('input[type=radio]:checked')].map((r) => r.name)).size;
+            lencana.textContent = `${dijawab}/${jumlah} dijawab`;
+            lencana.classList.toggle('bg-emerald-50', dijawab === jumlah);
+            lencana.classList.toggle('text-emerald-700', dijawab === jumlah);
+            lencana.classList.toggle('bg-slate-100', dijawab !== jumlah);
+            lencana.classList.toggle('text-slate-600', dijawab !== jumlah);
+        };
+        kump.addEventListener('change', kemas);
+    });
+
     /* ---------- Mesej flash dari server ---------- */
     document.querySelectorAll('[data-flash]').forEach((el) => {
         Toast().fire({ icon: el.dataset.flash, title: el.dataset.message });

@@ -168,13 +168,7 @@ class MaklumatLatarBelakangModel extends Model
             $db->table('master_pembekal')->insert($umum + ['vid' => (string) $vid, 'runcheckbil' => 1]);
 
             // 3) Maklumat pendaftaran (lesen/sijil) — kosong, diisi kemudian
-            $db->table('maklumat_pendaftaran')->insert([
-                'vid'                => (string) $vid,
-                'KDN'                => '', 'JBE' => '', 'BOA' => '', 'CIDB' => '', 'LJTM' => '', 'PIAM' => '',
-                'BEM'                => '', 'ST' => '', 'PKK' => '', 'KKM' => '', 'Lain' => '', 'SPKK' => '', 'SSM' => '',
-                'NoSijilSPKK'        => '',
-                'SahTempohHinggaKKM' => $tarikhKosong,
-            ]);
+            $db->table('maklumat_pendaftaran')->insert(PermohonanModel::lalaiPendaftaran($vid));
 
             // 4) Maklumat perniagaan — kosong
             $db->table('maklumat_perniagaan')->insert(['vid' => (string) $vid, 'cawanganBank' => '']);

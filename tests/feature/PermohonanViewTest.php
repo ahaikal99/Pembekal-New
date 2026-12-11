@@ -1,0 +1,138 @@
+<?php
+
+use App\Controllers\Pemohon\Permohonan;
+use CodeIgniter\Test\CIUnitTestCase;
+
+/**
+ * Paparan borang permohonan (5 bahagian) dijana dengan data contoh — tanpa pangkalan data.
+ *
+ * @internal
+ */
+final class PermohonanViewTest extends CIUnitTestCase
+{
+    private array $lb = [
+        'vid' => 7, 'NoRujukan' => 'B-76782026', 'NamaSyarikat' => 'SYARIKAT AIR JERNIH SDN. BHD.', 'nama_kategori' => 'Kontraktor',
+        'nama_status' => 'Belum Hantar', 'Lock' => null, 'JenisNoPendaftaran' => '1', 'NoROC' => '123456-A', 'isNoROCBaru' => '0',
+        'NoROCBaru' => '', 'NoTIN' => 'C12345678090', 'Kategori' => '1', 'JenisOrganisasi' => '1', 'TarikhPenubuhan' => '2015-06-01',
+        'Keterangan' => 'PEMBEKAL', 'AlamatSyarikat' => 'NO 1', 'Poskod' => '25000', 'Negeri' => '06', 'Bandar' => '1',
+        'AlamatPerniagaan' => '', 'Poskod1' => '', 'Negeri1' => '', 'Bandar1' => '', 'Email' => 'a@b.my', 'NoTel' => '095123456',
+        'NoFax' => null, 'NamaPegawai' => 'ALI', 'Jawatan' => null, 'NoTelBimbit' => '0123456789',
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        helper('borang');
+        $this->mockSession();
+        session()->set('pemohon', ['id' => 1, 'nama' => 'Nur Aisyah', 'email' => 'a@b.my']);
+    }
+
+    private function render(string $slug, array $tambahan = [], bool $bolehUbah = true, array $lb = []): string
+    {
+        $d = [
+            'vid' => 7, 'slug' => $slug, 'title' => 'Permohonan', 'lb' => $lb + $this->lb, 'bahagian' => Permohonan::BAHAGIAN,
+            'status' => ['latar-belakang' => true, 'perniagaan' => false, 'dokumen' => false, 'pendaftaran' => false, 'senarai-semak' => false],
+            'bolehUbah' => $bolehUbah,
+        ] + $tambahan + match ($slug) {
+            'latar-belakang' => [
+                'jenisDaftar' => [1 => ['id' => 1, 'nama' => 'NO SSM / ROC / ROB / SKM', 'kod' => 'SSM']],
+                'kategori'    => [1 => 'Kontraktor'], 'organisasi' => ['1' => 'Sdn Berhad'],
+                'negeri'      => ['06' => 'Pahang'], 'bandar' => [['id' => '1', 'nama' => 'Kuantan', 'negeri' => '06']],
+            ],
+            'perniagaan' => [
+                'pn' => ['vbid' => 3, 'BankUtama' => '1'], 'bank' => ['1' => 'MAYBANK BERHAD'], 'jenisKerja' => ['5' => 'Water Treatment Plant'],
+                'senarai' => [
+                    'pemilik-saham' => [['vbsid' => 11, 'Nama' => 'ALI <b>BIN</b> ABU', 'ICNo' => '800101-06-5555', 'Jawatan' => 'PENGARAH', 'Pegangan' => '60']],
+                    'pengarah' => [], 'projek' => [], 'pelanggan' => [],
+                ],
+            ],
+            'dokumen'     => ['pd' => ['ssmdokumen' => '7_ssm.pdf', 'SahTempohHinggaSSM' => '2028-02-10']],
+            'pendaftaran' => [
+                'pd' => ['vrid' => 5, 'ST' => '0'], 'kkm' => [['vrpdid' => 1, 'Kod' => '221010', 'Bidang' => 'Kolam Kumbahan']], 'cidb' => [], 'span' => [],
+                'rujukanKkm' => ['221010' => 'Kolam Kumbahan'], 'gredCidb' => ['2' => 'G2'], 'kategoriCidb' => ['2' => ['kod' => 'CE', 'nama' => 'KEJURUTERAAN AWAM']],
+                'pengkhususan' => ['29' => ['kod' => 'CE01', 'nama' => 'Jalan', 'kategori' => '2']], 'kelasSpan' => ['C3'],
+            ],
+            'senarai-semak' => ['semak' => ['ProfailSyarikat' => '1']],
+        };
+
+        borang_kunci(! $bolehUbah);
+        $d['kandungan'] = view('pemohon/permohonan/' . Permohonan::BAHAGIAN[$slug][2], $d, ['saveData' => false]);
+
+        // Atribut dikod oleh esc(..., 'attr') (cth. "/" -> &#x2F;); nyahkod entiti hex sahaja untuk semakan
+        $html = view('pemohon/permohonan/index', $d, ['saveData' => false]);
+
+        return preg_replace_callback('/&#x([0-9A-F]+);/i', static fn (array $m): string => mb_chr((int) hexdec($m[1])), $html);
+    }
+
+    public function testSemuaBahagianDipaparkan(): void
+    {
+        foreach (Permohonan::BAHAGIAN as $slug => [$tajuk]) {
+            $html = $this->render($slug);
+            $n    = array_search($slug, array_keys(Permohonan::BAHAGIAN), true) + 1;
+
+            $this->assertStringContainsString('Bahagian ' . $n . ' daripada 5', $html, $slug);
+            $this->assertStringContainsString(esc($tajuk), $html, $slug);
+            $this->assertStringContainsString('aria-current="step"', $html, $slug);
+            $this->assertStringContainsString('B-76782026', $html, $slug);
+        }
+    }
+
+    public function testLatarBelakangMedanUtama(): void
+    {
+        $html = $this->render('latar-belakang');
+
+        $this->assertStringContainsString('name="NoTIN"', $html);
+        $this->assertStringContainsString('data-tapis-sasaran="f-Bandar1"', $html);
+        $this->assertStringContainsString('data-induk="06"', $html);
+        $this->assertStringContainsString('data-tunjuk-jika="isNoROCBaru=1"', $html);
+        $this->assertStringContainsString('Simpan &amp; Seterusnya', $html);
+    }
+
+    public function testPerniagaanSenaraiDanEscape(): void
+    {
+        $html = $this->render('perniagaan');
+
+        $this->assertStringContainsString('ALI &lt;b&gt;BIN&lt;/b&gt; ABU', $html);
+        $this->assertStringNotContainsString('<b>BIN</b>', $html);
+        $this->assertStringContainsString('id="dialog-pemilik-saham"', $html);
+        $this->assertStringContainsString('/perniagaan/pemilik-saham/11/padam', $html);
+        $this->assertStringContainsString('Belum ada pengarah.', $html);
+    }
+
+    public function testDokumenDanPendaftaran(): void
+    {
+        $dok = $this->render('dokumen');
+        $this->assertStringContainsString('/dokumen/ssm/fail', $dok);
+        $this->assertStringContainsString('Sah hingga 10 Feb 2028', $dok);
+        $this->assertStringContainsString('enctype="multipart/form-data"', $dok);
+
+        $pd = $this->render('pendaftaran');
+        $this->assertStringContainsString('221010', $pd);
+        $this->assertStringContainsString('id="senarai-kkm"', $pd);
+        $this->assertStringContainsString('data-tunjuk-jika="ST=1"', $pd);
+    }
+
+    public function testModPaparanSahaja(): void
+    {
+        $html = $this->render('perniagaan', [], false, ['Lock' => '1']);
+
+        $this->assertStringContainsString('Mod paparan sahaja.', $html);
+        $this->assertStringNotContainsString('data-buka-dialog="dialog-pemilik-saham"', $html);
+        $this->assertStringNotContainsString('/padam"', $html);
+        $this->assertStringNotContainsString('<dialog', $html);
+        $this->assertMatchesRegularExpression('/name="DaganganTahunanSyarikat"[^>]*disabled/', $html);
+    }
+
+    public function testRalatDanDialogDibukaSemula(): void
+    {
+        $_SESSION['errors']      = ['NoTIN' => 'Format No. TIN tidak sah.'];
+        $_SESSION['buka_dialog'] = 'dialog-pemilik-saham';
+
+        $html = $this->render('latar-belakang');
+        $this->assertStringContainsString('Format No. TIN tidak sah.', $html);
+        $this->assertStringContainsString('aria-invalid="true"', $html);
+        $this->assertStringContainsString('data-buka-dialog-auto="dialog-pemilik-saham"', $html);
+
+        unset($_SESSION['errors'], $_SESSION['buka_dialog']);
+    }
+}

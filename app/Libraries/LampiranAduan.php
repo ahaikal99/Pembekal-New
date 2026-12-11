@@ -101,7 +101,7 @@ class LampiranAduan
         return (string) (new \finfo(FILEINFO_MIME_TYPE))->file($laluan);
     }
 
-    private function janaSemulaImej(string $sumber, string $jenis, string $sasaran): void
+    public function janaSemulaImej(string $sumber, string $jenis, string $sasaran): void
     {
         $imej = $jenis === 'image/png' ? @imagecreatefrompng($sumber) : @imagecreatefromjpeg($sumber);
         if ($imej === false) {

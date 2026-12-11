@@ -1,0 +1,65 @@
+<?php
+/**
+ * Bahagian 5: Senarai semak dokumen sokongan.
+ *
+ * @var int   $vid
+ * @var array $semak   maklumat_semak
+ * @var array<string,bool> $status
+ */
+use App\Models\PermohonanModel;
+
+$semuaLengkap = ! in_array(false, $status, true);
+?>
+<?php if ($semuaLengkap): ?>
+    <div class="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4" role="status">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+        </span>
+        <div class="text-sm">
+            <p class="font-semibold text-emerald-900">Semua bahagian telah dilengkapkan</p>
+            <p class="mt-0.5 text-emerald-800">Terima kasih. Sila pastikan semua maklumat adalah tepat.</p>
+        </div>
+    </div>
+<?php else: ?>
+    <div class="mb-6 flex items-start gap-3 rounded-2xl border border-sky-100 bg-sky-50/60 px-5 py-4 text-sm text-sky-900">
+        <svg class="mt-0.5 size-4 shrink-0 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <p>Nyatakan sama ada setiap dokumen akan diserahkan secara fizikal ke kaunter PAIP. Pilih <strong>Ya</strong> atau <strong>Tidak</strong> bagi setiap dokumen.</p>
+    </div>
+<?php endif ?>
+
+<form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.semak', $vid) ?>" novalidate data-pantau-ubah class="space-y-6">
+    <?= csrf_field() ?>
+    <?php foreach (PermohonanModel::SEMAK as $kod => [$tajuk, $ket, $medan]): ?>
+        <?php $dijawab = count(array_filter(array_keys($medan), static fn (string $m): bool => in_array((string) ($semak[$m] ?? ''), ['0', '1'], true))); ?>
+        <section class="kad overflow-hidden" data-kumpulan-semak>
+            <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4 sm:px-8">
+                <div>
+                    <h3 class="text-base font-semibold text-slate-900"><?= esc($tajuk) ?></h3>
+                    <p class="text-xs text-slate-500"><?= esc($ket) ?></p>
+                </div>
+                <span class="rounded-full px-2.5 py-1 text-xs font-semibold <?= $dijawab === count($medan) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' ?>" data-kiraan-semak data-jumlah="<?= count($medan) ?>">
+                    <?= $dijawab ?>/<?= count($medan) ?> dijawab
+                </span>
+            </header>
+            <ol class="divide-y divide-slate-100" role="list">
+                <?php $n = 0; foreach ($medan as $m => $label): $n++; ?>
+                    <?php $nilai = borang_nilai($m, $semak[$m] ?? ''); ?>
+                    <li class="flex flex-col gap-3 px-6 py-3.5 sm:flex-row sm:items-center sm:px-8">
+                        <span class="hidden size-7 shrink-0 place-items-center rounded-lg bg-slate-100 text-xs font-bold text-slate-500 sm:grid"><?= $n ?></span>
+                        <p id="label-<?= $m ?>" class="flex-1 text-sm text-slate-700"><?= esc($label) ?></p>
+                        <div class="flex shrink-0 gap-2" role="radiogroup" aria-labelledby="label-<?= $m ?>">
+                            <?php foreach (['1' => 'Ya', '0' => 'Tidak'] as $v => $p): ?>
+                                <label class="pilihan-butang !py-1.5 !text-xs">
+                                    <input type="radio" name="<?= $m ?>" value="<?= $v ?>" class="sr-only" <?= $nilai === (string) $v ? 'checked' : '' ?> <?= $bolehUbah ? '' : 'disabled' ?>>
+                                    <span class="size-3 shrink-0 rounded-full border-2 border-slate-300 bg-white" aria-hidden="true"></span><?= $p ?>
+                                </label>
+                            <?php endforeach ?>
+                        </div>
+                    </li>
+                <?php endforeach ?>
+            </ol>
+        </section>
+    <?php endforeach ?>
+</form>
+
+<?= view('pemohon/permohonan/_tindakan', ['vid' => $vid, 'slug' => $slug, 'bahagian' => $bahagian, 'bolehUbah' => $bolehUbah, 'borang' => 'borang-bahagian'], ['saveData' => false]) ?>

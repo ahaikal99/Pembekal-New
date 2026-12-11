@@ -41,8 +41,19 @@ $routes->group('public', ['filter' => 'pemohon'], static function (RouteCollecti
     $routes->post('daftar-syarikat/tukar', 'Pemohon\DaftarSyarikat::tukar', ['as' => 'pemohon.syarikat.tukar']);
     $routes->post('daftar-syarikat', 'Pemohon\DaftarSyarikat::simpan', ['as' => 'pemohon.syarikat.simpan']);
 
-    // Permohonan (selepas syarikat didaftarkan)
+    // Permohonan (5 bahagian) — selepas syarikat didaftarkan
     $routes->get('permohonan/(:num)', 'Pemohon\Permohonan::index/$1', ['as' => 'pemohon.permohonan']);
+    $routes->get('permohonan/(:num)/dokumen/(:segment)/fail', 'Pemohon\Permohonan::lihatDokumen/$1/$2', ['as' => 'pemohon.permohonan.dokumen.lihat']);
+    $routes->get('permohonan/(:num)/(:segment)', 'Pemohon\Permohonan::bahagian/$1/$2', ['as' => 'pemohon.permohonan.bahagian']);
+    $routes->post('permohonan/(:num)/latar-belakang', 'Pemohon\Permohonan::simpanLatarBelakang/$1', ['as' => 'pemohon.permohonan.latar']);
+    $routes->post('permohonan/(:num)/perniagaan', 'Pemohon\Permohonan::simpanPerniagaan/$1', ['as' => 'pemohon.permohonan.perniagaan']);
+    $routes->post('permohonan/(:num)/perniagaan/(:segment)', 'Pemohon\Permohonan::simpanSenarai/$1/$2', ['as' => 'pemohon.permohonan.senarai']);
+    $routes->post('permohonan/(:num)/perniagaan/(:segment)/(:num)/padam', 'Pemohon\Permohonan::padamSenarai/$1/$2/$3', ['as' => 'pemohon.permohonan.senarai.padam']);
+    $routes->post('permohonan/(:num)/dokumen/(:segment)', 'Pemohon\Permohonan::muatNaikDokumen/$1/$2', ['as' => 'pemohon.permohonan.dokumen']);
+    $routes->post('permohonan/(:num)/dokumen/(:segment)/padam', 'Pemohon\Permohonan::padamDokumen/$1/$2', ['as' => 'pemohon.permohonan.dokumen.padam']);
+    $routes->post('permohonan/(:num)/pendaftaran/(:segment)', 'Pemohon\Permohonan::simpanPendaftaran/$1/$2', ['as' => 'pemohon.permohonan.pendaftaran']);
+    $routes->post('permohonan/(:num)/pendaftaran/(:segment)/(:num)/padam', 'Pemohon\Permohonan::padamPendaftaran/$1/$2/$3', ['as' => 'pemohon.permohonan.pendaftaran.padam']);
+    $routes->post('permohonan/(:num)/senarai-semak', 'Pemohon\Permohonan::simpanSenaraiSemak/$1', ['as' => 'pemohon.permohonan.semak']);
 });
 $routes->post('log-keluar', 'Pemohon\Auth::logout', ['as' => 'pemohon.logout']);
 

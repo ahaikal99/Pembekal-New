@@ -228,13 +228,13 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                                     Cetak Sijil<span class="sr-only"> <?= esc($p['nama_syarikat']) ?></span>
                                 </a>
                             <?php elseif ($p['keadaan'] === 'kemaskini'): ?>
-                                <a href="#" data-swal="coming-soon" data-feature="Kemaskini permohonan"
+                                <a href="<?= url_to('pemohon.permohonan', $p['vid']) ?>"
                                    class="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-600">
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 5.2l3.6 3.6M4 20l1-4.4L16.6 4a1.8 1.8 0 0 1 2.5 0l.9.9a1.8 1.8 0 0 1 0 2.5L8.4 19 4 20Z"/></svg>
                                     Kemaskini<span class="sr-only"> <?= esc($p['nama_syarikat']) ?></span>
                                 </a>
                             <?php endif ?>
-                            <a href="#" data-swal="coming-soon" data-feature="Maklumat permohonan"
+                            <a href="<?= url_to('pemohon.permohonan', $p['vid']) ?>"
                                class="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">
                                 Lihat<span class="sr-only"> permohonan <?= esc($p['nama_syarikat']) ?></span>
                                 <svg class="size-4 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.2 14.8a.75.75 0 0 1 0-1.06L10.94 10 7.2 6.26a.75.75 0 1 1 1.06-1.06l4.27 4.27a.75.75 0 0 1 0 1.06L8.26 14.8a.75.75 0 0 1-1.06 0Z" clip-rule="evenodd"/></svg>
