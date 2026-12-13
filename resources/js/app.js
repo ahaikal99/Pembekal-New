@@ -164,6 +164,7 @@
         upper: (v) => /[A-Z]/.test(v),
         lower: (v) => /[a-z]/.test(v),
         digit: (v) => /[0-9]/.test(v),
+        simbol: (v) => /[^A-Za-z0-9]/.test(v),
     };
     document.querySelectorAll('[data-password-strength]').forEach((input) => {
         const senarai = document.getElementById(input.dataset.passwordStrength);

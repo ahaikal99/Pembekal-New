@@ -68,6 +68,20 @@ class UserModel extends Model
         ];
     }
 
+    /** Peraturan kata laluan pegawai: seperti pemohon, ditambah sekurang-kurangnya satu simbol (sistem lama). */
+    public static function peraturanKataLaluanPegawai(): array
+    {
+        return [
+            'rules'  => 'required|min_length[8]|max_length[72]|regex_match[/[A-Z]/]|regex_match[/[a-z]/]|regex_match[/[0-9]/]|regex_match[/[^A-Za-z0-9]/]',
+            'errors' => [
+                'required'    => 'Sila masukkan kata laluan baharu.',
+                'min_length'  => 'Kata laluan mestilah sekurang-kurangnya 8 aksara.',
+                'max_length'  => 'Kata laluan tidak boleh melebihi 72 aksara.',
+                'regex_match' => 'Kata laluan mesti mengandungi huruf besar, huruf kecil, nombor dan simbol.',
+            ],
+        ];
+    }
+
     /** Buang ruang, sengkang dan kod negara (+60 / 60) daripada no. telefon. */
     public static function normalkanTelefon(string $telefon): string
     {
@@ -160,5 +174,35 @@ class UserModel extends Model
     public function tukarKataLaluan(int $id, string $kataLaluanBaru): bool
     {
         return $this->update($id, ['password' => password_hash($kataLaluanBaru, PASSWORD_BCRYPT), 'updated_at' => time()]);
+    }
+
+    /**
+     * Tukar kata laluan pegawai. Lajur lama `password_text` (kata laluan teks biasa daripada
+     * sistem terdahulu) dikosongkan supaya kata laluan tidak kekal terdedah.
+     */
+    public function tukarKataLaluanPegawai(int $id, string $kataLaluanBaru): bool
+    {
+        return $this->db->table('users')->where('id', $id)->update([
+            'password'      => password_hash($kataLaluanBaru, PASSWORD_BCRYPT),
+            'password_text' => null,
+            'updated_at'    => time(),
+        ]);
+    }
+
+    /** Maklumat penuh pegawai untuk halaman profil (peranan, bahagian, jawatan). */
+    public function maklumatPegawai(int $id): ?array
+    {
+        $r = $this->db->table('users u')
+            ->select('u.id, u.first_name, u.username, u.email_address, u.phone, u.role, u.status, u.GredJawatan,
+                      u.last_login, u.registered_at, u.updated_at, r.name AS nama_peranan,
+                      b.Label AS nama_bahagian, j.Label AS nama_jawatan')
+            ->join('roles r', 'r.id = u.role', 'left')
+            ->join('bahagian b', 'b.BahagianID = u.BahagianID', 'left')
+            ->join('jawatan j', 'j.JenisPegawaiID = u.JawatanID', 'left')
+            ->where('u.id', $id)
+            ->get()
+            ->getRowArray();
+
+        return $r ?: null;
     }
 }

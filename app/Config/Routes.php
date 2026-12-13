@@ -68,5 +68,9 @@ $routes->group('manager', ['filter' => 'manager:tetamu'], static function (Route
 });
 $routes->group('manager', ['filter' => 'manager'], static function (RouteCollection $routes): void {
     $routes->get('dashboard', 'Manager\Dashboard::index', ['as' => 'manager.dashboard']);
+    $routes->get('profil', 'Manager\Profil::index', ['as' => 'manager.profil']);
+    $routes->post('profil', 'Manager\Profil::simpan', ['as' => 'manager.profil.simpan']);
+    $routes->get('tetapan', 'Manager\Tetapan::index', ['as' => 'manager.tetapan']);
+    $routes->post('tetapan/kata-laluan', 'Manager\Tetapan::tukarKataLaluan', ['as' => 'manager.tetapan.katalaluan']);
 });
 $routes->post('manager/log-keluar', 'Manager\Auth::logout', ['as' => 'manager.logout']);
