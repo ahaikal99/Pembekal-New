@@ -32,11 +32,14 @@ final class ManagerDashboardViewTest extends CIUnitTestCase
             'bayaran'   => ['bil' => 2, 'amaun' => 100.0],
         ]);
 
+        $this->assertStringContainsString('Permohonan perlu tindakan', $html);
+        $this->assertStringContainsString('>173<', $html);                     // 127 semak + 46 kelulusan
         $this->assertStringContainsString('1,101', $html);
-        $this->assertStringContainsString('Menunggu semakan', $html);
         $this->assertStringContainsString('CIPTA MEGAH ENTERPRISE', $html);
         $this->assertStringContainsString('RM 100.00', $html);
-        $this->assertStringContainsString('1 hari', $html);
+        $this->assertStringContainsString('RADIFLEET SDN BHD', $html);
+        $this->assertStringContainsString('348</span> draf belum dihantar', $html); // draf diasingkan daripada bar status
+        $this->assertStringContainsString('vector-effect="non-scaling-stroke"', $html); // carta kawasan
         $this->assertStringContainsString('aria-current="page"', $html);      // menu aktif
         $this->assertStringContainsString('<caption>Permohonan baharu', $html); // jadual pembaca skrin
         $this->assertStringNotContainsString('<b>Najihah</b>', $html);         // nama di-escape
