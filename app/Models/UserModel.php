@@ -93,6 +93,33 @@ class UserModel extends Model
     }
 
     /**
+     * Peranan pegawai yang boleh log masuk ke portal pegawai (/manager):
+     * 1 Super Admin, 2 Agent, 4 Kaunter, 5 Penyemak, 6 Pelulus, 7 Ketua Bahagian, 8 Pengurus Kanan.
+     */
+    public const ROLE_PEGAWAI = [1, 2, 4, 5, 6, 7, 8];
+
+    /**
+     * Cari akaun pegawai berdasarkan ID Pekerja (username) atau e-mel (seperti sistem lama).
+     * Nama peranan (roles.name) disertakan sebagai `nama_peranan`.
+     */
+    public function cariPegawai(string $identiti): ?array
+    {
+        $r = $this->db->table('users u')
+            ->select('u.*, r.name AS nama_peranan')
+            ->join('roles r', 'r.id = u.role', 'left')
+            ->whereIn('u.role', self::ROLE_PEGAWAI)
+            ->groupStart()
+                ->where('u.username', $identiti)
+                ->orWhere('u.email_address', $identiti)
+            ->groupEnd()
+            ->orderBy('u.status', 'DESC')
+            ->get(1)
+            ->getRowArray();
+
+        return $r ?: null;
+    }
+
+    /**
      * Daftar akaun pemohon baharu. Kata laluan di-hash menggunakan bcrypt
      * (serasi dengan hash `$2y$` sedia ada dalam jadual).
      */

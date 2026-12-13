@@ -236,3 +236,12 @@
 @media (prefers-reduced-motion: reduce) {
     .dialog-borang[open] { animation: none; }
 }
+
+/* ---------- Portal pegawai: latar grid halus ---------- */
+.latar-grid-pegawai {
+    background-image:
+        linear-gradient(to right, rgb(255 255 255 / .045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(255 255 255 / .045) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 100%);
+}

@@ -34,6 +34,7 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'pemohon'       => \App\Filters\PemohonAuth::class,
+        'manager'       => \App\Filters\ManagerAuth::class,
         'performance'   => PerformanceMetrics::class,
     ];
 

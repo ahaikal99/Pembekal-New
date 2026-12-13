@@ -61,6 +61,12 @@ $routes->post('log-keluar', 'Pemohon\Auth::logout', ['as' => 'pemohon.logout']);
 // ---------------------------------------------------------------------------
 // Portal Pegawai (manager)
 // ---------------------------------------------------------------------------
-$routes->group('manager', static function (RouteCollection $routes): void {
-    $routes->get('/', 'Home::akanDatang/manager', ['as' => 'manager.home']);
+// Tiada landing page: /manager terus ke halaman log masuk pegawai
+$routes->group('manager', ['filter' => 'manager:tetamu'], static function (RouteCollection $routes): void {
+    $routes->get('/', 'Manager\Auth::login', ['as' => 'manager.login']);
+    $routes->post('log-masuk', 'Manager\Auth::prosesLogin', ['as' => 'manager.login.proses']);
 });
+$routes->group('manager', ['filter' => 'manager'], static function (RouteCollection $routes): void {
+    $routes->get('dashboard', 'Manager\Dashboard::index', ['as' => 'manager.dashboard']);
+});
+$routes->post('manager/log-keluar', 'Manager\Auth::logout', ['as' => 'manager.logout']);
