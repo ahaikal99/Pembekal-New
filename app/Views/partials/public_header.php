@@ -8,10 +8,10 @@ $navLinks = [
 ?>
 <header data-header class="fixed inset-x-0 top-0 z-50 transition duration-300">
     <div class="mx-auto flex h-18 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
-        <a href="<?= url_to('landing') ?>" class="flex items-center gap-3">
+        <a href="<?= url_to('landing') ?>" class="flex min-w-0 items-center gap-3">
             <?= $this->include('partials/logo') ?>
-            <span class="leading-tight">
-                <span data-header-text class="block text-[15px] font-bold text-white transition">Sistem Pembekal</span>
+            <span class="min-w-0 leading-tight">
+                <span data-header-text class="block text-sm font-bold text-white sm:text-[15px] transition">Sistem Pendaftaran Pembekal</span>
                 <span data-header-subtext class="block text-xs text-brand-200 transition">Pengurusan Air Pahang Berhad</span>
             </span>
         </a>

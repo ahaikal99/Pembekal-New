@@ -5,7 +5,7 @@
                 <a href="<?= url_to('landing') ?>" class="flex items-center gap-3">
                     <?= $this->include('partials/logo') ?>
                     <span class="leading-tight">
-                        <span class="block text-[15px] font-bold text-white">Sistem Pembekal</span>
+                        <span class="block text-sm font-bold text-white sm:text-[15px]">Sistem Pendaftaran Pembekal</span>
                         <span class="block text-xs text-brand-200">Pengurusan Air Pahang Berhad</span>
                     </span>
                 </a>

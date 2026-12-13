@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="<?= esc($description ?? 'Sistem pendaftaran pembekal dan kontraktor Pengurusan Air Pahang Berhad') ?>">
     <meta name="theme-color" content="#0b1b3f">
-    <title><?= esc($title ?? 'Sistem Pembekal') ?> | Pengurusan Air Pahang Berhad</title>
+    <title><?= esc($title ?? 'Sistem Pendaftaran Pembekal') ?> | Pengurusan Air Pahang Berhad</title>
     <link rel="icon" type="image/png" href="<?= base_url('assets/img/favicon.png') ?>">
     <link rel="preload" href="<?= base_url('assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2') ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= base_url('assets/vendor/sweetalert2/sweetalert2.min.css') ?>">

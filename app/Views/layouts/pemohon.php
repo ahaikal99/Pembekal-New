@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#0b1b3f">
-    <title><?= esc($title ?? 'Portal Pemohon') ?> | Sistem Pembekal PAIP</title>
+    <title><?= esc($title ?? 'Portal Pemohon') ?> | Sistem Pendaftaran Pembekal PAIP</title>
     <link rel="icon" type="image/png" href="<?= base_url('assets/img/favicon.png') ?>">
     <link rel="preload" href="<?= base_url('assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2') ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= base_url('assets/vendor/sweetalert2/sweetalert2.min.css') ?>">
@@ -27,7 +27,7 @@
             <a href="<?= url_to('pemohon.dashboard') ?>" class="flex items-center gap-3">
                 <?= $this->include('partials/logo') ?>
                 <span class="hidden leading-tight sm:block">
-                    <span class="block text-[15px] font-bold text-brand-950">Sistem Pembekal</span>
+                    <span class="block text-[15px] font-bold text-brand-950">Sistem Pendaftaran Pembekal</span>
                     <span class="block text-xs text-slate-500">Portal Pemohon</span>
                 </span>
             </a>
@@ -125,7 +125,7 @@
         <div class="relative mx-auto max-w-7xl px-5 pt-8 pb-16 text-center sm:px-8">
             <p class="flex items-center justify-center gap-2 text-sm font-semibold text-slate-700">
                 <svg class="size-4 text-sky-500" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5c-.3 0-.6.1-.8.4C9.6 5 5 11 5 14.6 5 18.7 8.1 21.5 12 21.5s7-2.8 7-6.9C19 11 14.4 5 12.8 2.9c-.2-.3-.5-.4-.8-.4Z"/></svg>
-                Sistem Pembekal &middot; Pengurusan Air Pahang Berhad
+                Sistem Pendaftaran Pembekal &middot; Pengurusan Air Pahang Berhad
             </p>
             <p class="mt-1.5 text-xs text-slate-500">&copy; <?= date('Y') ?> Pengurusan Air Pahang Berhad. Hak cipta terpelihara.</p>
         </div>

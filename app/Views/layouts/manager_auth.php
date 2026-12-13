@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#020617">
-    <title><?= esc($title ?? 'Portal Pegawai') ?> | Sistem Pembekal PAIP</title>
+    <title><?= esc($title ?? 'Portal Pegawai') ?> | Sistem Pendaftaran Pembekal PAIP</title>
     <link rel="icon" type="image/png" href="<?= base_url('assets/img/favicon.png') ?>">
     <link rel="preload" href="<?= base_url('assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2') ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= base_url('assets/vendor/sweetalert2/sweetalert2.min.css') ?>">
@@ -22,10 +22,10 @@
     <div class="pointer-events-none absolute -bottom-40 -left-24 -z-10 size-96 rounded-full bg-cyan-400/10 blur-3xl" aria-hidden="true"></div>
 
     <header class="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
-        <div class="flex items-center gap-3">
+        <div class="flex min-w-0 items-center gap-3">
             <?= $this->include('partials/logo') ?>
-            <span class="leading-tight">
-                <span class="block text-[15px] font-bold text-white">Sistem Pembekal</span>
+            <span class="min-w-0 leading-tight">
+                <span class="block text-sm font-bold text-white sm:text-[15px]">Sistem Pendaftaran Pembekal</span>
                 <span class="block text-xs text-slate-400">Pengurusan Air Pahang Berhad</span>
             </span>
         </div>
@@ -40,7 +40,7 @@
     </main>
 
     <footer class="px-5 pb-8 text-center text-xs text-slate-500 sm:px-8">
-        &copy; <?= date('Y') ?> Pengurusan Air Pahang Berhad &middot; Sistem Pembekal
+        &copy; <?= date('Y') ?> Pengurusan Air Pahang Berhad &middot; Sistem Pendaftaran Pembekal
     </footer>
 </body>
 </html>

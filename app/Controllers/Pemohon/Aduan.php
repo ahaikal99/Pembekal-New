@@ -117,7 +117,7 @@ class Aduan extends PemohonController
             . ($s ? 'Syarikat: ' . $s['nama_syarikat'] . ' (No. rujukan: ' . ($s['no_rujukan'] ?: '-') . ', SSM: ' . ($s['no_ssm'] ?: '-') . ")\n" : '')
             . 'Halaman: ' . mb_substr($this->bersihkanHalaman((string) $this->request->getPost('halaman')), 0, 200) . "\n"
             . 'Pelayar: ' . mb_substr((string) $this->request->getUserAgent(), 0, 200) . "\n"
-            . 'Dihantar melalui: Portal Pemohon Sistem Pembekal';
+            . 'Dihantar melalui: Portal Pemohon Sistem Pendaftaran Pembekal';
 
         $disimpan = [];
         try {
