@@ -24,6 +24,7 @@ $ikon      = [
     'dokumen'        => 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M12 18v-6m0 0-2.5 2.5M12 12l2.5 2.5',
     'pendaftaran'    => 'M9 12l2 2 4-4M7.8 4.7a3.4 3.4 0 0 0 1.9-.8 3.4 3.4 0 0 1 4.6 0c.5.5 1.2.8 1.9.8a3.4 3.4 0 0 1 3.1 3.1c.1.7.3 1.4.8 1.9a3.4 3.4 0 0 1 0 4.6 3.4 3.4 0 0 0-.8 1.9 3.4 3.4 0 0 1-3.1 3.1 3.4 3.4 0 0 0-1.9.8 3.4 3.4 0 0 1-4.6 0 3.4 3.4 0 0 0-1.9-.8 3.4 3.4 0 0 1-3.1-3.1 3.4 3.4 0 0 0-.8-1.9 3.4 3.4 0 0 1 0-4.6c.5-.5.8-1.2.8-1.9a3.4 3.4 0 0 1 3.1-3.1Z',
     'senarai-semak'  => 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+    'akuan'          => 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z',
 ];
 
 ob_start();
@@ -49,7 +50,7 @@ ob_start();
     'tambahan'   => $kemajuan,
 ], ['saveData' => false]) ?>
 
-<?php if (! $bolehUbah): ?>
+<?php if (! $bolehUbah && $slug !== 'akuan'): ?>
     <div class="dash-masuk mt-6 flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4" style="--d:80ms" role="status">
         <svg class="mt-0.5 size-5 shrink-0 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         <p class="text-sm text-sky-900"><span class="font-semibold">Mod paparan sahaja.</span> Permohonan ini telah dihantar dan maklumat tidak boleh diubah.</p>
@@ -65,7 +66,7 @@ ob_start();
                     <?php
                     $n     = array_search($s, $slugs, true) + 1;
                     $aktif = $s === $slug;
-                    $siap  = $status[$s];
+                    $siap  = $status[$s] ?? false;
                     ?>
                     <li class="shrink-0">
                         <a href="<?= url_to('pemohon.permohonan.bahagian', $vid, $s) ?>" <?= $aktif ? 'aria-current="step"' : '' ?>
@@ -80,7 +81,7 @@ ob_start();
                             </span>
                             <span class="min-w-0 leading-tight">
                                 <span class="block text-sm font-semibold whitespace-nowrap <?= $aktif ? 'text-sky-900' : 'text-slate-800' ?> lg:whitespace-normal"><?= esc($tajuk) ?></span>
-                                <span class="mt-0.5 block text-xs <?= $siap ? 'text-emerald-600' : 'text-slate-400' ?>"><?= $siap ? 'Lengkap' : 'Belum lengkap' ?></span>
+                                <span class="mt-0.5 block text-xs <?= $siap ? 'text-emerald-600' : 'text-slate-400' ?>"><?= $s === 'akuan' ? ($siap ? 'Dihantar' : 'Belum dihantar') : ($siap ? 'Lengkap' : 'Belum lengkap') ?></span>
                             </span>
                         </a>
                     </li>

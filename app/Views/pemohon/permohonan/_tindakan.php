@@ -7,8 +7,10 @@
  * @var array       $bahagian
  * @var bool        $bolehUbah
  * @var string|null $borang  id borang utama bahagian (null jika tiada borang untuk disimpan)
+ * @var string|null $labelSimpan  label butang simpan (lalai "Simpan")
  */
 $borang ??= null;
+$labelSimpan ??= null;
 $slugs   = array_keys($bahagian);
 $i       = (int) array_search($slug, $slugs, true);
 $sebelum = $slugs[$i - 1] ?? null;
@@ -30,8 +32,8 @@ $anak    = '<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hid
         <div class="flex items-center gap-2">
             <?php if ($simpan): ?>
                 <button type="submit" form="<?= esc($borang, 'attr') ?>" class="<?= $selepas === null ? 'btn-gelap' : 'btn-lembut' ?>">
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
-                    Simpan
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $labelSimpan !== null ? '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/>' : '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>' ?></svg>
+                    <?= esc($labelSimpan ?? 'Simpan') ?>
                 </button>
                 <?php if ($selepas !== null): ?>
                     <button type="submit" form="<?= esc($borang, 'attr') ?>" name="seterusnya" value="1" class="btn-gelap">

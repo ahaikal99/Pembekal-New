@@ -348,6 +348,63 @@ class PermohonanModel extends Model
     }
 
     // ------------------------------------------------------------------
+    // 6. Akuan & hantar
+    // ------------------------------------------------------------------
+
+    /** Status permohonan baharu selepas dihantar (drop_statuspengesahan): 1 = Terima Permohonan (Proses Semak). */
+    public const STATUS_DIHANTAR = 1;
+
+    /** Akuan penghantaran terkini (hantar_permohonan) atau null. */
+    public function akuan(int $vid): ?array
+    {
+        return $this->db->table('hantar_permohonan')
+            ->where('vid', (string) $vid)
+            ->where('jenis', 'PERMOHONAN BARU')
+            ->orderBy('id', 'DESC')
+            ->get(1)
+            ->getRowArray() ?: null;
+    }
+
+    /**
+     * Hantar permohonan: kunci borang (Lock = 1), status 0 -> 1, rekod tarikh hantar
+     * dalam maklumat_latar_belakang & master_pembekal, dan simpan akuan dalam hantar_permohonan.
+     *
+     * Kemas kini pertama bersyarat (status 0 & belum dikunci) supaya penghantaran
+     * berganda serentak tidak berlaku walaupun jadual MyISAM.
+     *
+     * @return bool false jika permohonan bukan draf / telah dihantar
+     */
+    public function hantar(int $vid, int $loid, string $namaPenuh, string $jawatan): bool
+    {
+        $kini   = date('Y-m-d H:i:s');
+        $status = ['Lock' => '1', 'status' => self::STATUS_DIHANTAR, 'Hantar' => $kini, 'StatusSyarikat' => 0];
+
+        $this->db->table('maklumat_latar_belakang')
+            ->where('vid', $vid)
+            ->where('loid', $loid)
+            ->where('status', 0)
+            ->groupStart()->where('Lock', null)->orWhere('Lock <>', '1')->groupEnd()
+            ->update($status);
+        if ($this->db->affectedRows() !== 1) {
+            return false;
+        }
+
+        $this->db->table('master_pembekal')->where('vid', (string) $vid)->where('loid', $loid)->update($status);
+
+        $this->db->table('hantar_permohonan')->insert([
+            'vid'        => (string) $vid,
+            'loid'       => null, // sistem lama: null bagi penghantaran oleh pemohon (loid pegawai bagi tindakan pegawai)
+            'nama_penuh' => $namaPenuh,
+            'jawatan'    => $jawatan,
+            'jenis'      => 'PERMOHONAN BARU',
+            'ulasan'     => '',
+            'tarikhmasa' => $kini,
+        ]);
+
+        return true;
+    }
+
+    // ------------------------------------------------------------------
     // Status kelengkapan
     // ------------------------------------------------------------------
 
@@ -395,6 +452,7 @@ class PermohonanModel extends Model
             'dokumen'        => $dokumen,
             'pendaftaran'    => in_array((string) ($pd['ST'] ?? ''), ['0', '1'], true),
             'senarai-semak'  => $semak,
+            'akuan'          => ! self::bolehUbah($lb), // telah dihantar
         ];
     }
 }

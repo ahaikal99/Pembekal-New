@@ -31,7 +31,7 @@ final class PermohonanViewTest extends CIUnitTestCase
     {
         $d = [
             'vid' => 7, 'slug' => $slug, 'title' => 'Permohonan', 'lb' => $lb + $this->lb, 'bahagian' => Permohonan::BAHAGIAN,
-            'status' => ['latar-belakang' => true, 'perniagaan' => false, 'dokumen' => false, 'pendaftaran' => false, 'senarai-semak' => false],
+            'status' => ($tambahan['status'] ?? []) + ['latar-belakang' => true, 'perniagaan' => false, 'dokumen' => false, 'pendaftaran' => false, 'senarai-semak' => false, 'akuan' => false],
             'bolehUbah' => $bolehUbah,
         ] + $tambahan + match ($slug) {
             'latar-belakang' => [
@@ -54,6 +54,7 @@ final class PermohonanViewTest extends CIUnitTestCase
                 'pengkhususan' => ['29' => ['kod' => 'CE01', 'nama' => 'Jalan', 'kategori' => '2']], 'kelasSpan' => ['C3'],
             ],
             'senarai-semak' => ['semak' => ['ProfailSyarikat' => '1']],
+            'akuan'         => ['akuan' => null, 'belumLengkap' => ['perniagaan', 'dokumen', 'pendaftaran', 'senarai-semak']],
         };
 
         borang_kunci(! $bolehUbah);
@@ -71,7 +72,7 @@ final class PermohonanViewTest extends CIUnitTestCase
             $html = $this->render($slug);
             $n    = array_search($slug, array_keys(Permohonan::BAHAGIAN), true) + 1;
 
-            $this->assertStringContainsString('Bahagian ' . $n . ' daripada 5', $html, $slug);
+            $this->assertStringContainsString('Bahagian ' . $n . ' daripada ' . count(Permohonan::BAHAGIAN), $html, $slug);
             $this->assertStringContainsString(esc($tajuk), $html, $slug);
             $this->assertStringContainsString('aria-current="step"', $html, $slug);
             $this->assertStringContainsString('B-76782026', $html, $slug);
@@ -125,6 +126,30 @@ final class PermohonanViewTest extends CIUnitTestCase
         $this->assertStringContainsString('data-kunci="f-cidb_gred"', $pd);
         $this->assertStringContainsString('data-sedia-ada="2"', $pd);
         $this->assertStringContainsString('data-tunjuk-jika="ST=1"', $pd);
+    }
+
+    public function testAkuanDanHantar(): void
+    {
+        // Belum lengkap: senarai bahagian, tiada borang hantar
+        $html = $this->render('akuan');
+        $this->assertStringContainsString('Permohonan belum lengkap', $html);
+        $this->assertStringNotContainsString('name="setuju_akuan"', $html);
+
+        // Semua lengkap: surat perakuan & borang hantar dengan pengesahan
+        $semua = array_fill_keys(['latar-belakang', 'perniagaan', 'dokumen', 'pendaftaran', 'senarai-semak'], true);
+        $html  = $this->render('akuan', ['status' => $semua, 'belumLengkap' => []]);
+        $this->assertStringContainsString('Surat Perakuan dan Akuan Pembekal', $html);
+        $this->assertStringContainsString('name="setuju_akuan"', $html);
+        $this->assertStringContainsString('/permohonan/7/akuan', $html);
+        $this->assertStringContainsString('data-simpan="Hantar permohonan ini?"', $html);
+        $this->assertStringContainsString('Hantar Permohonan', $html);
+
+        // Telah dihantar
+        $html = $this->render('akuan', ['akuan' => ['nama_penuh' => 'ALI BIN ABU', 'jawatan' => 'PENGARAH', 'tarikhmasa' => '2026-12-13 10:30:00'], 'belumLengkap' => []], false, ['Lock' => '1']);
+        $this->assertStringContainsString('Permohonan telah dihantar', $html);
+        $this->assertStringContainsString('13 Disember 2026, 10:30 am', $html);
+        $this->assertStringContainsString('ALI BIN ABU', $html);
+        $this->assertStringNotContainsString('name="setuju_akuan"', $html);
     }
 
     public function testModPaparanSahaja(): void

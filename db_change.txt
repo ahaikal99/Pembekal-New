@@ -29,3 +29,28 @@ Sebab : Papan pemuka memaparkan ulasan semakan kaunter terkini (rekod_kaunter)
 
 ALTER TABLE rekod_kaunter ADD INDEX idx_norujukan (NoRujukan, rkid);
 
+
+--------------------------------------------------------------------------------
+[4] 2026-12-13 - Jadual hantar_permohonan (akuan & log penghantaran permohonan)
+--------------------------------------------------------------------------------
+Sebab : Langkah "Akuan & Hantar" portal pemohon menyimpan akuan pengesah
+        (nama penuh, jawatan, tarikh/masa) bagi setiap permohonan yang
+        dihantar. Struktur sama seperti sistem Pembekal-main supaya portal
+        pegawai boleh menambah log tindakan (terima, semak, lulus) pada
+        jadual yang sama. Jadual baharu - tiada data sedia ada berubah.
+
+CREATE TABLE hantar_permohonan (
+  id int(11) NOT NULL AUTO_INCREMENT,
+  vid varchar(11) NOT NULL,
+  loid varchar(255) DEFAULT NULL,
+  nama_penuh varchar(255) NOT NULL,
+  jawatan varchar(225) NOT NULL,
+  bahagian varchar(255) DEFAULT NULL,
+  jenis varchar(225) NOT NULL,
+  role int(11) DEFAULT NULL,
+  ulasan varchar(255) DEFAULT NULL,
+  status int(11) DEFAULT NULL,
+  tarikhmasa timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (id),
+  KEY idx_vid (vid)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

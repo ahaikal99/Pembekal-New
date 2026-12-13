@@ -12,9 +12,9 @@ use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
- * Borang permohonan syarikat (5 bahagian):
+ * Borang permohonan syarikat (5 bahagian + akuan):
  *   1. Maklumat Latar Belakang  2. Maklumat Perniagaan  3. Dokumen
- *   4. Maklumat Pendaftaran      5. Senarai Semak
+ *   4. Maklumat Pendaftaran      5. Senarai Semak          6. Akuan & Hantar
  *
  * Setiap bahagian disimpan berasingan (POST -> redirect). Semua tindakan memastikan
  * syarikat milik pengguna semasa dan permohonan belum dikunci (dihantar).
@@ -28,7 +28,11 @@ class Permohonan extends PemohonController
         'dokumen'        => ['Dokumen', 'Muat naik sijil-sijil yang dimiliki oleh syarikat.', 'dokumen'],
         'pendaftaran'    => ['Maklumat Pendaftaran', 'Kod bidang KKM, gred CIDB, permit SPAN dan lesen Suruhanjaya Tenaga.', 'pendaftaran'],
         'senarai-semak'  => ['Senarai Semak', 'Sahkan dokumen sokongan yang akan diserahkan ke kaunter PAIP.', 'senarai_semak'],
+        'akuan'          => ['Akuan & Hantar', 'Baca perakuan, sahkan maklumat dan hantar permohonan kepada PAIP.', 'akuan'],
     ];
+
+    /** Bahagian borang yang mesti lengkap sebelum permohonan boleh dihantar. */
+    private const BAHAGIAN_BORANG = ['latar-belakang', 'perniagaan', 'dokumen', 'pendaftaran', 'senarai-semak'];
 
     protected $helpers = ['borang'];
 
@@ -41,7 +45,9 @@ class Permohonan extends PemohonController
     {
         $lb     = $this->syarikat($vid);
         $status = $this->model()->statusBahagian($vid, $lb);
-        $slug   = array_key_first(array_filter($status, static fn (bool $v): bool => ! $v)) ?? array_key_first(self::BAHAGIAN);
+        $slug   = PermohonanModel::bolehUbah($lb)
+            ? (array_key_first(array_filter($status, static fn (bool $v): bool => ! $v)) ?? array_key_first(self::BAHAGIAN))
+            : 'akuan'; // telah dihantar: papar ringkasan penghantaran
 
         session()->keepFlashdata(['success', 'error', 'warning', 'info']);
 
@@ -114,6 +120,11 @@ class Permohonan extends PemohonController
 
             case 'senarai-semak':
                 $data['semak'] = $m->semak($vid);
+                break;
+
+            case 'akuan':
+                $data['akuan']       = $m->akuan($vid);
+                $data['belumLengkap'] = array_values(array_filter(self::BAHAGIAN_BORANG, static fn (string $s): bool => ! $data['status'][$s]));
                 break;
         }
 
@@ -626,11 +637,50 @@ class Permohonan extends PemohonController
 
         $jumlah = array_sum(array_map(static fn (array $b): int => count($b[2]), PermohonanModel::SEMAK));
         if (count($data) < $jumlah) {
+            // Belum lengkap: kekal di halaman ini walaupun "Simpan & Seterusnya" ditekan
             return $this->kembali($vid, 'senarai-semak')
                 ->with('warning', 'Disimpan. Masih ada ' . ($jumlah - count($data)) . ' dokumen yang belum dijawab.');
         }
 
-        return $this->kembali($vid, 'senarai-semak')->with('success', 'Senarai semak telah disimpan.');
+        return $this->berjaya($vid, 'senarai-semak', 'Senarai semak telah disimpan.');
+    }
+
+    // ==================================================================
+    // 6. Akuan & hantar
+    // ==================================================================
+
+    public function hantar(int $vid): RedirectResponse
+    {
+        $lb = $this->syarikatBolehUbah($vid);
+        $m  = $this->model();
+
+        $status = $m->statusBahagian($vid, $lb);
+        $belum  = array_filter(self::BAHAGIAN_BORANG, static fn (string $s): bool => ! $status[$s]);
+        if ($belum !== []) {
+            return $this->kembali($vid, 'akuan')->with('error', 'Permohonan belum boleh dihantar. Sila lengkapkan: '
+                . implode(', ', array_map(static fn (string $s): string => self::BAHAGIAN[$s][0], $belum)) . '.');
+        }
+
+        $d = [
+            'nama_penuh'   => mb_strtoupper(trim(preg_replace('/\s+/u', ' ', (string) $this->request->getPost('nama_penuh')))),
+            'jawatan'      => mb_strtoupper(trim(preg_replace('/\s+/u', ' ', (string) $this->request->getPost('jawatan')))),
+            'setuju_akuan' => (string) $this->request->getPost('setuju_akuan'),
+        ];
+        $ralat = $this->sahkan($d, [
+            'setuju_akuan' => ['required|in_list[1]', ['required' => 'Sila tandakan persetujuan terhadap surat perakuan.', 'in_list' => 'Sila tandakan persetujuan terhadap surat perakuan.']],
+            'nama_penuh'   => ['required|min_length[3]|max_length[255]', ['required' => 'Sila masukkan nama penuh pengesah.', 'min_length' => 'Nama penuh terlalu pendek.', 'max_length' => 'Nama penuh terlalu panjang.']],
+            'jawatan'      => ['required|max_length[225]', ['required' => 'Sila masukkan jawatan pengesah dalam syarikat.', 'max_length' => 'Jawatan terlalu panjang.']],
+        ]);
+        if ($ralat !== []) {
+            return $this->gagal($vid, 'akuan', $ralat);
+        }
+
+        if (! $m->hantar($vid, (int) $lb['loid'], $d['nama_penuh'], $d['jawatan'])) {
+            return $this->kembali($vid, 'akuan')->with('warning', 'Permohonan ini telah dihantar sebelum ini.');
+        }
+
+        return $this->kembali($vid, 'akuan')
+            ->with('success', 'Permohonan ' . $lb['NoRujukan'] . ' telah dihantar. Sila serahkan dokumen fizikal ke kaunter PAIP.');
     }
 
     // ==================================================================

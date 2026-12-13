@@ -54,6 +54,7 @@ $routes->group('public', ['filter' => 'pemohon'], static function (RouteCollecti
     $routes->post('permohonan/(:num)/pendaftaran/(:segment)', 'Pemohon\Permohonan::simpanPendaftaran/$1/$2', ['as' => 'pemohon.permohonan.pendaftaran']);
     $routes->post('permohonan/(:num)/pendaftaran/(:segment)/(:num)/padam', 'Pemohon\Permohonan::padamPendaftaran/$1/$2/$3', ['as' => 'pemohon.permohonan.pendaftaran.padam']);
     $routes->post('permohonan/(:num)/senarai-semak', 'Pemohon\Permohonan::simpanSenaraiSemak/$1', ['as' => 'pemohon.permohonan.semak']);
+    $routes->post('permohonan/(:num)/akuan', 'Pemohon\Permohonan::hantar/$1', ['as' => 'pemohon.permohonan.hantar']);
 });
 $routes->post('log-keluar', 'Pemohon\Auth::logout', ['as' => 'pemohon.logout']);
 

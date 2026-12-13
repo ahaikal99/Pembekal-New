@@ -619,7 +619,12 @@
                 didOpen: () => Swal.showLoading(),
             });
             // Halaman seterusnya memaparkan popup berjaya / gagal berdasarkan tanda ini
-            if (simpan) sessionStorage.setItem('paip-simpan', '1');
+            if (simpan) {
+                sessionStorage.setItem('paip-simpan', JSON.stringify({
+                    berjaya: borang.dataset.tajukBerjaya || 'Berjaya disimpan',
+                    gagal: borang.dataset.tajukGagal || 'Gagal disimpan',
+                }));
+            }
             borang.dataset.disahkan = '1';
             menghantar = true;
             // Popup loading dipaparkan sekurang-kurangnya MASA_MEMUAT sebelum borang dihantar
@@ -722,8 +727,10 @@
         });
     const dialogAuto = document.getElementById(document.querySelector('[data-buka-dialog-auto]')?.dataset.bukaDialogAuto || '');
     // Tanda daripada halaman sebelumnya: borang telah dihantar melalui butang simpan
-    const selepasSimpan = sessionStorage.getItem('paip-simpan') === '1';
+    let tajukSimpan = null; // { berjaya, gagal } jika halaman ini hasil daripada butang simpan
+    try { tajukSimpan = JSON.parse(sessionStorage.getItem('paip-simpan') || 'null'); } catch { tajukSimpan = null; }
     sessionStorage.removeItem('paip-simpan');
+    const selepasSimpan = tajukSimpan !== null;
 
     const popupFlash = [];
     const toastFlash = [];
@@ -731,9 +738,9 @@
         const jenis = el.dataset.flash;
         const mesej = el.dataset.message;
         if (jenis === 'success') {
-            popupFlash.push({ icon: 'success', title: selepasSimpan ? 'Berjaya disimpan' : 'Berjaya', text: mesej, timer: 2500, timerProgressBar: true });
+            popupFlash.push({ icon: 'success', title: selepasSimpan ? tajukSimpan.berjaya : 'Berjaya', text: mesej, timer: 2500, timerProgressBar: true });
         } else if (jenis === 'error') {
-            popupFlash.push({ icon: 'error', title: selepasSimpan ? 'Gagal disimpan' : 'Tidak berjaya', text: mesej });
+            popupFlash.push({ icon: 'error', title: selepasSimpan ? tajukSimpan.gagal : 'Tidak berjaya', text: mesej });
         } else if (jenis === 'warning') {
             popupFlash.push({ icon: 'warning', title: 'Perhatian', text: mesej });
         } else {
@@ -744,7 +751,7 @@
         if (ralatBorang.length > 0) {
             await Alert.fire({
                 icon: selepasSimpan ? 'error' : 'warning',
-                title: selepasSimpan ? 'Gagal disimpan' : (ralatBorang.length === 1 ? 'Sila semak semula' : `Terdapat ${ralatBorang.length} perkara yang perlu dibetulkan`),
+                title: selepasSimpan ? tajukSimpan.gagal : (ralatBorang.length === 1 ? 'Sila semak semula' : `Terdapat ${ralatBorang.length} perkara yang perlu dibetulkan`),
                 html: (selepasSimpan ? `<p>Terdapat ${ralatBorang.length} perkara yang perlu dibetulkan:</p>` : '') + senaraiHtml(ralatBorang),
                 confirmButtonText: 'Baik, saya betulkan',
             });
