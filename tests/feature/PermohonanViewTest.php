@@ -48,8 +48,9 @@ final class PermohonanViewTest extends CIUnitTestCase
             ],
             'dokumen'     => ['pd' => ['ssmdokumen' => '7_ssm.pdf', 'SahTempohHinggaSSM' => '2028-02-10']],
             'pendaftaran' => [
-                'pd' => ['vrid' => 5, 'ST' => '0'], 'kkm' => [['vrpdid' => 1, 'Kod' => '221010', 'Bidang' => 'Kolam Kumbahan']], 'cidb' => [], 'span' => [],
-                'rujukanKkm' => ['221010' => 'Kolam Kumbahan'], 'gredCidb' => ['2' => 'G2'], 'kategoriCidb' => ['2' => ['kod' => 'CE', 'nama' => 'KEJURUTERAAN AWAM']],
+                'pd' => ['vrid' => 5, 'ST' => '0'], 'kkm' => [['vrpdid' => 1, 'Kod' => '221010', 'Bidang' => 'Kolam Kumbahan']], 'span' => [],
+                'cidb' => [['vrkid' => 1, 'Gred' => '2', 'Gred_text' => 'G2', 'Kategori' => '2', 'Kategori_text' => 'CE-KEJURUTERAAN AWAM', 'Pengkhususan' => '29', 'Pengkhususan_text' => 'CE01-Jalan']],
+                'rujukanKkm' => ['221010' => 'Kolam Kumbahan', '221011' => 'Pembersihan Tumpahan Minyak'], 'kategoriKkm' => ['22' => 'PERKHIDMATAN'], 'gredCidb' => ['2' => 'G2'], 'kategoriCidb' => ['2' => ['kod' => 'CE', 'nama' => 'KEJURUTERAAN AWAM']],
                 'pengkhususan' => ['29' => ['kod' => 'CE01', 'nama' => 'Jalan', 'kategori' => '2']], 'kelasSpan' => ['C3'],
             ],
             'senarai-semak' => ['semak' => ['ProfailSyarikat' => '1']],
@@ -97,6 +98,10 @@ final class PermohonanViewTest extends CIUnitTestCase
         $this->assertStringContainsString('id="dialog-pemilik-saham"', $html);
         $this->assertStringContainsString('/perniagaan/pemilik-saham/11/padam', $html);
         $this->assertStringContainsString('Belum ada pengarah.', $html);
+
+        // Pemilik saham sudah diisi: amaran hilang. Pengarah (Sdn Bhd) masih kosong: amaran dipaparkan sekali.
+        $this->assertSame(1, substr_count($html, 'Wajib sekurang-kurangnya satu.'));
+        $this->assertSame(2, substr_count($html, '<span class="sr-only">(wajib)</span>'));
     }
 
     public function testDokumenDanPendaftaran(): void
@@ -109,6 +114,16 @@ final class PermohonanViewTest extends CIUnitTestCase
         $pd = $this->render('pendaftaran');
         $this->assertStringContainsString('221010', $pd);
         $this->assertStringContainsString('id="senarai-kkm"', $pd);
+        $this->assertStringContainsString('data-tapis-senarai="senarai-kkm"', $pd);
+        $this->assertStringContainsString('22 — PERKHIDMATAN', $pd);
+        // Kod yang telah ditambah tidak boleh dipilih lagi; kod lain boleh
+        $this->assertMatchesRegularExpression('/value="221010" [^>]*checked disabled/', $pd);
+        $this->assertStringContainsString('name="kkm_kod[]" value="221011"', $pd);
+
+        // CIDB: senarai pengkhususan bertapis ikut kategori; "telah ditambah" ditentukan oleh gred yang dipilih
+        $this->assertStringContainsString('name="cidb_pengkhususan[]" value="29"', $pd);
+        $this->assertStringContainsString('data-kunci="f-cidb_gred"', $pd);
+        $this->assertStringContainsString('data-sedia-ada="2"', $pd);
         $this->assertStringContainsString('data-tunjuk-jika="ST=1"', $pd);
     }
 

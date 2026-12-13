@@ -51,7 +51,7 @@ $titisan = 'M12 2.5c-.3 0-.6.1-.8.4C9.6 5 5 11 5 14.6 5 18.7 8.1 21.5 12 21.5s7-
     </aside>
 
     <!-- Borang maklumat akaun -->
-    <form action="<?= url_to('pemohon.profil.simpan') ?>" method="post" novalidate
+    <form action="<?= url_to('pemohon.profil.simpan') ?>" method="post" novalidate data-simpan="Simpan maklumat akaun?"
           class="kad lg:col-span-2">
         <?= csrf_field() ?>
         <div class="flex items-center gap-3 border-b border-slate-100 p-6 sm:px-8">

@@ -40,7 +40,7 @@ $dikemaskini = $user['updated_at'] ? date('j', (int) $user['updated_at']) . ' ' 
             <?php endif ?>
         </div>
 
-        <form action="<?= url_to('pemohon.tetapan.katalaluan') ?>" method="post" novalidate>
+        <form action="<?= url_to('pemohon.tetapan.katalaluan') ?>" method="post" novalidate data-simpan="Tukar kata laluan?" data-sahkan-teks="Anda perlu menggunakan kata laluan baharu untuk log masuk seterusnya." data-sahkan-butang="Ya, tukar" data-memuat="Sedang mengemas kini…">
             <?= csrf_field() ?>
             <div class="grid gap-6 p-6 sm:px-8 md:grid-cols-2">
                 <div class="md:col-span-2 md:max-w-[calc(50%-0.75rem)]">

@@ -22,7 +22,7 @@ $kepala = static fn (string $tajuk, string $ket, string $ikon): string => '<head
     . '<span class="ikon-lembut size-9"><svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $ikon . '"/></svg></span>'
     . '<div><h3 class="text-base font-semibold text-slate-900">' . esc($tajuk) . '</h3><p class="text-xs text-slate-500">' . esc($ket) . '</p></div></header>';
 ?>
-<form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.latar', $vid) ?>" novalidate data-pantau-ubah class="space-y-6">
+<form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.latar', $vid) ?>" novalidate data-pantau-ubah data-simpan="Simpan maklumat latar belakang?" class="space-y-6">
     <?= csrf_field() ?>
 
     <!-- Pendaftaran syarikat -->

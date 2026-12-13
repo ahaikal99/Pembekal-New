@@ -30,8 +30,6 @@ class Permohonan extends PemohonController
         'senarai-semak'  => ['Senarai Semak', 'Sahkan dokumen sokongan yang akan diserahkan ke kaunter PAIP.', 'senarai_semak'],
     ];
 
-    private const RALAT_UMUM = 'Sila semak semula ruangan yang ditanda.';
-
     protected $helpers = ['borang'];
 
     // ==================================================================
@@ -106,6 +104,7 @@ class Permohonan extends PemohonController
                     'cidb'         => $m->cidb($vrid),
                     'span'         => $m->span($vrid),
                     'rujukanKkm'   => $rujukan->kodKkm(),
+                    'kategoriKkm'  => $rujukan->kategoriKkm(),
                     'gredCidb'     => $rujukan->cidbGred(),
                     'kategoriCidb' => $rujukan->cidbKategori(),
                     'pengkhususan' => $rujukan->cidbPengkhususan(),
@@ -376,12 +375,13 @@ class Permohonan extends PemohonController
         $tarikh     = $tiadaTamat ? PermohonanModel::TIADA_TARIKH_TAMAT : trim((string) $this->request->getPost('tarikh_tamat'));
         $pustaka    = new DokumenPermohonan();
 
+        $sijil = 'Sijil ' . PermohonanModel::DOKUMEN[$jenis][1] . ': ';
         $ralat = [];
         if (($m = $pustaka->sahkan($fail)) !== null) {
-            $ralat['fail_' . $jenis] = $m;
+            $ralat['fail_' . $jenis] = $sijil . $m;
         }
         if (! $tiadaTamat && ! $this->tarikhSah($tarikh)) {
-            $ralat['tarikh_' . $jenis] = $tarikh === '' ? 'Sila pilih tarikh tamat tempoh sijil.' : 'Tarikh tidak sah.';
+            $ralat['tarikh_' . $jenis] = $sijil . ($tarikh === '' ? 'Sila pilih tarikh tamat tempoh, atau tandakan "Tiada tarikh tamat".' : 'Tarikh tamat tempoh tidak sah.');
         }
         if ($ralat !== []) {
             return $this->gagal($vid, 'dokumen', $ralat, null, '#dokumen-' . $jenis);
@@ -463,52 +463,82 @@ class Permohonan extends PemohonController
 
         switch ($jenis) {
             case 'kkm':
+                // Beberapa kod boleh dipilih sekali gus (kkm_kod[])
                 $senarai = $rujukan->kodKkm();
-                $kod     = preg_match('/\d{6}/', $post('kkm_kod'), $p) === 1 ? $p[0] : '';
-                if (! isset($senarai[$kod])) {
-                    return $this->gagal($vid, 'pendaftaran', ['kkm_kod' => 'Sila pilih kod bidang daripada senarai.'], 'dialog-kkm');
-                }
-                $ralat = $m->tambahKkm($vrid, $kod, $senarai[$kod]);
-                if ($ralat !== null) {
-                    return $this->gagal($vid, 'pendaftaran', ['kkm_kod' => $ralat], 'dialog-kkm');
+                $dipilih = $this->request->getPost('kkm_kod');
+                $dipilih = array_values(array_unique(array_filter(
+                    array_map(static fn ($k): string => preg_match('/^\d{6}$/', trim((string) $k)) === 1 ? trim((string) $k) : '', is_array($dipilih) ? $dipilih : [$dipilih]),
+                    static fn (string $k): bool => isset($senarai[$k]),
+                )));
+                if ($dipilih === []) {
+                    return $this->gagal($vid, 'pendaftaran', ['kkm_kod' => 'Sila pilih sekurang-kurangnya satu kod bidang daripada senarai.'], 'dialog-kkm');
                 }
 
-                return $this->kembali($vid, 'pendaftaran', $sauh)->with('success', 'Kod bidang ' . $kod . ' telah ditambah.');
+                $ditambah = [];
+                foreach (array_slice($dipilih, 0, 100) as $kod) {
+                    if ($m->tambahKkm($vrid, $kod, $senarai[$kod]) === null) {
+                        $ditambah[] = $kod;
+                    }
+                }
+                if ($ditambah === []) {
+                    return $this->gagal($vid, 'pendaftaran', ['kkm_kod' => 'Kod bidang yang dipilih telah ditambah sebelum ini.'], 'dialog-kkm');
+                }
+
+                return $this->kembali($vid, 'pendaftaran', $sauh)->with('success', count($ditambah) === 1
+                    ? 'Kod bidang ' . $ditambah[0] . ' telah ditambah.'
+                    : count($ditambah) . ' kod bidang telah ditambah.');
 
             case 'cidb':
+                // Satu gred & kategori, satu atau lebih pengkhususan (cidb_pengkhususan[])
                 $gred = $rujukan->cidbGred();
                 $kat  = $rujukan->cidbKategori();
                 $pk   = $rujukan->cidbPengkhususan();
-                $d    = ['cidb_gred' => $post('cidb_gred'), 'cidb_kategori' => $post('cidb_kategori'), 'cidb_pengkhususan' => $post('cidb_pengkhususan')];
+                $g    = $post('cidb_gred');
+                $kt   = $post('cidb_kategori');
+                $pilih = $this->request->getPost('cidb_pengkhususan');
+                $pilih = array_values(array_unique(array_filter(
+                    array_map(static fn ($v): string => trim((string) $v), is_array($pilih) ? $pilih : [$pilih]),
+                    static fn (string $v): bool => isset($pk[$v]) && $pk[$v]['kategori'] === $kt,
+                )));
+
                 $ralat = [];
-                if (! isset($gred[$d['cidb_gred']])) {
+                if (! isset($gred[$g])) {
                     $ralat['cidb_gred'] = 'Sila pilih gred.';
                 }
-                if (! isset($kat[$d['cidb_kategori']])) {
+                if (! isset($kat[$kt])) {
                     $ralat['cidb_kategori'] = 'Sila pilih kategori.';
                 }
-                if (! isset($pk[$d['cidb_pengkhususan']]) || $pk[$d['cidb_pengkhususan']]['kategori'] !== $d['cidb_kategori']) {
-                    $ralat['cidb_pengkhususan'] = 'Sila pilih pengkhususan bagi kategori ini.';
+                if (! isset($ralat['cidb_kategori']) && $pilih === []) {
+                    $ralat['cidb_pengkhususan'] = 'Sila pilih sekurang-kurangnya satu pengkhususan bagi kategori ini.';
                 }
                 if ($ralat !== []) {
                     return $this->gagal($vid, 'pendaftaran', $ralat, 'dialog-cidb');
                 }
-                $k = $kat[$d['cidb_kategori']];
-                $p = $pk[$d['cidb_pengkhususan']];
-                $r = $m->tambahCidb($vrid, [
-                    'Gred'              => $d['cidb_gred'],
-                    'Gred_text'         => $gred[$d['cidb_gred']],
-                    'Kategori'          => $d['cidb_kategori'],
-                    'Kategori_kod'      => $k['kod'],
-                    'Kategori_text'     => mb_strtoupper($k['kod'] . '-' . $k['nama']),
-                    'Pengkhususan'      => $d['cidb_pengkhususan'],
-                    'Pengkhususan_text' => mb_substr($p['kod'] . '-' . $p['nama'], 0, 100),
-                ]);
-                if ($r !== null) {
-                    return $this->gagal($vid, 'pendaftaran', ['cidb_pengkhususan' => $r], 'dialog-cidb');
+
+                $k        = $kat[$kt];
+                $ditambah = 0;
+                foreach (array_slice($pilih, 0, 100) as $id) {
+                    $p = $pk[$id];
+                    $r = $m->tambahCidb($vrid, [
+                        'Gred'              => $g,
+                        'Gred_text'         => $gred[$g],
+                        'Kategori'          => $kt,
+                        'Kategori_kod'      => $k['kod'],
+                        'Kategori_text'     => mb_strtoupper($k['kod'] . '-' . $k['nama']),
+                        'Pengkhususan'      => $id,
+                        'Pengkhususan_text' => mb_substr($p['kod'] . '-' . $p['nama'], 0, 100),
+                    ]);
+                    if ($r === null) {
+                        $ditambah++;
+                    }
+                }
+                if ($ditambah === 0) {
+                    return $this->gagal($vid, 'pendaftaran', ['cidb_pengkhususan' => 'Pengkhususan yang dipilih telah ditambah bagi gred ' . $gred[$g] . '.'], 'dialog-cidb');
                 }
 
-                return $this->kembali($vid, 'pendaftaran', $sauh)->with('success', 'Rekod CIDB telah ditambah.');
+                return $this->kembali($vid, 'pendaftaran', $sauh)->with('success', $ditambah === 1
+                    ? 'Rekod CIDB telah ditambah.'
+                    : $ditambah . ' rekod CIDB telah ditambah.');
 
             case 'span':
                 $d = ['span_kelas' => $post('span_kelas'), 'span_permit' => strtoupper(str_replace(' ', '', $post('span_permit'))), 'span_tarikh' => $post('span_tarikh')];
@@ -681,7 +711,7 @@ class Permohonan extends PemohonController
 
     private function gagal(int $vid, string $slug, array $ralat, ?string $dialog = null, string $sauh = ''): RedirectResponse
     {
-        $r = $this->kembali($vid, $slug, $sauh)->withInput()->with('errors', $ralat)->with('error', self::RALAT_UMUM);
+        $r = $this->kembali($vid, $slug, $sauh)->withInput()->with('errors', $ralat);
 
         return $dialog !== null ? $r->with('buka_dialog', $dialog) : $r;
     }

@@ -196,7 +196,7 @@ if (! function_exists('dialog_buka')) {
         $idLama = session('buka_dialog') === $id ? (string) old('id') : '';
 
         return '<dialog id="' . esc($id, 'attr') . '" class="dialog-borang" aria-labelledby="' . esc($id, 'attr') . '-tajuk">'
-            . '<form method="post" action="' . esc($tindakan, 'attr') . '" novalidate>'
+            . '<form method="post" action="' . esc($tindakan, 'attr') . '" novalidate data-simpan="Simpan rekod ini?">'
             . csrf_field()
             . '<input type="hidden" name="id" value="' . esc($idLama, 'attr') . '" data-id-rekod>'
             . '<div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">'
@@ -226,7 +226,7 @@ if (! function_exists('butang_padam')) {
     /** Borang kecil padam rekod dengan pengesahan. */
     function butang_padam(string $tindakan, string $nama): string
     {
-        return '<form method="post" action="' . esc($tindakan, 'attr') . '" data-sahkan="Padam rekod ini?" data-sahkan-teks="' . esc($nama, 'attr') . ' akan dipadam daripada permohonan." data-sahkan-butang="Ya, padam">'
+        return '<form method="post" action="' . esc($tindakan, 'attr') . '" data-sahkan="Padam rekod ini?" data-sahkan-teks="' . esc($nama, 'attr') . ' akan dipadam daripada permohonan." data-sahkan-butang="Ya, padam" data-memuat="Sedang memadam…">'
             . csrf_field()
             . '<button type="submit" class="grid size-8 cursor-pointer place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600" aria-label="Padam ' . esc($nama, 'attr') . '" title="Padam">'
             . '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg>'

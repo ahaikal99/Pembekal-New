@@ -22,7 +22,7 @@ $ikonJenis  = [
 <?= view('partials/pengepala_halaman', ['tajuk' => 'Hantar Aduan', 'keterangan' => 'Laporkan ralat atau masalah yang dihadapi. Sertakan screenshot untuk membantu pegawai kami.'], ['saveData' => false]) ?>
 
 <div class="dash-masuk mt-8 grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-start" style="--d:120ms">
-    <form action="<?= url_to('pemohon.aduan.simpan') ?>" method="post" enctype="multipart/form-data" novalidate
+    <form action="<?= url_to('pemohon.aduan.simpan') ?>" method="post" enctype="multipart/form-data" novalidate data-simpan="Hantar aduan ini?" data-sahkan-teks="Aduan akan dihantar kepada pegawai untuk tindakan." data-sahkan-butang="Ya, hantar" data-memuat="Sedang menghantar…"
           class="kad">
         <?= csrf_field() ?>
         <input type="hidden" name="halaman" value="<?= esc(old('halaman', $halaman), 'attr') ?>">

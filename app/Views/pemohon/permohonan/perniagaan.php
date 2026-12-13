@@ -21,21 +21,27 @@ $ikonSenarai = [
     'pelanggan'     => 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
 ];
 
-/** Kepala kad senarai. */
-$kepalaSenarai = static function (string $jenis, string $tajuk, string $ket, int $bil, bool $bolehUbah, string $ikon): string {
+/**
+ * Kepala kad senarai.
+ * Senarai wajib: tajuk bertanda *, dan amaran merah dipaparkan selagi senarai masih kosong.
+ */
+$kepalaSenarai = static function (string $jenis, string $tajuk, string $ket, bool $wajib, bool $kosong, bool $bolehUbah, string $ikon): string {
+    $nota = $wajib && $kosong
+        ? '<span class="font-medium text-rose-500">Wajib sekurang-kurangnya satu.</span>'
+        : esc($ket);
+
     return '<header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4 sm:px-8">'
         . '<div class="flex items-center gap-3"><span class="ikon-lembut size-9"><svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $ikon . '"/></svg></span>'
-        . '<div><h3 class="flex items-center gap-2 text-base font-semibold text-slate-900">' . esc($tajuk)
-        . '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">' . $bil . '</span></h3>'
-        . '<p class="text-xs text-slate-500">' . $ket . '</p></div></div>'
+        . '<div><h3 class="text-base font-semibold text-slate-900">' . esc($tajuk)
+        . ($wajib ? ' <span class="text-rose-500" aria-hidden="true">*</span><span class="sr-only">(wajib)</span>' : '') . '</h3>'
+        . '<p class="text-xs text-slate-500">' . $nota . '</p></div></div>'
         . ($bolehUbah ? '<button type="button" data-buka-dialog="dialog-' . $jenis . '" class="btn-lembut !px-3 !py-2"><svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>Tambah</button>' : '')
         . '</header>';
 };
 $kosong = static fn (string $teks): string => '<p class="flex items-center justify-center gap-2 px-6 py-8 text-center text-sm text-slate-400"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>' . esc($teks) . '</p>';
-$wajibNota = static fn (bool $wajib): string => $wajib ? '<span class="font-medium text-rose-500">Wajib sekurang-kurangnya satu.</span>' : 'Pilihan.';
 ?>
 <!-- ============ Kewangan ============ -->
-<form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.perniagaan', $vid) ?>" novalidate data-pantau-ubah>
+<form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.perniagaan', $vid) ?>" novalidate data-pantau-ubah data-simpan="Simpan maklumat kewangan?">
     <?= csrf_field() ?>
     <section class="kad">
         <header class="flex items-center gap-3 border-b border-slate-100 px-6 py-4 sm:px-8">
@@ -58,7 +64,7 @@ $wajibNota = static fn (bool $wajib): string => $wajib ? '<span class="font-medi
 <!-- ============ Pemilik saham ============ -->
 <?php $rows = $senarai['pemilik-saham']; $jumlahSaham = array_sum(array_map(static fn (array $r): float => (float) $r['Pegangan'], $rows)); ?>
 <section id="senarai-pemilik-saham" class="kad mt-6 scroll-mt-24 overflow-hidden">
-    <?= $kepalaSenarai('pemilik-saham', 'Pemilik saham', $wajibNota(true), count($rows), $bolehUbah, $ikonSenarai['pemilik-saham']) ?>
+    <?= $kepalaSenarai('pemilik-saham', 'Pemilik saham', 'Individu atau syarikat yang memegang saham.', true, $rows === [], $bolehUbah, $ikonSenarai['pemilik-saham']) ?>
     <?php if ($rows === []): ?>
         <?= $kosong('Belum ada pemilik saham.') ?>
     <?php else: ?>
@@ -91,7 +97,7 @@ $wajibNota = static fn (bool $wajib): string => $wajib ? '<span class="font-medi
 <!-- ============ Pengarah ============ -->
 <?php $rows = $senarai['pengarah'] ?>
 <section id="senarai-pengarah" class="kad mt-6 scroll-mt-24 overflow-hidden">
-    <?= $kepalaSenarai('pengarah', 'Pengarah', $wajibPengarah ? $wajibNota(true) : 'Wajib bagi Sdn. Bhd. dan Bhd.', count($rows), $bolehUbah, $ikonSenarai['pengarah']) ?>
+    <?= $kepalaSenarai('pengarah', 'Pengarah', $wajibPengarah ? 'Ahli lembaga pengarah syarikat.' : 'Ahli lembaga pengarah syarikat. Pilihan.', $wajibPengarah, $rows === [], $bolehUbah, $ikonSenarai['pengarah']) ?>
     <?php if ($rows === []): ?>
         <?= $kosong('Belum ada pengarah.') ?>
     <?php else: ?>
@@ -117,7 +123,7 @@ $wajibNota = static fn (bool $wajib): string => $wajib ? '<span class="font-medi
 <!-- ============ Projek utama ============ -->
 <?php $rows = $senarai['projek'] ?>
 <section id="senarai-projek" class="kad mt-6 scroll-mt-24 overflow-hidden">
-    <?= $kepalaSenarai('projek', 'Projek utama', 'Projek yang pernah atau sedang dilaksanakan. Pilihan.', count($rows), $bolehUbah, $ikonSenarai['projek']) ?>
+    <?= $kepalaSenarai('projek', 'Projek utama', 'Projek yang pernah atau sedang dilaksanakan. Pilihan.', false, $rows === [], $bolehUbah, $ikonSenarai['projek']) ?>
     <?php if ($rows === []): ?>
         <?= $kosong('Belum ada projek.') ?>
     <?php else: ?>
@@ -148,7 +154,7 @@ $wajibNota = static fn (bool $wajib): string => $wajib ? '<span class="font-medi
 <!-- ============ Pelanggan utama ============ -->
 <?php $rows = $senarai['pelanggan'] ?>
 <section id="senarai-pelanggan" class="kad mt-6 scroll-mt-24 overflow-hidden">
-    <?= $kepalaSenarai('pelanggan', 'Pelanggan utama', 'Pelanggan atau syarikat yang pernah berurusan. Pilihan.', count($rows), $bolehUbah, $ikonSenarai['pelanggan']) ?>
+    <?= $kepalaSenarai('pelanggan', 'Pelanggan utama', 'Pelanggan atau syarikat yang pernah berurusan. Pilihan.', false, $rows === [], $bolehUbah, $ikonSenarai['pelanggan']) ?>
     <?php if ($rows === []): ?>
         <?= $kosong('Belum ada pelanggan.') ?>
     <?php else: ?>

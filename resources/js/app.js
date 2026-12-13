@@ -298,25 +298,6 @@
         });
     });
 
-    /* ---------- Pengesahan sebelum hantar borang (data-sahkan="Soalan?") ---------- */
-    document.querySelectorAll('form[data-sahkan]').forEach((borang) => {
-        borang.addEventListener('submit', async (e) => {
-            if (borang.dataset.disahkan === '1') return;
-            e.preventDefault();
-            const { isConfirmed } = await Alert.fire({
-                icon: 'question',
-                title: borang.dataset.sahkan,
-                text: borang.dataset.sahkanTeks || '',
-                showCancelButton: true,
-                confirmButtonText: borang.dataset.sahkanButang || 'Ya, teruskan',
-            });
-            if (isConfirmed) {
-                borang.dataset.disahkan = '1';
-                borang.requestSubmit();
-            }
-        });
-    });
-
     /* ---------- Huruf besar automatik untuk semua medan teks ----------
        Dikecualikan: e-mel, kata laluan, nombor, fail, URL, tersembunyi,
        dan mana-mana medan bertanda data-tanpa-huruf-besar. */
@@ -371,6 +352,49 @@
     document.querySelectorAll('select[data-tapis-sasaran]').forEach((s) => {
         tapis(s);
         s.addEventListener('change', () => tapis(s));
+    });
+
+    /* ---------- Senarai pilihan bertapis (cth. kod bidang KKM) ----------
+       select[data-tapis-senarai="id"] memilih kumpulan (data-induk), input[data-cari-senarai="id"] menapis teks (data-teks). */
+    const kemasSenarai = (id) => {
+        const senarai = document.getElementById(id);
+        if (!senarai) return;
+        const kumpulan = document.querySelector(`[data-tapis-senarai="${id}"]`)?.value || '';
+        const cari = (document.querySelector(`[data-cari-senarai="${id}"]`)?.value || '').trim().toLowerCase();
+        // data-kunci: id select (cth. gred) yang menentukan item mana "telah ditambah" (data-sedia-ada="id,id")
+        const kunci = senarai.dataset.kunci ? document.getElementById(senarai.dataset.kunci)?.value || '' : null;
+        let nampak = 0;
+        senarai.querySelectorAll('[data-induk]').forEach((item) => {
+            if (kunci !== null) {
+                const ada = kunci !== '' && (item.dataset.sediaAda || '').split(',').includes(kunci);
+                const kotak = item.querySelector('input[type=checkbox]');
+                if (kotak && kotak.disabled !== ada) {
+                    kotak.disabled = ada;
+                    kotak.checked = ada;
+                }
+                item.querySelector('[data-lencana-ada]')?.toggleAttribute('hidden', !ada);
+            }
+            const padan = kumpulan !== '' && item.dataset.induk === kumpulan && (cari === '' || item.dataset.teks.includes(cari));
+            item.hidden = !padan;
+            if (padan) nampak++;
+        });
+        senarai.querySelector('[data-senarai-kosong="kategori"]')?.toggleAttribute('hidden', kumpulan !== '');
+        senarai.querySelector('[data-senarai-kosong="carian"]')?.toggleAttribute('hidden', kumpulan === '' || nampak > 0);
+
+        const dipilih = senarai.querySelectorAll('input[type=checkbox]:checked:not(:disabled)').length;
+        const kiraan = document.querySelector(`[data-kiraan-pilihan="${id}"]`);
+        if (kiraan) {
+            kiraan.textContent = `${dipilih} ${kiraan.dataset.unit || 'dipilih'}`;
+            kiraan.hidden = dipilih === 0;
+        }
+    };
+    document.querySelectorAll('[data-tapis-senarai], [data-cari-senarai], [data-kunci-senarai]').forEach((el) => {
+        const id = el.dataset.tapisSenarai || el.dataset.cariSenarai || el.dataset.kunciSenarai;
+        el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => kemasSenarai(id));
+        kemasSenarai(id);
+    });
+    document.querySelectorAll('[data-wajib-pilih]').forEach((senarai) => {
+        senarai.addEventListener('change', () => kemasSenarai(senarai.id));
     });
 
     /* ---------- Papar bersyarat (data-tunjuk-jika="nama=nilai") ---------- */
@@ -433,6 +457,7 @@
                 borang.querySelectorAll('[data-id-rekod]').forEach((i) => { i.value = ''; });
                 borang.querySelectorAll('select[data-tapis-sasaran]').forEach((s) => tapis(s));
             }
+            borang.querySelectorAll('[data-wajib-pilih]').forEach((f) => kemasSenarai(f.id));
             const adaId = borang.querySelector('[data-id-rekod]')?.value !== '';
             dialog.querySelectorAll('[data-tajuk-tambah]').forEach((t) => { t.hidden = kemaskini || adaId; });
             dialog.querySelectorAll('[data-tajuk-kemaskini]').forEach((t) => { t.hidden = !(kemaskini || adaId); });
@@ -452,22 +477,194 @@
     document.querySelectorAll('dialog.dialog-borang').forEach((d) => {
         d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // klik latar
     });
-    const auto = document.querySelector('[data-buka-dialog-auto]');
-    if (auto) {
-        const dialog = document.getElementById(auto.dataset.bukaDialogAuto);
-        if (dialog) bukaDialog(dialog, undefined); // kekalkan nilai lama selepas ralat
-    }
 
-    /* ---------- Amaran perubahan belum disimpan (form[data-pantau-ubah]) ---------- */
+    /* ================================================================
+       Amaran borang melalui popup
+       ================================================================ */
+    const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // item: teks, atau { label, mesej } (label = nama medan)
+    const senaraiHtml = (item) => '<ul class="mt-3 space-y-2 text-left">'
+        + item.map((t) => {
+            const isi = typeof t === 'string'
+                ? escHtml(t)
+                : (t.label ? `<span class="block font-semibold text-slate-700">${escHtml(t.label)}</span>` : '') + escHtml(t.mesej);
+            return `<li class="flex gap-2"><span class="mt-[7px] size-1.5 shrink-0 rounded-full bg-amber-400"></span><span>${isi}</span></li>`;
+        }).join('')
+        + '</ul>';
+    // Popup di dalam <dialog> yang terbuka (jika tidak, ia terlindung di belakang dialog)
+    const sasaranPopup = (el) => el?.closest?.('dialog[open]') || 'body';
+    const fokus = (el) => {
+        if (!el) return;
+        if (!el.matches('input, select, textarea, button, a')) el = el.querySelector('input:not([type=hidden]):not(:disabled), select, textarea') || el;
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el.focus({ preventScroll: true });
+    };
+
+    /* ---------- Ruangan wajib yang masih kosong ---------- */
+    const labelMedan = (el) => {
+        const bersih = (t) => (t || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+        if (el.dataset?.wajibPilih) return el.dataset.wajibPilih;
+        const idLabel = el.closest('[role=radiogroup]')?.getAttribute('aria-labelledby');
+        if (idLabel) return bersih(document.getElementById(idLabel)?.textContent);
+        if (el.id) {
+            const label = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+            if (label) return bersih(label.textContent);
+        }
+        if (el.type === 'file') return 'Fail sijil';
+        return bersih(el.closest('label')?.textContent) || el.name;
+    };
+    const ruanganKosong = (borang) => {
+        const kosong = [];
+        const radioDisemak = new Set();
+        [...borang.elements].forEach((el) => {
+            if (!el.required || el.disabled || el.closest('[hidden]')) return;
+            let berisi;
+            if (el.type === 'radio') {
+                if (radioDisemak.has(el.name)) return;
+                radioDisemak.add(el.name);
+                berisi = [...borang.elements].some((r) => r.type === 'radio' && r.name === el.name && r.checked);
+            } else if (el.type === 'checkbox') {
+                berisi = el.checked;
+            } else if (el.type === 'file') {
+                berisi = el.files.length > 0;
+            } else {
+                berisi = el.value.trim() !== '';
+            }
+            if (!berisi) kosong.push(el);
+        });
+        borang.querySelectorAll('[data-wajib-pilih]').forEach((kump) => {
+            if (!kump.closest('[hidden]') && !kump.querySelector('input:checked:not(:disabled)')) kosong.push(kump);
+        });
+        return kosong;
+    };
+
+    /** Tempoh minimum popup loading selepas pengesahan (ms). */
+    const MASA_MEMUAT = 4000;
+
+    /* ---------- Perubahan belum disimpan (form[data-pantau-ubah]) ---------- */
     let menghantar = false;
     const kotor = new Set();
     document.querySelectorAll('form[data-pantau-ubah]').forEach((borang) => {
         borang.addEventListener('input', () => kotor.add(borang));
         borang.addEventListener('change', () => kotor.add(borang));
     });
-    document.addEventListener('submit', (e) => {
-        if (kotor.has(e.target)) menghantar = true;
+
+    // Fasa capture: berjalan sebelum pengesahan data-sahkan & pengendali lain
+    document.addEventListener('submit', async (e) => {
+        const borang = e.target;
+        if (!(borang instanceof HTMLFormElement)) return;
+
+        // 1. Ruangan wajib
+        const kosong = ruanganKosong(borang);
+        if (kosong.length > 0) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const nama = [...new Set(kosong.map(labelMedan))];
+            await Alert.fire({
+                icon: 'warning',
+                title: 'Sila lengkapkan ruangan wajib',
+                html: senaraiHtml(nama.slice(0, 8)) + (nama.length > 8 ? `<p class="mt-2 text-xs">dan ${nama.length - 8} ruangan lagi.</p>` : ''),
+                confirmButtonText: 'Baik, saya lengkapkan',
+                target: sasaranPopup(borang),
+            });
+            fokus(kosong[0]);
+            return;
+        }
+
+        // 2. Borang lain di halaman ini mempunyai perubahan yang belum disimpan
+        const lain = [...kotor].filter((f) => f !== borang);
+        if (lain.length > 0 && !menghantar) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const { isConfirmed } = await Alert.fire({
+                icon: 'warning',
+                title: 'Perubahan belum disimpan',
+                text: 'Maklumat yang telah anda ubah pada halaman ini belum disimpan dan akan hilang jika anda teruskan.',
+                showCancelButton: true,
+                confirmButtonText: 'Teruskan',
+                cancelButtonText: 'Kembali',
+                target: sasaranPopup(borang),
+            });
+            if (isConfirmed) {
+                lain.forEach((f) => kotor.delete(f));
+                borang.requestSubmit(e.submitter ?? undefined);
+            }
+            return;
+        }
+
+        // 3. Popup pengesahan (data-simpan / data-sahkan) -> popup loading -> hantar
+        const soalan = borang.dataset.simpan || borang.dataset.sahkan;
+        if (soalan && borang.dataset.disahkan !== '1') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const simpan = borang.dataset.simpan !== undefined;
+            const { isConfirmed } = await Alert.fire({
+                icon: 'question',
+                title: soalan,
+                text: borang.dataset.sahkanTeks || (simpan ? 'Pastikan maklumat yang diisi adalah tepat sebelum disimpan.' : ''),
+                showCancelButton: true,
+                confirmButtonText: borang.dataset.sahkanButang || (simpan ? 'Ya, simpan' : 'Ya, teruskan'),
+                target: sasaranPopup(borang),
+            });
+            if (!isConfirmed) return;
+
+            Alert.fire({
+                title: borang.dataset.memuat || (simpan ? 'Sedang menyimpan…' : 'Sedang diproses…'),
+                text: 'Sila tunggu sebentar.',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                showCloseButton: false,
+                target: sasaranPopup(borang),
+                didOpen: () => Swal.showLoading(),
+            });
+            // Halaman seterusnya memaparkan popup berjaya / gagal berdasarkan tanda ini
+            if (simpan) sessionStorage.setItem('paip-simpan', '1');
+            borang.dataset.disahkan = '1';
+            menghantar = true;
+            // Popup loading dipaparkan sekurang-kurangnya MASA_MEMUAT sebelum borang dihantar
+            const penghantar = e.submitter ?? undefined;
+            setTimeout(() => borang.requestSubmit(penghantar), MASA_MEMUAT);
+            return;
+        }
+
+        if (kotor.has(borang)) menghantar = true;
+    }, true);
+
+    // Kembali melalui butang "Back" (bfcache): tutup popup loading yang tertinggal
+    window.addEventListener('pageshow', (e) => {
+        if (e.persisted) {
+            Swal.close();
+            document.querySelectorAll('form[data-disahkan]').forEach((f) => { delete f.dataset.disahkan; });
+            menghantar = false;
+        }
     });
+
+    // Pautan dalam sistem semasa ada perubahan belum disimpan
+    document.addEventListener('click', async (e) => {
+        const a = e.target.closest('a[href]');
+        if (!a || kotor.size === 0 || menghantar || e.defaultPrevented) return;
+        if (a.target === '_blank' || a.hasAttribute('download') || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if ((a.getAttribute('href') || '').startsWith('#')) return;
+        const url = new URL(a.href, location.href);
+        if (url.origin !== location.origin) return;
+
+        e.preventDefault();
+        const { isConfirmed } = await Alert.fire({
+            icon: 'warning',
+            title: 'Perubahan belum disimpan',
+            text: 'Maklumat yang telah anda ubah belum disimpan. Tinggalkan halaman ini tanpa menyimpan?',
+            showCancelButton: true,
+            confirmButtonText: 'Tinggalkan halaman',
+            cancelButtonText: 'Kekal di halaman',
+        });
+        if (isConfirmed) {
+            kotor.clear();
+            location.href = a.href;
+        }
+    });
+
+    // Tutup tab / muat semula: hanya amaran pelayar yang dibenarkan
     window.addEventListener('beforeunload', (e) => {
         if (kotor.size > 0 && !menghantar) {
             e.preventDefault();
@@ -494,7 +691,7 @@
     /* ---------- Panel "Ganti" sijil ---------- */
     document.querySelectorAll('details[data-ganti]').forEach((d) => {
         d.addEventListener('toggle', () => {
-            const panel = d.closest('article')?.querySelector('[data-panel-ganti]');
+            const panel = d.closest('[data-dokumen]')?.querySelector('[data-panel-ganti]');
             if (panel) panel.hidden = !d.open;
         });
     });
@@ -514,8 +711,49 @@
         kump.addEventListener('change', kemas);
     });
 
-    /* ---------- Mesej flash dari server ---------- */
+    /* ---------- Mesej flash dari server ----------
+       Ralat pengesahan borang, ralat & amaran -> popup; berjaya & makluman -> toast */
+    // { nama medan: mesej } -> [{ label, mesej }] (label diambil daripada borang jika medan wujud)
+    const ralatBorang = Object.entries(JSON.parse(document.querySelector('[data-ralat-borang]')?.dataset.ralatBorang || '{}'))
+        .map(([nama, mesej]) => {
+            const el = document.querySelector(`[name="${CSS.escape(nama)}"], [name="${CSS.escape(nama)}[]"]`);
+            const label = el ? labelMedan(el) : '';
+            return { label: label && !mesej.toLowerCase().includes(label.toLowerCase()) ? label : '', mesej };
+        });
+    const dialogAuto = document.getElementById(document.querySelector('[data-buka-dialog-auto]')?.dataset.bukaDialogAuto || '');
+    // Tanda daripada halaman sebelumnya: borang telah dihantar melalui butang simpan
+    const selepasSimpan = sessionStorage.getItem('paip-simpan') === '1';
+    sessionStorage.removeItem('paip-simpan');
+
+    const popupFlash = [];
+    const toastFlash = [];
     document.querySelectorAll('[data-flash]').forEach((el) => {
-        Toast().fire({ icon: el.dataset.flash, title: el.dataset.message });
+        const jenis = el.dataset.flash;
+        const mesej = el.dataset.message;
+        if (jenis === 'success') {
+            popupFlash.push({ icon: 'success', title: selepasSimpan ? 'Berjaya disimpan' : 'Berjaya', text: mesej, timer: 2500, timerProgressBar: true });
+        } else if (jenis === 'error') {
+            popupFlash.push({ icon: 'error', title: selepasSimpan ? 'Gagal disimpan' : 'Tidak berjaya', text: mesej });
+        } else if (jenis === 'warning') {
+            popupFlash.push({ icon: 'warning', title: 'Perhatian', text: mesej });
+        } else {
+            toastFlash.push({ icon: jenis, title: mesej });
+        }
     });
+    (async () => {
+        if (ralatBorang.length > 0) {
+            await Alert.fire({
+                icon: selepasSimpan ? 'error' : 'warning',
+                title: selepasSimpan ? 'Gagal disimpan' : (ralatBorang.length === 1 ? 'Sila semak semula' : `Terdapat ${ralatBorang.length} perkara yang perlu dibetulkan`),
+                html: (selepasSimpan ? `<p>Terdapat ${ralatBorang.length} perkara yang perlu dibetulkan:</p>` : '') + senaraiHtml(ralatBorang),
+                confirmButtonText: 'Baik, saya betulkan',
+            });
+        }
+        for (const p of popupFlash) await Alert.fire(p);
+        toastFlash.forEach((t) => Toast().fire(t));
+
+        // Selepas popup ditutup: buka semula dialog yang gagal disimpan & fokus ke medan pertama yang salah
+        if (dialogAuto) bukaDialog(dialogAuto, undefined);
+        fokus((dialogAuto || document).querySelector('[aria-invalid="true"]'));
+    })();
 })();

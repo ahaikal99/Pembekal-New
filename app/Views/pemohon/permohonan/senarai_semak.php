@@ -27,7 +27,7 @@ $semuaLengkap = ! in_array(false, $status, true);
     </div>
 <?php endif ?>
 
-<form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.semak', $vid) ?>" novalidate data-pantau-ubah class="space-y-6">
+<form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.semak', $vid) ?>" novalidate data-pantau-ubah data-simpan="Simpan senarai semak?" class="space-y-6">
     <?= csrf_field() ?>
     <?php foreach (PermohonanModel::SEMAK as $kod => [$tajuk, $ket, $medan]): ?>
         <?php $dijawab = count(array_filter(array_keys($medan), static fn (string $m): bool => in_array((string) ($semak[$m] ?? ''), ['0', '1'], true))); ?>

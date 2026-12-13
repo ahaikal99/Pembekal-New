@@ -6,6 +6,7 @@
  * @var array $pd            maklumat_pendaftaran
  * @var list<array> $kkm, $cidb, $span
  * @var array $rujukanKkm    kod => keterangan
+ * @var array $kategoriKkm   kategori (2 digit) => keterangan
  * @var array $gredCidb      id => gred
  * @var array $kategoriCidb  id => [kod, nama]
  * @var array $pengkhususan  id => [kod, nama, kategori]
@@ -35,7 +36,12 @@ $kosong = static fn (string $teks): string => '<p class="px-6 py-7 text-center t
             <?php foreach ($kkm as $r): ?>
                 <li class="flex items-center gap-4 px-6 py-3 sm:px-8">
                     <span class="shrink-0 rounded-lg bg-sky-50 px-2.5 py-1 font-mono text-xs font-bold text-sky-700"><?= esc($r['Kod']) ?></span>
-                    <p class="min-w-0 flex-1 text-sm text-slate-700"><?= esc(trim((string) $r['Bidang'])) ?></p>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm text-slate-700"><?= esc(trim((string) $r['Bidang'])) ?></p>
+                        <?php if (isset($kategoriKkm[substr((string) $r['Kod'], 0, 2)])): ?>
+                            <p class="truncate text-xs text-slate-400"><?= esc($kategoriKkm[substr((string) $r['Kod'], 0, 2)]) ?></p>
+                        <?php endif ?>
+                    </div>
                     <?php if ($bolehUbah): ?><?= butang_padam(url_to('pemohon.permohonan.pendaftaran.padam', $vid, 'kkm', $r['vrpdid']), 'Kod ' . $r['Kod']) ?><?php endif ?>
                 </li>
             <?php endforeach ?>
@@ -87,7 +93,7 @@ $kosong = static fn (string $teks): string => '<p class="px-6 py-7 text-center t
 </section>
 
 <!-- ============ Suruhanjaya Tenaga ============ -->
-<form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.pendaftaran', $vid, 'st') ?>" novalidate data-pantau-ubah>
+<form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.pendaftaran', $vid, 'st') ?>" novalidate data-pantau-ubah data-simpan="Simpan maklumat lesen Suruhanjaya Tenaga?">
     <?= csrf_field() ?>
     <section id="pendaftaran-st" class="kad mt-6 scroll-mt-24">
         <header class="flex items-center gap-3 border-b border-slate-100 px-6 py-4 sm:px-8">
@@ -109,28 +115,90 @@ $kosong = static fn (string $teks): string => '<p class="px-6 py-7 text-center t
 
 <?php if ($bolehUbah): ?>
     <!-- ============ Dialog ============ -->
-    <?= dialog_buka('dialog-kkm', 'Tambah kod bidang KKM', 'Tambah kod bidang KKM', url_to('pemohon.permohonan.pendaftaran', $vid, 'kkm'), 'Taip kod atau nama bidang, kemudian pilih daripada senarai.') ?>
-        <?= medan('text', 'kkm_kod', 'Kod bidang', '', [
-            'wajib' => true, 'lebar' => 'sm:col-span-2', 'pemegang' => 'Contoh: 221401 atau "kumbahan"',
-            'attrs' => ['list' => 'senarai-kkm', 'autocomplete' => 'off', 'data-tanpa-huruf-besar' => true],
+    <?php
+    $sudahAda         = array_flip(array_map(static fn (array $r): string => trim((string) $r['Kod']), $kkm));
+    $pilihKategoriKkm = [];
+    foreach ($kategoriKkm as $k => $n) {
+        $pilihKategoriKkm[$k] = $k . ' — ' . $n;
+    }
+    ?>
+    <?= dialog_buka('dialog-kkm', 'Tambah kod bidang KKM', 'Tambah kod bidang KKM', url_to('pemohon.permohonan.pendaftaran', $vid, 'kkm'), 'Pilih kategori, kemudian tandakan satu atau lebih kod bidang.') ?>
+        <?= medan('pilih', 'kkm_kategori', 'Kategori bidang', '', [
+            'wajib' => true, 'lebar' => 'sm:col-span-2', 'pemegang' => '— Pilih kategori —',
+            'pilihan' => $pilihKategoriKkm,
+            'attrs' => ['data-tapis-senarai' => 'senarai-kkm'],
         ]) ?>
-        <datalist id="senarai-kkm">
-            <?php foreach ($rujukanKkm as $kod => $ket): ?>
-                <option value="<?= esc($kod . ' — ' . $ket, 'attr') ?>"></option>
-            <?php endforeach ?>
-        </datalist>
+
+        <div class="sm:col-span-2">
+            <div class="mb-1.5 flex items-end justify-between gap-3">
+                <span id="label-senarai-kkm" class="block text-sm font-medium text-slate-700">Kod bidang <span class="text-rose-500" aria-hidden="true">*</span></span>
+                <span class="text-xs font-semibold text-sky-700" data-kiraan-pilihan="senarai-kkm" data-unit="kod dipilih" hidden></span>
+            </div>
+            <div class="relative mb-2">
+                <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.39l3.08 3.08a.75.75 0 1 1-1.06 1.06l-3.08-3.08A7 7 0 0 1 2 9Z" clip-rule="evenodd"/></svg>
+                <input type="search" placeholder="Cari kod atau nama bidang…" autocomplete="off" data-cari-senarai="senarai-kkm" data-tanpa-huruf-besar
+                       class="medan ring-slate-200 py-2 pl-9! focus:ring-sky-500" aria-label="Cari kod bidang">
+            </div>
+            <fieldset id="senarai-kkm" aria-labelledby="label-senarai-kkm" data-wajib-pilih="Kod bidang"
+                      class="max-h-72 overflow-y-auto rounded-xl bg-white ring-1 ring-slate-200 ring-inset">
+                <p class="px-4 py-8 text-center text-sm text-slate-400" data-senarai-kosong="kategori">Pilih kategori untuk melihat senarai kod bidang.</p>
+                <p class="px-4 py-8 text-center text-sm text-slate-400" data-senarai-kosong="carian" hidden>Tiada kod bidang yang sepadan.</p>
+                <?php foreach ($rujukanKkm as $kod => $ket): ?>
+                    <?php $ada = isset($sudahAda[$kod]); ?>
+                    <label class="flex cursor-pointer items-start gap-3 border-b border-slate-100 px-4 py-2.5 text-sm last:border-b-0 hover:bg-sky-50/50 has-[:checked]:bg-sky-50 has-[:disabled]:cursor-default has-[:disabled]:bg-slate-50/70"
+                           data-induk="<?= esc(substr((string) $kod, 0, 2), 'attr') ?>" data-teks="<?= esc(mb_strtolower($kod . ' ' . $ket), 'attr') ?>" hidden>
+                        <input type="checkbox" name="kkm_kod[]" value="<?= esc((string) $kod, 'attr') ?>" class="mt-0.5 size-4 shrink-0 accent-sky-600" <?= $ada ? 'checked disabled' : '' ?>>
+                        <span class="shrink-0 font-mono text-xs font-bold text-sky-700 pt-0.5"><?= esc((string) $kod) ?></span>
+                        <span class="min-w-0 flex-1 <?= $ada ? 'text-slate-400' : 'text-slate-700' ?>"><?= esc($ket) ?></span>
+                        <?php if ($ada): ?><span class="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Telah ditambah</span><?php endif ?>
+                    </label>
+                <?php endforeach ?>
+            </fieldset>
+            <?= borang_bawah('f-kkm_kod', borang_ralat('kkm_kod'), null) ?>
+        </div>
     <?= dialog_tutup('Tambah') ?>
 
-    <?= dialog_buka('dialog-cidb', 'Tambah rekod CIDB', 'Tambah rekod CIDB', url_to('pemohon.permohonan.pendaftaran', $vid, 'cidb')) ?>
-        <?= medan('pilih', 'cidb_gred', 'Gred', '', ['wajib' => true, 'pilihan' => $gredCidb]) ?>
+    <?php
+    // Pengkhususan yang telah ditambah: id pengkhususan => senarai id gred
+    $cidbSedia = [];
+    foreach ($cidb as $r) {
+        $cidbSedia[(string) $r['Pengkhususan']][] = (string) $r['Gred'];
+    }
+    ?>
+    <?= dialog_buka('dialog-cidb', 'Tambah rekod CIDB', 'Tambah rekod CIDB', url_to('pemohon.permohonan.pendaftaran', $vid, 'cidb'), 'Pilih gred dan kategori, kemudian tandakan satu atau lebih pengkhususan.') ?>
+        <?= medan('pilih', 'cidb_gred', 'Gred', '', ['wajib' => true, 'lebar' => 'sm:col-span-2', 'pilihan' => $gredCidb, 'attrs' => ['data-kunci-senarai' => 'senarai-cidb']]) ?>
         <?= medan('pilih', 'cidb_kategori', 'Kategori', '', [
-            'wajib' => true, 'attrs' => ['data-tapis-sasaran' => 'f-cidb_pengkhususan'],
+            'wajib' => true, 'lebar' => 'sm:col-span-2', 'attrs' => ['data-tapis-senarai' => 'senarai-cidb'],
             'pilihan' => array_map(static fn (array $k): string => $k['kod'] . ' — ' . $k['nama'], $kategoriCidb),
         ]) ?>
-        <?= medan('pilih', 'cidb_pengkhususan', 'Pengkhususan', '', [
-            'wajib' => true, 'lebar' => 'sm:col-span-2', 'pemegang' => '— Pilih kategori dahulu —',
-            'pilihan' => array_map(static fn (array $p): array => ['label' => $p['kod'] . ' — ' . $p['nama'], 'attrs' => ['data-induk' => $p['kategori']]], $pengkhususan),
-        ]) ?>
+
+        <div class="sm:col-span-2">
+            <div class="mb-1.5 flex items-end justify-between gap-3">
+                <span id="label-senarai-cidb" class="block text-sm font-medium text-slate-700">Pengkhususan <span class="text-rose-500" aria-hidden="true">*</span></span>
+                <span class="text-xs font-semibold text-sky-700" data-kiraan-pilihan="senarai-cidb" data-unit="pengkhususan dipilih" hidden></span>
+            </div>
+            <div class="relative mb-2">
+                <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.39l3.08 3.08a.75.75 0 1 1-1.06 1.06l-3.08-3.08A7 7 0 0 1 2 9Z" clip-rule="evenodd"/></svg>
+                <input type="search" placeholder="Cari kod atau nama pengkhususan…" autocomplete="off" data-cari-senarai="senarai-cidb" data-tanpa-huruf-besar
+                       class="medan ring-slate-200 py-2 pl-9! focus:ring-sky-500" aria-label="Cari pengkhususan">
+            </div>
+            <fieldset id="senarai-cidb" aria-labelledby="label-senarai-cidb" data-wajib-pilih="Pengkhususan" data-kunci="f-cidb_gred"
+                      class="max-h-72 overflow-y-auto rounded-xl bg-white ring-1 ring-slate-200 ring-inset">
+                <p class="px-4 py-8 text-center text-sm text-slate-400" data-senarai-kosong="kategori">Pilih kategori untuk melihat senarai pengkhususan.</p>
+                <p class="px-4 py-8 text-center text-sm text-slate-400" data-senarai-kosong="carian" hidden>Tiada pengkhususan yang sepadan.</p>
+                <?php foreach ($pengkhususan as $id => $p): ?>
+                    <label class="flex cursor-pointer items-start gap-3 border-b border-slate-100 px-4 py-2.5 text-sm last:border-b-0 hover:bg-sky-50/50 has-[:checked]:bg-sky-50 has-[:disabled]:cursor-default has-[:disabled]:bg-slate-50/70"
+                           data-induk="<?= esc((string) $p['kategori'], 'attr') ?>" data-teks="<?= esc(mb_strtolower($p['kod'] . ' ' . $p['nama']), 'attr') ?>"
+                           data-sedia-ada="<?= esc(implode(',', $cidbSedia[(string) $id] ?? []), 'attr') ?>" hidden>
+                        <input type="checkbox" name="cidb_pengkhususan[]" value="<?= esc((string) $id, 'attr') ?>" class="mt-0.5 size-4 shrink-0 accent-sky-600">
+                        <span class="w-12 shrink-0 pt-0.5 font-mono text-xs font-bold text-sky-700"><?= esc($p['kod']) ?></span>
+                        <span class="min-w-0 flex-1 text-slate-700 [label:has(:disabled)_&]:text-slate-400"><?= esc($p['nama']) ?></span>
+                        <span class="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700" data-lencana-ada hidden>Telah ditambah</span>
+                    </label>
+                <?php endforeach ?>
+            </fieldset>
+            <?= borang_bawah('f-cidb_pengkhususan', borang_ralat('cidb_pengkhususan'), 'Rekod yang telah ditambah bagi gred yang dipilih ditanda "Telah ditambah".') ?>
+        </div>
     <?= dialog_tutup('Tambah') ?>
 
     <?= dialog_buka('dialog-span', 'Tambah permit SPAN', 'Tambah permit SPAN', url_to('pemohon.permohonan.pendaftaran', $vid, 'span')) ?>

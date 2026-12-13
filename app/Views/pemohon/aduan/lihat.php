@@ -104,7 +104,7 @@ $galeri = static function (array $senarai, callable $url, bool $sendiri): string
                     <p class="text-emerald-900"><span class="font-semibold">Aduan ini telah selesai.</span> Jika masalah masih berlaku, anda boleh membalas dan aduan akan dibuka semula.</p>
                 </div>
             <?php endif ?>
-            <form action="<?= url_to('pemohon.aduan.balas', $aduan['id']) ?>" method="post" enctype="multipart/form-data" novalidate class="p-6 sm:p-8">
+            <form action="<?= url_to('pemohon.aduan.balas', $aduan['id']) ?>" method="post" enctype="multipart/form-data" novalidate data-simpan="Hantar balasan ini?" data-sahkan-teks="" data-sahkan-butang="Ya, hantar" data-memuat="Sedang menghantar…" class="p-6 sm:p-8">
                 <?= csrf_field() ?>
                 <div class="mb-2 flex items-end justify-between">
                     <h2 id="tajuk-balas" class="text-sm font-semibold text-slate-900"><label for="mesej">Balasan anda</label></h2>

@@ -85,6 +85,20 @@ class RujukanModel extends Model
         ], $rows), 'ket', 'kod');
     }
 
+    /** @return array<string,string> kategori bidang KKM (2 digit pertama kod) => keterangan */
+    public function kategoriKkm(): array
+    {
+        $hasil = [];
+        foreach ($this->db->table('drop_kewangan_bidang')->orderBy('bidang')->get()->getResultArray() as $r) {
+            $kod = trim((string) $r['bidang']);
+            if (preg_match('/^\d{2}$/', $kod) === 1) {
+                $hasil[$kod] = trim(preg_replace('/\s+/', ' ', (string) $r['keterangan']));
+            }
+        }
+
+        return $hasil;
+    }
+
     /** @return array<string,string> */
     public function cidbGred(): array
     {

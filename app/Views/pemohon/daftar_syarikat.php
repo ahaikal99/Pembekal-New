@@ -122,6 +122,7 @@ $ralatMedan = static fn (string $medan): string => isset($errors[$medan])
               data-sahkan="Simpan pendaftaran syarikat?"
               data-sahkan-teks="Pastikan maklumat syarikat adalah betul. Rekod pendaftaran akan dicipta dan anda akan dibawa ke halaman permohonan."
               data-sahkan-butang="Ya, simpan"
+              data-memuat="Sedang mendaftar syarikat…"
               class="kad">
             <?= csrf_field() ?>
 
