@@ -12,6 +12,14 @@ final class ManagerDashboardViewTest extends CIUnitTestCase
     public function testPapanPemukaDipaparkan(): void
     {
         $this->mockSession();
+        \CodeIgniter\Config\Factories::injectMock('models', \App\Models\MenuPegawaiModel::class, new class () extends \App\Models\MenuPegawaiModel {
+            public function __construct() {}
+
+            public function berkesan(int $role, int $userId): array
+            {
+                return [1, 8, 10, 24, 16];
+            }
+        });
         $pg = ['id' => 1, 'nama' => 'Siti <b>Najihah</b>', 'username' => 'K00123', 'email' => 'x@paip.com.my', 'role' => 5, 'peranan' => 'Penyemak'];
         session()->set('pegawai', $pg);
 

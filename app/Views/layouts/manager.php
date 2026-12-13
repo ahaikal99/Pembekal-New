@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#020617">
-    <title><?= esc($title ?? 'Portal Pegawai') ?> | Portal Pegawai · Sistem Pembekal PAIP</title>
+    <title><?= esc($title ?? 'Portal Pegawai') ?> | Portal Pegawai · Sistem Pendaftaran Pembekal PAIP</title>
     <link rel="icon" type="image/png" href="<?= base_url('assets/img/favicon.png') ?>">
     <link rel="preload" href="<?= base_url('assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2') ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= base_url('assets/vendor/sweetalert2/sweetalert2.min.css') ?>">
@@ -22,44 +22,54 @@
     $kata      = array_slice(preg_split('/\s+/u', trim((string) ($pegawai['nama'] ?? ''))) ?: [], 0, 2);
     $inisial   = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), $kata))) ?: '?';
 
-    // [kunci, label, ikon (path), pautan atau null = akan datang]
-    $kumpulanMenu = [
-        'Utama' => [
-            ['dashboard', 'Papan Pemuka', 'M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z', url_to('manager.dashboard')],
-        ],
-        'Permohonan' => [
-            ['permohonan', 'Senarai Permohonan', 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6M9 17h4', null],
-            ['kaunter', 'Kaunter', 'M3 7h18v13H3zM3 7l2-4h14l2 4M8 11h8', null],
-            ['semakan', 'Semakan', 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.35-4.35', null],
-            ['kelulusan', 'Kelulusan', 'M9 12l2 2 4-4M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3Z', null],
-        ],
-        'Pembekal' => [
-            ['syarikat', 'Syarikat Berdaftar', 'M4 21V7l8-4 8 4v14M9 21v-5h6v5', null],
-            ['bayaran', 'Bayaran', 'M2 7h20v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7Zm0 0 1-3h18l1 3M16 14h2', null],
-        ],
-        'Sokongan' => [
-            ['aduan', 'Aduan', 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', null],
-            ['laporan', 'Laporan', 'M3 3v18h18M7 15l4-4 3 3 5-6', null],
-        ],
-    ];
+    // Menu sidebar daripada katalog Tetapan Menu, ditapis mengikut akses pegawai
+    $aksesMenu = model(\App\Models\MenuPegawaiModel::class)->berkesan((int) ($pegawai['role'] ?? 0), (int) ($pegawai['id'] ?? 0));
+    $katalog   = \App\Models\MenuPegawaiModel::katalog();
 
-    $navigasi = static function () use ($kumpulanMenu, $menuAktif): string {
+    $ikonSvg = static fn (string $d, string $kelas): string => '<svg class="size-[18px] shrink-0 ' . $kelas . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $d . '"/></svg>';
+
+    $pautanMenu = static function (array $i, bool $sub) use ($menuAktif, $ikonSvg): string {
+        $dibina = isset($i['laluan']);
+        $aktif  = $dibina && ($i['kunci'] ?? '') === $menuAktif;
+        $attr   = $dibina
+            ? 'href="' . esc(url_to($i['laluan']), 'attr') . '"' . ($aktif ? ' aria-current="page"' : '')
+            : 'href="#" data-swal="coming-soon" data-feature="' . esc($i['label'], 'attr') . '" title="Akan datang"';
+        $warna = $aktif ? 'bg-white/10 text-white ring-1 ring-white/10' : ($dibina ? 'text-slate-400 hover:bg-white/5 hover:text-white' : 'text-slate-500 hover:bg-white/5 hover:text-slate-300');
+        $depan = $sub
+            ? '<span class="ml-[7px] h-full w-px shrink-0 ' . ($aktif ? 'bg-sky-400' : 'bg-white/10') . '" aria-hidden="true"></span>'
+            : $ikonSvg($i['ikon'], $aktif ? 'text-sky-400' : 'text-slate-500 group-hover:text-slate-300');
+
+        return '<li><a ' . $attr . ' class="group flex items-center gap-3 rounded-xl px-3 ' . ($sub ? 'py-1.5 text-[13px]' : 'py-2 text-sm') . ' font-medium transition ' . $warna . '">'
+            . $depan . '<span class="flex-1 truncate">' . esc($i['label']) . '</span>'
+            . ($dibina ? '' : '<span class="sr-only">(akan datang)</span>') . '</a></li>';
+    };
+
+    $navigasi = static function (string $awalan) use ($katalog, $aksesMenu, $menuAktif, $pautanMenu, $ikonSvg): string {
         $html = '';
-        foreach ($kumpulanMenu as $tajuk => $item) {
-            $html .= '<p class="mt-6 mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-500 uppercase first:mt-0">' . esc($tajuk) . '</p><ul class="space-y-0.5" role="list">';
-            foreach ($item as [$kunci, $label, $ikon, $pautan]) {
-                $aktif = $kunci === $menuAktif;
-                $attr  = $pautan !== null
-                    ? 'href="' . esc($pautan, 'attr') . '"' . ($aktif ? ' aria-current="page"' : '')
-                    : 'href="#" data-swal="coming-soon" data-feature="' . esc($label, 'attr') . '" title="Akan datang"';
-                $html .= '<li><a ' . $attr . ' class="group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition '
-                    . ($aktif ? 'bg-white/10 text-white ring-1 ring-white/10' : ($pautan === null ? 'text-slate-500 hover:bg-white/5 hover:text-slate-300' : 'text-slate-400 hover:bg-white/5 hover:text-white')) . '">'
-                    . '<svg class="size-[18px] shrink-0 ' . ($aktif ? 'text-sky-400' : 'text-slate-500 group-hover:text-slate-300') . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $ikon . '"/></svg>'
-                    . '<span class="flex-1 truncate">' . esc($label) . '</span>'
-                    . ($pautan === null ? '<span class="sr-only">(akan datang)</span>' : '')
-                    . '</a></li>';
+        foreach ($katalog as $tajuk => $senarai) {
+            $isi = '';
+            foreach ($senarai as $n => $i) {
+                if (! isset($i['item'])) {
+                    $isi .= in_array($i['id'], $aksesMenu, true) ? $pautanMenu($i, false) : '';
+                    continue;
+                }
+                $anak = array_values(array_filter($i['item'], static fn (array $s): bool => in_array($s['id'], $aksesMenu, true)));
+                if ($anak === []) {
+                    continue;
+                }
+                $buka = in_array($menuAktif, array_column($anak, 'kunci'), true);
+                $id   = $awalan . '-' . md5($tajuk . $n);
+                $isi .= '<li data-kumpulan-menu><button type="button" aria-expanded="' . ($buka ? 'true' : 'false') . '" aria-controls="' . $id . '" '
+                    . 'class="group flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-white/5 hover:text-white">'
+                    . $ikonSvg($i['ikon'], 'text-slate-500 group-hover:text-slate-300')
+                    . '<span class="flex-1 truncate text-left">' . esc($i['kumpulan']) . '</span>'
+                    . '<svg class="size-4 text-slate-600 transition group-aria-expanded:rotate-90" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.2 14.8a.75.75 0 0 1 0-1.06L10.94 10 7.2 6.26a.75.75 0 1 1 1.06-1.06l4.27 4.27a.75.75 0 0 1 0 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0Z" clip-rule="evenodd"/></svg>'
+                    . '</button><ul id="' . $id . '" class="mt-0.5 ml-[18px] space-y-0.5 border-l border-white/10 pl-2"' . ($buka ? '' : ' hidden') . ' role="list">'
+                    . implode('', array_map(static fn (array $s): string => $pautanMenu($s, true), $anak)) . '</ul></li>';
             }
-            $html .= '</ul>';
+            if ($isi !== '') {
+                $html .= '<p class="mt-6 mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-500 uppercase first:mt-0">' . esc($tajuk) . '</p><ul class="space-y-0.5" role="list">' . $isi . '</ul>';
+            }
         }
 
         return $html;
@@ -73,11 +83,11 @@
         <div class="relative flex items-center gap-3 px-5 pt-6 pb-5">
             <?= $this->include('partials/logo') ?>
             <span class="leading-tight">
-                <span class="block text-[15px] font-bold text-white">Sistem Pembekal</span>
+                <span class="block text-sm leading-snug font-bold text-white">Sistem Pendaftaran Pembekal</span>
                 <span class="block text-xs text-sky-300/80">Portal Pegawai</span>
             </span>
         </div>
-        <nav class="relative flex-1 overflow-y-auto px-3 pt-3 pb-6" aria-label="Menu utama"><?= $navigasi() ?></nav>
+        <nav class="relative flex-1 overflow-y-auto px-3 pt-3 pb-6" aria-label="Menu utama"><?= $navigasi('menu-d') ?></nav>
     </aside>
 
     <!-- ============ Header ============ -->
@@ -135,7 +145,7 @@
         </div>
     </header>
     <div id="menu-pegawai" data-menu hidden class="fixed inset-x-0 top-16 bottom-0 z-40 overflow-y-auto bg-slate-950 px-3 pt-4 pb-6 lg:hidden">
-        <nav aria-label="Menu utama (mudah alih)"><?= $navigasi() ?></nav>
+        <nav aria-label="Menu utama (mudah alih)"><?= $navigasi('menu-m') ?></nav>
     </div>
 
     <!-- ============ Kandungan ============ -->

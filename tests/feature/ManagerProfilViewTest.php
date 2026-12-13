@@ -21,6 +21,14 @@ final class ManagerProfilViewTest extends CIUnitTestCase
         parent::setUp();
         helper('borang');
         $this->mockSession();
+        \CodeIgniter\Config\Factories::injectMock('models', \App\Models\MenuPegawaiModel::class, new class () extends \App\Models\MenuPegawaiModel {
+            public function __construct() {}
+
+            public function berkesan(int $role, int $userId): array
+            {
+                return [1, 8, 10, 24, 16];
+            }
+        });
         session()->set('pegawai', ['id' => 1, 'nama' => 'KHAMSIAH', 'username' => 'K00033', 'email' => 'k@paip.com.my', 'role' => 7, 'peranan' => 'Ketua Bahagian']);
     }
 

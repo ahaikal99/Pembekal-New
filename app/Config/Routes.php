@@ -72,5 +72,10 @@ $routes->group('manager', ['filter' => 'manager'], static function (RouteCollect
     $routes->post('profil', 'Manager\Profil::simpan', ['as' => 'manager.profil.simpan']);
     $routes->get('tetapan', 'Manager\Tetapan::index', ['as' => 'manager.tetapan']);
     $routes->post('tetapan/kata-laluan', 'Manager\Tetapan::tukarKataLaluan', ['as' => 'manager.tetapan.katalaluan']);
+    $routes->get('tetapan-menu', 'Manager\TetapanMenu::ikutPeranan', ['as' => 'manager.tetapanmenu']);
+    $routes->get('tetapan-menu/peranan/(:num)', 'Manager\TetapanMenu::ikutPeranan/$1', ['as' => 'manager.tetapanmenu.peranan']);
+    $routes->get('tetapan-menu/pegawai', 'Manager\TetapanMenu::ikutPegawai', ['as' => 'manager.tetapanmenu.pegawai']);
+    $routes->get('tetapan-menu/pegawai/(:num)', 'Manager\TetapanMenu::ikutPegawai/$1', ['as' => 'manager.tetapanmenu.pegawai.pilih']);
+    $routes->post('tetapan-menu', 'Manager\TetapanMenu::simpan', ['as' => 'manager.tetapanmenu.simpan']);
 });
 $routes->post('manager/log-keluar', 'Manager\Auth::logout', ['as' => 'manager.logout']);

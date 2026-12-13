@@ -1,11 +1,11 @@
 /**
- * Sistem Pembekal - skrip halaman awam
+ * Sistem Pendaftaran Pembekal - skrip halaman awam
  * Bergantung kepada SweetAlert2 (window.Swal), dimuatkan sebelum fail ini.
  */
 (() => {
     'use strict';
 
-    /* ---------- SweetAlert2: tema Sistem Pembekal ---------- */
+    /* ---------- SweetAlert2: tema Sistem Pendaftaran Pembekal ---------- */
     // Butang & elemen digayakan oleh CSS (resources/css/app.css, bahagian "SweetAlert2")
     const Alert = Swal.mixin({
         buttonsStyling: false,
@@ -541,6 +541,76 @@
 
     /** Tempoh minimum popup loading selepas pengesahan (ms). */
     const MASA_MEMUAT = 4000;
+
+    /* ---------- Kumpulan menu sidebar pegawai (buka / tutup) ---------- */
+    document.querySelectorAll('[data-kumpulan-menu] > button[aria-controls]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const senarai = document.getElementById(btn.getAttribute('aria-controls'));
+            const buka = btn.getAttribute('aria-expanded') !== 'true';
+            btn.setAttribute('aria-expanded', String(buka));
+            if (senarai) senarai.hidden = !buka;
+        });
+    });
+
+    /* ---------- Tetapan Menu: suis akses, kumpulan, pilih semua, tetapan khas ---------- */
+    document.querySelectorAll('form[data-akses-menu]').forEach((borang) => {
+        const suis = [...borang.querySelectorAll('input[data-menu-id]')];
+        const bolehUbah = () => suis.filter((c) => !c.hasAttribute('data-dikunci'));
+        const khas = borang.querySelector('[data-suis-khas]');
+        const senarai = borang.querySelector('[data-senarai-menu]');
+        const bilangan = borang.querySelector('[data-bilangan-menu]');
+        const butangSemua = borang.querySelectorAll('[data-pilih-semua]');
+        const kumpulan = [...borang.querySelectorAll('[data-kumpulan-akses]')];
+
+        const kemaskini = () => {
+            if (bilangan) bilangan.textContent = suis.filter((c) => c.checked).length;
+            kumpulan.forEach((k) => {
+                const anak = [...k.querySelectorAll('input[data-menu-id]')];
+                const n = anak.filter((c) => c.checked).length;
+                const induk = k.querySelector('[data-induk]');
+                induk.checked = n === anak.length;
+                induk.indeterminate = n > 0 && n < anak.length;
+                induk.disabled = anak.every((c) => c.disabled);
+                k.querySelector('[data-kiraan-kumpulan]').textContent = `${n}/${anak.length}`;
+            });
+        };
+        const tukar = () => borang.dispatchEvent(new Event('change', { bubbles: true }));
+
+        kumpulan.forEach((k) => {
+            k.querySelector('[data-induk]').addEventListener('change', (e) => {
+                k.querySelectorAll('input[data-menu-id]').forEach((c) => { if (!c.disabled) c.checked = e.target.checked; });
+                kemaskini();
+            });
+        });
+        butangSemua.forEach((b) => b.addEventListener('click', () => {
+            bolehUbah().forEach((c) => { if (!c.disabled) c.checked = b.dataset.pilihSemua === '1'; });
+            kemaskini();
+            tukar();
+        }));
+        suis.forEach((c) => c.addEventListener('change', kemaskini));
+
+        // Tetapan khas dimatikan: paparkan akses peranan (baca sahaja)
+        if (khas) {
+            const aksesPeranan = JSON.parse(khas.dataset.aksesPeranan || '[]').map(Number);
+            const simpanan = new Map(suis.map((c) => [c, c.checked]));
+            const guna = () => {
+                const hidup = khas.checked;
+                bolehUbah().forEach((c) => {
+                    c.disabled = !hidup;
+                    c.checked = hidup ? simpanan.get(c) : aksesPeranan.includes(Number(c.dataset.menuId));
+                });
+                butangSemua.forEach((b) => { b.disabled = !hidup; b.classList.toggle('opacity-50', !hidup); });
+                senarai?.classList.toggle('opacity-60', !hidup);
+                kemaskini();
+            };
+            // Ingat pilihan semasa tetapan khas hidup supaya tidak hilang bila suis ditogol
+            suis.forEach((c) => c.addEventListener('change', () => { if (khas.checked) simpanan.set(c, c.checked); }));
+            // Tanpa tetapan khas sedia ada, pilihan awal = akses peranan (titik mula yang munasabah)
+            khas.addEventListener('change', guna);
+            guna();
+        }
+        kemaskini();
+    });
 
     /* ---------- Perubahan belum disimpan (form[data-pantau-ubah]) ---------- */
     let menghantar = false;

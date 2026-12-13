@@ -54,3 +54,33 @@ CREATE TABLE hantar_permohonan (
   PRIMARY KEY (id),
   KEY idx_vid (vid)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--------------------------------------------------------------------------------
+[5] 2026-12-14 - Jadual akses menu pegawai (Tetapan Menu)
+--------------------------------------------------------------------------------
+Sebab : Halaman Tetapan Menu portal pegawai & sidebar yang ditapis mengikut
+        akses menggunakan jadual yang SAMA dengan sistem Pembekal-main
+        (Menu_model), dengan ID menu yang sama, supaya tetapan dikongsi.
+        Jadual ini SEPATUTNYA SUDAH WUJUD di production (dicipta oleh sistem
+        lama). Jalankan hanya jika tiada - IF NOT EXISTS tidak mengubah jadual
+        atau data sedia ada.
+
+        Nota: Jika menu_permissions kosong, semua pegawai hanya melihat Papan
+        Pemuka. Administrator (role 1) sentiasa ada akses Tetapan Menu.
+
+CREATE TABLE IF NOT EXISTS menu_permissions (
+  menu_id int(10) NOT NULL,
+  role_id varchar(10) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS user_menu_overrides (
+  user_id int(11) NOT NULL,
+  updated_at datetime NOT NULL,
+  PRIMARY KEY (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+
+CREATE TABLE IF NOT EXISTS user_menu_permissions (
+  user_id int(11) NOT NULL,
+  menu_id int(11) NOT NULL,
+  PRIMARY KEY (user_id, menu_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;

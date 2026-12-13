@@ -3,6 +3,7 @@
 namespace App\Controllers\Manager;
 
 use App\Controllers\BaseController;
+use App\Models\MenuPegawaiModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 
@@ -25,6 +26,26 @@ abstract class ManagerController extends BaseController
             throw new RedirectException(redirect()->route('manager.login')->with('warning', 'Sesi anda telah tamat. Sila log masuk semula.'));
         }
 
+        // Peranan mungkin ditukar oleh pentadbir semasa sesi aktif
+        if ((int) session('pegawai.role') !== (int) $user['role']) {
+            session()->set('pegawai.role', (int) $user['role']);
+        }
+
         return session('pegawai');
+    }
+
+    /**
+     * Pastikan pegawai mempunyai akses kepada menu (Tetapan Menu). Jika tiada, kembali ke
+     * papan pemuka dengan amaran.
+     */
+    protected function wajibMenu(int $menuId): array
+    {
+        $pegawai = $this->pegawai();
+
+        if (! model(MenuPegawaiModel::class)->boleh($menuId, (int) $pegawai['role'], (int) $pegawai['id'])) {
+            throw new RedirectException(redirect()->route('manager.dashboard')->with('warning', 'Anda tidak mempunyai akses kepada halaman tersebut.'));
+        }
+
+        return $pegawai;
     }
 }
