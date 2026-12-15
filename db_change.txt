@@ -84,3 +84,21 @@ CREATE TABLE IF NOT EXISTS user_menu_permissions (
   menu_id int(11) NOT NULL,
   PRIMARY KEY (user_id, menu_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+
+--------------------------------------------------------------------------------
+[6] 2026-12-14 - Jadual system_settings (Tetapan Bayaran)
+--------------------------------------------------------------------------------
+Sebab : Halaman Tetapan Bayaran portal pegawai menyimpan amaun yuran
+        (payment_new_amount, payment_renewal_amount) dalam jadual yang SAMA
+        dengan sistem Pembekal-main (System_setting_model), supaya halaman
+        bayaran sistem lama membaca amaun yang sama. Jadual ini SEPATUTNYA
+        SUDAH WUJUD di production. IF NOT EXISTS tidak mengubah data sedia ada.
+        Jika tiada rekod, nilai lalai RM50.00 digunakan (sama seperti sistem lama).
+
+CREATE TABLE IF NOT EXISTS system_settings (
+  setting_key varchar(100) NOT NULL,
+  setting_value text NOT NULL,
+  updated_by int(11) DEFAULT NULL,
+  updated_at datetime NOT NULL,
+  PRIMARY KEY (setting_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;

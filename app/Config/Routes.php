@@ -77,5 +77,13 @@ $routes->group('manager', ['filter' => 'manager'], static function (RouteCollect
     $routes->get('tetapan-menu/pegawai', 'Manager\TetapanMenu::ikutPegawai', ['as' => 'manager.tetapanmenu.pegawai']);
     $routes->get('tetapan-menu/pegawai/(:num)', 'Manager\TetapanMenu::ikutPegawai/$1', ['as' => 'manager.tetapanmenu.pegawai.pilih']);
     $routes->post('tetapan-menu', 'Manager\TetapanMenu::simpan', ['as' => 'manager.tetapanmenu.simpan']);
+    $routes->get('tetapan-bayaran', 'Manager\TetapanBayaran::index', ['as' => 'manager.tetapanbayaran']);
+    $routes->post('tetapan-bayaran', 'Manager\TetapanBayaran::simpan', ['as' => 'manager.tetapanbayaran.simpan']);
+    $routes->get('pengguna', 'Manager\Pengguna::index', ['as' => 'manager.pengguna']);
+    $routes->post('pengguna', 'Manager\Pengguna::tambah', ['as' => 'manager.pengguna.tambah']);
+    $routes->get('pengguna/(:num)', 'Manager\Pengguna::lihat/$1', ['as' => 'manager.pengguna.lihat']);
+    $routes->post('pengguna/(:num)', 'Manager\Pengguna::kemaskini/$1', ['as' => 'manager.pengguna.kemaskini']);
+    $routes->post('pengguna/(:num)/status', 'Manager\Pengguna::tukarStatus/$1', ['as' => 'manager.pengguna.status']);
+    $routes->post('pengguna/(:num)/kata-laluan', 'Manager\Pengguna::setSemulaKataLaluan/$1', ['as' => 'manager.pengguna.katalaluan']);
 });
 $routes->post('manager/log-keluar', 'Manager\Auth::logout', ['as' => 'manager.logout']);

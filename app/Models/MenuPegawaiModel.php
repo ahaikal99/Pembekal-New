@@ -73,7 +73,7 @@ class MenuPegawaiModel extends Model
                 ['id' => 9, 'label' => 'Carian', 'ikon' => 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.35-4.35', 'nota' => 'SSM, CIDB, KKM, SPAN'],
             ],
             'Pengguna & Sokongan' => [
-                ['id' => 11, 'label' => 'Pengguna', 'ikon' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', 'nota' => 'Akaun pemohon'],
+                ['id' => 11, 'label' => 'Pengguna', 'laluan' => 'manager.pengguna', 'kunci' => 'pengguna', 'ikon' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', 'nota' => 'Akaun pemohon'],
                 ['id' => 12, 'label' => 'Pegawai', 'ikon' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0M12 16v5', 'nota' => 'Akaun pegawai'],
                 ['id' => 19, 'label' => 'Tiket Bantuan', 'ikon' => 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
             ],
@@ -85,7 +85,7 @@ class MenuPegawaiModel extends Model
                 ['id' => 18, 'label' => 'Log Emel', 'ikon' => 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z'],
                 ['kumpulan' => 'Tetapan', 'ikon' => 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', 'item' => [
                     ['id' => 16, 'label' => 'Tetapan Menu', 'laluan' => 'manager.tetapanmenu', 'kunci' => 'tetapan-menu', 'nota' => 'Administrator sentiasa ada akses'],
-                    ['id' => 20, 'label' => 'Tetapan Bayaran'],
+                    ['id' => 20, 'label' => 'Tetapan Bayaran', 'laluan' => 'manager.tetapanbayaran', 'kunci' => 'tetapan-bayaran', 'nota' => 'Amaun yuran pendaftaran & pembaharuan'],
                     ['id' => 21, 'label' => 'Tetapan Sistem'],
                     ['id' => 22, 'label' => 'Templat Emel'],
                     ['id' => 23, 'label' => 'Tetapan SMTP'],
