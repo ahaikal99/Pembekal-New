@@ -85,5 +85,7 @@ $routes->group('manager', ['filter' => 'manager'], static function (RouteCollect
     $routes->post('pengguna/(:num)', 'Manager\Pengguna::kemaskini/$1', ['as' => 'manager.pengguna.kemaskini']);
     $routes->post('pengguna/(:num)/status', 'Manager\Pengguna::tukarStatus/$1', ['as' => 'manager.pengguna.status']);
     $routes->post('pengguna/(:num)/kata-laluan', 'Manager\Pengguna::setSemulaKataLaluan/$1', ['as' => 'manager.pengguna.katalaluan']);
+    $routes->get('log-sistem', 'Manager\LogSistem::index', ['as' => 'manager.logsistem']);
+    $routes->get('log-sistem/(:num)', 'Manager\LogSistem::lihat/$1', ['as' => 'manager.logsistem.lihat']);
 });
 $routes->post('manager/log-keluar', 'Manager\Auth::logout', ['as' => 'manager.logout']);

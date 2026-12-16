@@ -81,7 +81,7 @@ class MenuPegawaiModel extends Model
                 ['id' => 14, 'label' => 'Tetapan Kod Bidang', 'ikon' => 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 7.5h.01', 'nota' => 'KKM, CIDB, SPAN'],
                 ['id' => 25, 'label' => 'Tetapan Negeri & Bandar', 'ikon' => 'M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', 'nota' => 'Senarai untuk borang alamat'],
                 ['id' => 15, 'label' => 'Notis Pengumuman', 'ikon' => 'M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1ZM16 9a4 4 0 0 1 0 6'],
-                ['id' => 17, 'label' => 'Log Sistem', 'ikon' => 'M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4', 'nota' => 'Audit trail'],
+                ['id' => 17, 'label' => 'Log Sistem', 'laluan' => 'manager.logsistem', 'kunci' => 'log-sistem', 'ikon' => 'M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4', 'nota' => 'Audit trail'],
                 ['id' => 18, 'label' => 'Log Emel', 'ikon' => 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z'],
                 ['kumpulan' => 'Tetapan', 'ikon' => 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', 'item' => [
                     ['id' => 16, 'label' => 'Tetapan Menu', 'laluan' => 'manager.tetapanmenu', 'kunci' => 'tetapan-menu', 'nota' => 'Administrator sentiasa ada akses'],

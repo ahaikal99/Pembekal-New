@@ -56,6 +56,20 @@
     window.PaipAlert = Alert;
     window.PaipToast = Toast;
 
+    /* ---------- Butang salin: data-salin="<pemilih elemen sumber>" ---------- */
+    document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-salin]');
+        if (!btn) return;
+        const sumber = document.querySelector(btn.dataset.salin);
+        if (!sumber) return;
+        try {
+            await navigator.clipboard.writeText(sumber.innerText);
+            Toast().fire({ icon: 'success', title: btn.dataset.salinMesej || 'Disalin.' });
+        } catch {
+            Toast().fire({ icon: 'error', title: 'Gagal menyalin. Sila salin secara manual.' });
+        }
+    });
+
     /* ---------- Header: tukar gaya bila skrol ---------- */
     const header = document.querySelector('[data-header]');
     const onScroll = () => {
