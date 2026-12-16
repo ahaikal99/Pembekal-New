@@ -74,7 +74,7 @@ class MenuPegawaiModel extends Model
             ],
             'Pengguna & Sokongan' => [
                 ['id' => 11, 'label' => 'Pengguna', 'laluan' => 'manager.pengguna', 'kunci' => 'pengguna', 'ikon' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', 'nota' => 'Akaun pemohon'],
-                ['id' => 12, 'label' => 'Pegawai', 'ikon' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0M12 16v5', 'nota' => 'Akaun pegawai'],
+                ['id' => 12, 'label' => 'Pegawai', 'laluan' => 'manager.pegawai', 'kunci' => 'pegawai', 'ikon' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0M12 16v5', 'nota' => 'Akaun pegawai'],
                 ['id' => 19, 'label' => 'Tiket Bantuan', 'ikon' => 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
             ],
             'Konfigurasi' => [

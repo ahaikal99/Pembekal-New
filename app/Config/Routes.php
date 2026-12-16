@@ -85,6 +85,12 @@ $routes->group('manager', ['filter' => 'manager'], static function (RouteCollect
     $routes->post('pengguna/(:num)', 'Manager\Pengguna::kemaskini/$1', ['as' => 'manager.pengguna.kemaskini']);
     $routes->post('pengguna/(:num)/status', 'Manager\Pengguna::tukarStatus/$1', ['as' => 'manager.pengguna.status']);
     $routes->post('pengguna/(:num)/kata-laluan', 'Manager\Pengguna::setSemulaKataLaluan/$1', ['as' => 'manager.pengguna.katalaluan']);
+    $routes->get('pegawai', 'Manager\Pegawai::index', ['as' => 'manager.pegawai']);
+    $routes->post('pegawai', 'Manager\Pegawai::tambah', ['as' => 'manager.pegawai.tambah']);
+    $routes->get('pegawai/(:num)', 'Manager\Pegawai::lihat/$1', ['as' => 'manager.pegawai.lihat']);
+    $routes->post('pegawai/(:num)', 'Manager\Pegawai::kemaskini/$1', ['as' => 'manager.pegawai.kemaskini']);
+    $routes->post('pegawai/(:num)/status', 'Manager\Pegawai::tukarStatus/$1', ['as' => 'manager.pegawai.status']);
+    $routes->post('pegawai/(:num)/kata-laluan', 'Manager\Pegawai::setSemulaKataLaluan/$1', ['as' => 'manager.pegawai.katalaluan']);
     $routes->get('log-sistem', 'Manager\LogSistem::index', ['as' => 'manager.logsistem']);
     $routes->get('log-sistem/(:num)', 'Manager\LogSistem::lihat/$1', ['as' => 'manager.logsistem.lihat']);
 });
