@@ -50,9 +50,6 @@ if ($autoDialog === 'dialog-nyahaktif' && (int) $pengguna['status'] !== 1) {
                     Dinyahaktifkan <?= esc($masa(strtotime($riwayat['masa']), true)) ?><?= $riwayat['oleh'] !== '' ? ' oleh ' . esc($riwayat['oleh']) : '' ?>.
                 <?php endif ?>
             </p>
-            <?php if ($riwayat && $riwayat['tindakan'] === 'nyahaktif' && $riwayat['sebab'] !== ''): ?>
-                <p class="mt-2 rounded-xl bg-white/70 px-3 py-2 text-rose-900 ring-1 ring-rose-100"><span class="font-semibold">Sebab:</span> <?= esc($riwayat['sebab']) ?></p>
-            <?php endif ?>
         </div>
     </div>
 <?php endif ?>
@@ -220,7 +217,6 @@ if ($autoDialog === 'dialog-nyahaktif' && (int) $pengguna['status'] !== 1) {
                 <li class="flex gap-2"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-rose-500" aria-hidden="true"></span><span>Pengguna tidak boleh log masuk dan sesi aktifnya ditamatkan serta-merta.</span></li>
                 <li class="flex gap-2"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-slate-400" aria-hidden="true"></span><span>Data akaun dan syarikat <strong class="font-semibold">tidak dipadam</strong>. Akaun boleh diaktifkan semula bila-bila masa.</span></li>
             </ul>
-            <?= medan('textarea', 'sebab', 'Sebab dinyahaktifkan', '', ['wajib' => true, 'baris' => 3, 'pemegang' => 'Contoh: Permintaan pemilik syarikat / akaun pendua', 'petunjuk' => 'Direkodkan dalam log sistem dan dipaparkan kepada pegawai lain.', 'attrs' => ['maxlength' => 255]]) ?>
         </div>
         <div class="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
             <button type="button" data-tutup-dialog class="btn-lembut">Batal</button>

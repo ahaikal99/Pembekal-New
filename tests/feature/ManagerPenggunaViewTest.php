@@ -57,19 +57,19 @@ final class ManagerPenggunaViewTest extends CIUnitTestCase
         $this->assertMatchesRegularExpression('/href="[^"]*manager\/pengguna"[^>]*aria-current="page"/', $nyahkod); // menu aktif di sidebar
     }
 
-    public function testAkaunTidakAktifPaparSebabDanButangAktifkan(): void
+    public function testAkaunTidakAktifPaparRiwayatDanButangAktifkan(): void
     {
         $html = view('manager/pengguna/lihat', [
             'title' => 'Maklumat Pengguna', 'menu' => 'pengguna', 'pegawai' => $this->pg,
             'pengguna' => ['id' => 7, 'first_name' => 'SITI', 'email_address' => 's@x.my', 'phone' => '', 'status' => 0, 'registered_at' => 0, 'last_login' => 0, 'updated_at' => 0],
             'syarikat' => [],
-            'riwayat' => ['tindakan' => 'nyahaktif', 'masa' => '2026-12-16 10:24:00', 'sebab' => 'Akaun <script>pendua</script>', 'oleh' => 'ALI'],
+            'riwayat' => ['tindakan' => 'nyahaktif', 'masa' => '2026-12-16 10:24:00', 'oleh' => 'ALI'],
             'kembali' => url_to('manager.pengguna'),
         ]);
 
         $this->assertStringContainsString('Akaun ini tidak aktif', $html);
         $this->assertStringContainsString('16 Disember 2026, 10:24 am oleh ALI', $html);
-        $this->assertStringContainsString('Akaun &lt;script&gt;pendua&lt;/script&gt;', $html);
+        $this->assertStringNotContainsString('Sebab:', $html);
         $this->assertStringContainsString('name="tindakan" value="aktif"', $html);
         $this->assertStringNotContainsString('id="dialog-nyahaktif"', $html);
     }
@@ -98,6 +98,7 @@ final class ManagerPenggunaViewTest extends CIUnitTestCase
 
         $this->assertStringContainsString('id="dialog-nyahaktif"', $html);
         $this->assertStringContainsString('name="tindakan" value="nyahaktif"', $html);
+        $this->assertStringNotContainsString('name="sebab"', $html);
         $this->assertStringNotContainsString('name="status"', $html);                 // status tidak lagi dalam dialog kemas kini
         $this->assertStringNotContainsString('Akaun ini tidak aktif', $html);
         $this->assertStringContainsString('CIPTA MEGAH', $html);

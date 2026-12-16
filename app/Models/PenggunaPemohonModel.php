@@ -139,7 +139,7 @@ class PenggunaPemohonModel extends Model
     /**
      * Tindakan status terkini (daripada log_sistem) bagi akaun ini.
      *
-     * @return array{tindakan:string, masa:string, sebab:string, oleh:string}|null
+     * @return array{tindakan:string, masa:string, oleh:string}|null
      */
     public function statusTerkini(int $id): ?array
     {
@@ -158,7 +158,6 @@ class PenggunaPemohonModel extends Model
         return [
             'tindakan' => $r['activity'] === self::LOG_NYAHAKTIF ? 'nyahaktif' : 'aktif',
             'masa'     => (string) $r['created_at'],
-            'sebab'    => (string) ($d['sebab'] ?? ''),
             'oleh'     => (string) ($d['oleh'] ?? ''),
         ];
     }

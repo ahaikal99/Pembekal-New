@@ -147,7 +147,7 @@ class Pengguna extends ManagerController
     }
 
     /**
-     * Nyahaktifkan (sebab wajib) atau aktifkan semula akaun pemohon.
+     * Nyahaktifkan atau aktifkan semula akaun pemohon.
      * Akaun tidak aktif tidak boleh log masuk dan sesi aktifnya ditamatkan.
      */
     public function tukarStatus(int $id): RedirectResponse
@@ -168,24 +168,13 @@ class Pengguna extends ManagerController
             return $kembali->with('info', $aktifNow ? 'Akaun ini sudah aktif.' : 'Akaun ini sudah tidak aktif.');
         }
 
-        $sebab = preg_replace('/\s+/u', ' ', trim((string) $this->request->getPost('sebab')));
-        if ($tindakan === 'nyahaktif' && ! $this->validateData(['sebab' => $sebab], [
-            'sebab' => ['rules' => 'required|min_length[5]|max_length[255]', 'errors' => [
-                'required'   => 'Sila nyatakan sebab akaun dinyahaktifkan.',
-                'min_length' => 'Sebab terlalu ringkas (sekurang-kurangnya 5 aksara).',
-                'max_length' => 'Sebab tidak boleh melebihi 255 aksara.',
-            ]],
-        ])) {
-            return $kembali->withInput()->with('errors', $this->validator->getErrors())->with('buka_dialog', 'dialog-nyahaktif');
-        }
-
         if (! $this->model()->tukarStatus($id, $tindakan === 'aktif')) {
             return $kembali->with('error', 'Status akaun gagal dikemas kini. Sila cuba lagi.');
         }
         LogSistem::catat(
             $tindakan === 'aktif' ? PenggunaPemohonModel::LOG_AKTIF : PenggunaPemohonModel::LOG_NYAHAKTIF,
             'Pengguna',
-            ['target_user_id' => $id, 'email' => $pengguna['email_address'], 'sebab' => $tindakan === 'nyahaktif' ? $sebab : '', 'oleh' => (string) $pegawai['nama']],
+            ['target_user_id' => $id, 'email' => $pengguna['email_address'], 'oleh' => (string) $pegawai['nama']],
             (int) $pegawai['id']
         );
 
