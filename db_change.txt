@@ -102,3 +102,64 @@ CREATE TABLE IF NOT EXISTS system_settings (
   updated_at datetime NOT NULL,
   PRIMARY KEY (setting_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+
+--------------------------------------------------------------------------------
+[7] 2026-12-17 - Jadual announcements (struktur baharu) & announcement_placements
+--------------------------------------------------------------------------------
+Sebab : Menu Notis Pengumuman menggunakan struktur yang SAMA dengan kod
+        Pembekal-main (Announcement_model). Dump 04122026 masih mengandungi
+        jadual announcements helpdesk lama (subject, announcement) yang tidak
+        serasi.
+
+        SEMAK DAHULU di production:  SHOW COLUMNS FROM announcements;
+        - Jika sudah ada lajur "title" : JANGAN jalankan skrip ini.
+        - Jika ada lajur "subject"     : jalankan keseluruhan skrip.
+
+        Jadual asal tidak dipadam, hanya ditukar nama kepada announcements_lama.
+        Notis lama disalin sebagai ARKIB (tidak disiarkan).
+
+RENAME TABLE announcements TO announcements_lama;
+
+CREATE TABLE announcements (
+  id int(10) unsigned NOT NULL AUTO_INCREMENT,
+  title varchar(255) NOT NULL,
+  summary varchar(500) DEFAULT NULL,
+  content text DEFAULT NULL,
+  content_type varchar(20) NOT NULL DEFAULT 'MESSAGE',
+  severity varchar(20) NOT NULL DEFAULT 'INFO',
+  poster_path varchar(255) DEFAULT NULL,
+  poster_alt varchar(255) DEFAULT NULL,
+  action_label varchar(100) DEFAULT NULL,
+  action_url varchar(500) DEFAULT NULL,
+  open_new_tab tinyint(1) NOT NULL DEFAULT 0,
+  display_type varchar(20) NOT NULL DEFAULT 'BANNER',
+  status varchar(20) NOT NULL DEFAULT 'DRAFT',
+  is_dismissible tinyint(1) NOT NULL DEFAULT 1,
+  priority int(11) NOT NULL DEFAULT 0,
+  starts_at datetime DEFAULT NULL,
+  ends_at datetime DEFAULT NULL,
+  created_by int(10) unsigned DEFAULT NULL,
+  updated_by int(10) unsigned DEFAULT NULL,
+  created_at datetime NOT NULL DEFAULT current_timestamp(),
+  updated_at datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  deleted_at datetime DEFAULT NULL,
+  PRIMARY KEY (id),
+  KEY idx_siaran (status, deleted_at, starts_at, ends_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE announcement_placements (
+  announcement_id int(10) unsigned NOT NULL,
+  placement varchar(30) NOT NULL,
+  PRIMARY KEY (announcement_id, placement),
+  KEY idx_placement (placement),
+  CONSTRAINT fk_placement_notis FOREIGN KEY (announcement_id) REFERENCES announcements (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO announcements (id, title, content, status, created_at, updated_at)
+SELECT id, subject,
+       TRIM(REGEXP_REPLACE(REPLACE(REPLACE(announcement, '</p>', '\n'), '&nbsp;', ' '), '<[^>]+>', '')),
+       'ARCHIVED', FROM_UNIXTIME(created_at), FROM_UNIXTIME(COALESCE(updated_at, created_at))
+FROM announcements_lama;
+
+INSERT INTO announcement_placements (announcement_id, placement)
+SELECT id, 'PUBLIC_DASHBOARD' FROM announcements_lama;

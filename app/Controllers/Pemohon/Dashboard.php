@@ -3,6 +3,7 @@
 namespace App\Controllers\Pemohon;
 
 use App\Models\MaklumatLatarBelakangModel;
+use App\Models\NotisModel;
 use CodeIgniter\HTTP\RedirectResponse;
 
 /**
@@ -21,6 +22,7 @@ class Dashboard extends PemohonController
             'title'      => 'Dashboard',
             'user'       => $user,
             'permohonan' => model(MaklumatLatarBelakangModel::class)->senaraiUntukPengguna((int) $user['id']),
+            'notis'      => model(NotisModel::class)->aktif('PUBLIC_DASHBOARD'),
         ]);
     }
 }

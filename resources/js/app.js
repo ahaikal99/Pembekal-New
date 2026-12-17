@@ -519,6 +519,7 @@
     const labelMedan = (el) => {
         const bersih = (t) => (t || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
         if (el.dataset?.wajibPilih) return el.dataset.wajibPilih;
+        if (el.type === 'checkbox' && el.closest('[data-wajib-pilih]')) return el.closest('[data-wajib-pilih]').dataset.wajibPilih;
         const idLabel = el.closest('[role=radiogroup]')?.getAttribute('aria-labelledby');
         if (idLabel) return bersih(document.getElementById(idLabel)?.textContent);
         if (el.id) {
@@ -801,6 +802,40 @@
         kump.addEventListener('change', kemas);
     });
 
+    /* ---------- Notis pengumuman ----------
+       data-notis="id-versi" : kunci berubah apabila notis dikemas kini, jadi notis baharu dipaparkan semula.
+       Notis dalam halaman yang ditutup diingati (localStorage); popup dipaparkan sekali setiap sesi pelayar
+       kecuali popup yang ditanda sentiasa dipaparkan (data-notis-sentiasa). */
+    const ingatan = (stor, kunci, tetapkan) => {
+        try {
+            if (tetapkan) stor().setItem(kunci, '1');
+            return stor().getItem(kunci) === '1';
+        } catch { return false; } // storan disekat oleh pelayar
+    };
+    document.querySelectorAll('[data-notis-tutup]').forEach((btn) => {
+        const notis = btn.closest('[data-notis]');
+        const bekas = notis.closest('[data-senarai-notis]');
+        const kunci = `paip-notis-${notis.dataset.notis}`;
+        const buang = () => {
+            notis.remove();
+            if (bekas && !bekas.querySelector('[data-notis]')) bekas.remove();
+        };
+        if (ingatan(() => localStorage, kunci)) { buang(); return; }
+        btn.addEventListener('click', () => { ingatan(() => localStorage, kunci, true); buang(); });
+    });
+    const paparNotisPopup = async () => {
+        for (const d of document.querySelectorAll('dialog[data-notis-popup]')) {
+            const kunci = `paip-notis-${d.dataset.notisPopup}`;
+            const sentiasa = d.hasAttribute('data-notis-sentiasa');
+            if (!sentiasa && ingatan(() => sessionStorage, kunci)) continue;
+            await new Promise((selesai) => {
+                d.addEventListener('close', selesai, { once: true });
+                d.showModal();
+            });
+            if (!sentiasa) ingatan(() => sessionStorage, kunci, true);
+        }
+    };
+
     /* ---------- Mesej flash dari server ----------
        Ralat pengesahan borang, ralat & amaran -> popup; berjaya & makluman -> toast */
     // { nama medan: mesej } -> [{ label, mesej }] (label diambil daripada borang jika medan wujud)
@@ -843,6 +878,7 @@
         }
         for (const p of popupFlash) await Alert.fire(p);
         toastFlash.forEach((t) => Toast().fire(t));
+        await paparNotisPopup();
 
         // Selepas popup ditutup: buka semula dialog yang gagal disimpan & fokus ke medan pertama yang salah
         if (dialogAuto) bukaDialog(dialogAuto, undefined);

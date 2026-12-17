@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\NotisModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
 class Home extends BaseController
@@ -13,6 +14,7 @@ class Home extends BaseController
     {
         return view('landing/index', [
             'title' => 'Sistem Pendaftaran Pembekal',
+            'notis' => model(NotisModel::class)->aktif('WELCOME'),
         ]);
     }
 

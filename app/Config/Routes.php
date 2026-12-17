@@ -5,6 +5,7 @@ use CodeIgniter\Router\RouteCollection;
 /** @var RouteCollection $routes */
 $routes->get('/', 'Home::index', ['as' => 'landing']);
 $routes->post('semak-status', 'SemakStatus::semak', ['as' => 'semak.status']);
+$routes->get('notis/poster/(:num)', 'PosterNotis::papar/$1', ['as' => 'notis.poster']);
 
 // ---------------------------------------------------------------------------
 // Portal Pemohon (orang awam)
@@ -91,6 +92,13 @@ $routes->group('manager', ['filter' => 'manager'], static function (RouteCollect
     $routes->post('pegawai/(:num)', 'Manager\Pegawai::kemaskini/$1', ['as' => 'manager.pegawai.kemaskini']);
     $routes->post('pegawai/(:num)/status', 'Manager\Pegawai::tukarStatus/$1', ['as' => 'manager.pegawai.status']);
     $routes->post('pegawai/(:num)/kata-laluan', 'Manager\Pegawai::setSemulaKataLaluan/$1', ['as' => 'manager.pegawai.katalaluan']);
+    $routes->get('notis', 'Manager\Notis::index', ['as' => 'manager.notis']);
+    $routes->get('notis/baru', 'Manager\Notis::baru', ['as' => 'manager.notis.baru']);
+    $routes->post('notis', 'Manager\Notis::simpan', ['as' => 'manager.notis.simpan']);
+    $routes->get('notis/(:num)', 'Manager\Notis::ubah/$1', ['as' => 'manager.notis.ubah']);
+    $routes->post('notis/(:num)', 'Manager\Notis::simpan/$1', ['as' => 'manager.notis.kemaskini']);
+    $routes->post('notis/(:num)/status', 'Manager\Notis::tukarStatus/$1', ['as' => 'manager.notis.status']);
+    $routes->post('notis/(:num)/padam', 'Manager\Notis::padam/$1', ['as' => 'manager.notis.padam']);
     $routes->get('log-sistem', 'Manager\LogSistem::index', ['as' => 'manager.logsistem']);
     $routes->get('log-sistem/(:num)', 'Manager\LogSistem::lihat/$1', ['as' => 'manager.logsistem.lihat']);
 });

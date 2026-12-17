@@ -38,7 +38,7 @@ if (! function_exists('borang_nilai')) {
     /** Nilai old() diutamakan (selepas ralat pengesahan), jika tidak nilai asal. */
     function borang_nilai(string $nama, mixed $asal = ''): string
     {
-        $lama = old($nama);
+        $lama = old($nama, null, false); // pemanggil membuat esc() sendiri
 
         return $lama !== null ? (string) $lama : trim((string) ($asal ?? ''));
     }

@@ -110,6 +110,9 @@ $kad = 'rounded-3xl bg-white shadow-[0_1px_3px_rgba(15,23,42,.05)] ring-1 ring-s
     </div>
 </div>
 
+<!-- ============ Notis ============ -->
+<?= view('partials/notis', ['notis' => $notis ?? [], 'kelas' => 'mt-6'], ['saveData' => false]) ?>
+
 <!-- ============ Kad utama (gelap) ============ -->
 <section class="dash-masuk relative isolate mt-6 overflow-hidden rounded-3xl bg-slate-950 p-6 text-slate-300 sm:p-8" style="--d:80ms" aria-label="Ringkasan utama">
     <div class="latar-grid-pegawai pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>

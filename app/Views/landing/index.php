@@ -86,6 +86,9 @@ $check = '<svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" a
     </svg>
 </section>
 
+<!-- ============ NOTIS ============ -->
+<?= view('partials/notis', ['notis' => $notis ?? [], 'kelas' => 'mx-auto max-w-7xl px-5 pt-12 sm:px-8'], ['saveData' => false]) ?>
+
 <!-- ============ SEMAK STATUS ============ -->
 <?php
 $semakRalat = session()->getFlashdata('semak_ralat') ?? [];

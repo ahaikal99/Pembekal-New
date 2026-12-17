@@ -84,6 +84,9 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
     </div>
 </section>
 
+<!-- ============ Notis ============ -->
+<?= view('partials/notis', ['notis' => $notis ?? [], 'kelas' => 'mt-6'], ['saveData' => false]) ?>
+
 <!-- ============ Senarai permohonan ============ -->
 <section class="mt-10" aria-labelledby="tajuk-permohonan">
     <div class="dash-masuk mb-5" style="--d:120ms">

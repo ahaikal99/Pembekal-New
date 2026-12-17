@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Manager;
 
+use App\Models\NotisModel;
 use App\Models\PapanPemukaPegawaiModel;
 
 /**
@@ -26,6 +27,7 @@ class Dashboard extends ManagerController
             'akanTamat'  => $m->akanTamat(30, 5),
             'aduan'      => $m->aduanTerbuka(),
             'bayaran'    => $m->bayaranBulanIni(),
+            'notis'      => model(NotisModel::class)->aktif('MANAGER_DASHBOARD'),
         ]);
     }
 }
