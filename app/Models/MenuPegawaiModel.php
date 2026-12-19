@@ -56,8 +56,8 @@ class MenuPegawaiModel extends Model
                     ['id' => 3, 'label' => 'Telah Diterima Kaunter', 'laluan' => 'manager.kaunter.diterima', 'kunci' => 'kaunter-diterima'],
                 ]],
                 ['kumpulan' => 'Penyemak', 'ikon' => 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', 'item' => [
-                    ['id' => 4, 'label' => 'Tindakan Penyemak', 'nota' => 'Termasuk tab Kemas Kini & Semakan Kemas Kini'],
-                    ['id' => 5, 'label' => 'Telah Disemak'],
+                    ['id' => 4, 'label' => 'Tindakan Penyemak', 'laluan' => 'manager.penyemak', 'kunci' => 'penyemak', 'nota' => 'Termasuk tab Kemas Kini & Semakan Kemas Kini'],
+                    ['id' => 5, 'label' => 'Telah Disemak', 'laluan' => 'manager.penyemak.disemak', 'kunci' => 'penyemak-disemak'],
                 ]],
                 ['kumpulan' => 'Pelulus', 'ikon' => 'M9 12l2 2 4-4M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3Z', 'item' => [
                     ['id' => 6, 'label' => 'Tindakan Pelulus', 'nota' => 'Termasuk tab Kemas Kini & Semakan Kemas Kini'],
