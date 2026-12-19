@@ -1,8 +1,11 @@
 <?php
 
 use App\Models\MenuPegawaiModel;
+use App\Models\PenyemakModel;
+use App\Models\PermohonanModel;
 use App\Models\RujukanModel;
 use App\Models\SyarikatModel;
+use App\Models\TetapanSistemModel;
 use App\Models\UserModel;
 use CodeIgniter\Config\Factories;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -20,6 +23,7 @@ final class ManagerSenaraiSyarikatTest extends CIUnitTestCase
     public static array $tapis = [];
     public static array $menu  = [1, 8, 11];
     public static int $tandakan = 0;
+    public static bool $penuh   = false; // ada data permohonan (paparan mengikut bahagian)
 
     protected function setUp(): void
     {
@@ -27,6 +31,7 @@ final class ManagerSenaraiSyarikatTest extends CIUnitTestCase
         self::$tapis    = [];
         self::$menu     = [1, 8, 11];
         self::$tandakan = 0;
+        self::$penuh    = false;
 
         $filters                    = config(\Config\Filters::class);
         $filters->globals['before'] = array_filter($filters->globals['before'], static fn ($f, $k) => $f !== 'csrf' && $k !== 'csrf', ARRAY_FILTER_USE_BOTH);
@@ -64,6 +69,75 @@ final class ManagerSenaraiSyarikatTest extends CIUnitTestCase
             public function kategori(): array
             {
                 return [['id' => 1, 'nama' => 'Kontraktor', 'kod' => 'A'], ['id' => 3, 'nama' => 'Pembekal/Pengilang', 'kod' => 'C']];
+            }
+
+            public function bank(): array
+            {
+                return [];
+            }
+
+            public function jenisKerja(): array
+            {
+                return [];
+            }
+        });
+        Factories::injectMock('models', TetapanSistemModel::class, new class () extends TetapanSistemModel {
+            public function __construct() {}
+
+            public function dapat(string $kunci): string
+            {
+                return $kunci === 'sijil_jawatan_ketua' ? 'KETUA PEGAWAI EKSEKUTIF' : '';
+            }
+        });
+        Factories::injectMock('models', PermohonanModel::class, new class () extends PermohonanModel {
+            public function __construct() {}
+
+            public function perniagaan(int $vid): array
+            {
+                return [];
+            }
+
+            public function pendaftaran(int $vid): array
+            {
+                return ['vrid' => 0, 'ssmdokumen' => '', 'kkmdokumen' => ''];
+            }
+
+            public function semak(int $vid): array
+            {
+                return [];
+            }
+        });
+        Factories::injectMock('models', PenyemakModel::class, new class () extends PenyemakModel {
+            public function __construct() {}
+
+            public function cari(int $vid): ?array
+            {
+                return ManagerSenaraiSyarikatTest::$penuh && $vid === 4080 ? [
+                    'vid' => 4080, 'NamaSyarikat' => 'BUGHATS <b>ENTERPRISE</b>', 'NoROC' => '002345-K', 'NoROCBaru' => '202001002345', 'NoSijil' => '2026-264-A', 'NoRujukan' => 'B-76672026',
+                    'NoTIN' => '', 'TarikhPenubuhan' => '', 'Keterangan' => '', 'AlamatSyarikat' => 'LOT 1, JALAN BESAR', 'Poskod' => '25000', 'AlamatPerniagaan' => '', 'Poskod1' => '',
+                    'Email' => 'bughats@x.my', 'NoTel' => '', 'NoFax' => '', 'NamaPegawai' => 'ROSLINDA', 'Jawatan' => '', 'NoTelBimbit' => '', 'status' => 6, 'status_master' => 6,
+                    'nama_bandar' => 'Kuantan', 'nama_bandar1' => '', 'nama_kategori' => 'Kontraktor', 'nama_pemohon' => 'ROSLINDA', 'emel_pemohon' => 'r@x.my',
+                ] : null;
+            }
+
+            public function pihakKetiga(int $vid): array
+            {
+                return [];
+            }
+
+            public function keputusanTerkini(int $vid): ?array
+            {
+                return null;
+            }
+
+            public function keputusanPelulus(int $vid): ?array
+            {
+                return null;
+            }
+
+            public function rekodUrusan(int $vid): array
+            {
+                return [];
             }
         });
         Factories::injectMock('models', SyarikatModel::class, new class () extends SyarikatModel {
@@ -155,6 +229,49 @@ final class ManagerSenaraiSyarikatTest extends CIUnitTestCase
 
         $this->pegawai()->get('manager/syarikat/1234567')->assertRedirectTo(url_to('manager.syarikat'));
         $this->assertSame('Syarikat tidak ditemui.', session('warning'));
+    }
+
+    public function testLihatSyarikatMengikutBahagian(): void
+    {
+        self::$penuh = true;
+        $html = $this->pegawai()->get('manager/syarikat/4080')->getBody();
+        $this->assertStringContainsString('BUGHATS &lt;b&gt;ENTERPRISE&lt;/b&gt;', $html);
+        foreach (['Sijil &amp; Akaun', 'Maklumat Latar Belakang', 'Maklumat Perniagaan', 'Maklumat Pendaftaran', 'Senarai Semak', 'Sijil masih sah', '2026-264-A', 'Akses dikunci'] as $teks) {
+            $this->assertStringContainsString($teks, $html);
+        }
+        $this->assertStringContainsString('Luput', $html);                  // SSM 2020
+        $this->assertStringNotContainsString('Tidak diisi', $html);         // tiada penanda kosong pada Senarai Syarikat
+        $this->assertStringNotContainsString('Tidak dimuat naik', $html);
+        $this->assertStringContainsString(url_to('manager.syarikat.cetak.sijil', 4080), $html);
+        $this->assertStringContainsString(url_to('manager.syarikat.cetak.permohonan', 4080), $html);
+        $this->assertStringContainsString(url_to('manager.pengguna.lihat', 9599), $html);
+        $this->assertStringNotContainsString('type="radio"', $html);       // baca sahaja
+        $this->assertStringNotContainsString('data-kemajuan-semakan', $html);
+        $this->assertStringNotContainsString('0000-00-00', $html);
+
+        $this->expectException(\CodeIgniter\Exceptions\PageNotFoundException::class);
+        $this->pegawai()->get('manager/syarikat/4080/dokumen/entah');
+    }
+
+    public function testCetak(): void
+    {
+        $sijil = $this->pegawai()->get('manager/syarikat/4080/cetak-sijil')->getBody();
+        foreach (['BUGHATS &lt;B&gt;ENTERPRISE&lt;/B&gt; (202001002345)', 'No. Sijil Pendaftaran', '2026-264-A', '25/11/2026 - 25/11/2029', 'KETUA PEGAWAI EKSEKUTIF', 'KUANTAN', 'window.print()'] as $teks) {
+            $this->assertStringContainsString($teks, $sijil);
+        }
+        $this->assertStringContainsString("DATO' SAIFUL ZAINI", $sijil);   // nama ketua lalai
+
+        // Tiada data permohonan: kembali ke senarai
+        $this->pegawai()->get('manager/syarikat/4080/cetak-permohonan')->assertRedirectTo(url_to('manager.syarikat'));
+        self::$penuh = true;
+        $mohon = $this->pegawai()->get('manager/syarikat/4080/cetak-permohonan')->getBody();
+        foreach (['MAKLUMAT PERMOHONAN PENDAFTARAN PEMBEKAL', 'A. MAKLUMAT LATAR BELAKANG', 'E. SENARAI SEMAK DOKUMEN SOKONGAN', 'G. KEPUTUSAN', 'Dicetak oleh ALI'] as $teks) {
+            $this->assertStringContainsString($teks, $mohon);
+        }
+
+        $this->pegawai()->get('manager/syarikat/1234567/cetak-sijil')->assertRedirectTo(url_to('manager.syarikat'));
+        self::$menu = [1];
+        $this->pegawai()->get('manager/syarikat/4080/cetak-sijil')->assertRedirectTo(url_to('manager.dashboard'));
     }
 
     public function testAkses(): void

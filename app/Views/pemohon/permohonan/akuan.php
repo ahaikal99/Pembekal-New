@@ -44,6 +44,7 @@ $dihantar = ! $bolehUbah;
                 <?php endforeach ?>
             </ol>
             <div class="mt-6 flex flex-wrap gap-3">
+                <a href="<?= url_to('pemohon.permohonan.cetak', $vid) ?>" target="_blank" rel="noopener" class="btn-lembut"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>Cetak Permohonan<span class="sr-only"> (tab baharu)</span></a>
                 <a href="<?= url_to('pemohon.permohonan.bahagian', $vid, 'senarai-semak') ?>" class="btn-lembut">Lihat Senarai Semak</a>
                 <a href="<?= url_to('pemohon.dashboard') ?>" class="btn-gelap">Kembali ke Dashboard</a>
             </div>
@@ -97,6 +98,7 @@ $dihantar = ! $bolehUbah;
                     <p class="text-sm font-semibold text-slate-900">Semua bahagian telah lengkap</p>
                     <p class="text-sm text-slate-500"><?= esc($lb['NamaSyarikat']) ?> · No. rujukan <?= esc($lb['NoRujukan']) ?></p>
                 </div>
+                <a href="<?= url_to('pemohon.permohonan.cetak', $vid) ?>" target="_blank" rel="noopener" title="Cetak dan semak semula maklumat sebelum menghantar" class="btn-lembut"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>Cetak Permohonan<span class="sr-only"> (tab baharu)</span></a>
             </div>
         </section>
 

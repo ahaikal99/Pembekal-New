@@ -175,4 +175,41 @@ final class PermohonanViewTest extends CIUnitTestCase
 
         unset($_SESSION['errors'], $_SESSION['buka_dialog']);
     }
+
+    public function testCetakPermohonanPemohon(): void
+    {
+        $muka = $this->render('latar-belakang');
+        $this->assertStringContainsString(url_to('pemohon.permohonan.cetak', 7), $muka);
+        $this->assertStringNotContainsString('/cetak/akuan-rasuah', $muka);   // borang di Senarai Semak sahaja
+        $semakHtml = $this->render('senarai-semak');
+        // Akuan & Hantar: butang Cetak Permohonan (selain di kepala halaman) sebelum dan selepas dihantar
+        $pautan = 'href="' . url_to('pemohon.permohonan.cetak', 7) . '"';
+        $this->assertSame(2, substr_count($this->render('akuan', ['akuan' => null, 'belumLengkap' => []]), $pautan));
+        $this->assertSame(2, substr_count($this->render('akuan', ['akuan' => null, 'belumLengkap' => []], false), $pautan));
+        $this->assertStringContainsString(base_url('assets/dokumen/ikrar-bebas-rasuah.pdf'), $semakHtml);
+        $this->assertStringNotContainsString('/cetak/akuan-rasuah', $semakHtml);
+        $this->assertFileExists(FCPATH . 'assets/dokumen/ikrar-bebas-rasuah.pdf');
+        $this->assertStringContainsString(url_to('pemohon.permohonan.cetak.borang', 7, 'perakuan'), $semakHtml);
+
+        $p = $this->lb + ['nama_bandar' => 'Kuantan', 'nama_negeri' => 'Pahang'];
+        $perakuan = view('pemohon/permohonan/cetak_perakuan', ['p' => $p]);
+        foreach (['PERAKUAN/PLEDGE', 'B-76782026', 'Nama Syarikat : SYARIKAT AIR JERNIH SDN. BHD.(123456-A)', 'Nama / Name : ALI', 'Tarikh / Date : ' . date('d/m/Y'), '(Pemilik Syarikat / Owner)', 'Senior Manager Project Management and Procurement'] as $teks) {
+            $this->assertStringContainsString($teks, $perakuan);
+        }
+
+        $html = view('manager/syarikat/cetak_permohonan', [
+            'modPemohon' => true, 'syarikat' => [], 'pegawai' => ['nama' => 'Nur Aisyah'],
+            'p' => $this->lb + ['nama_bandar' => 'Kuantan', 'nama_bandar1' => '', 'Hantar' => '2026-12-01 10:00:00'],
+            'perniagaan' => [], 'senarai' => [], 'daftar' => [], 'kkm' => [], 'cidb' => [], 'span' => [],
+            'semak' => ['ProfailSyarikat' => '1', 'ProfailSyarikat_Kaunter' => '0', 'ProfailSyarikat_Penyemak' => '0'],
+            'pihakKetiga' => [], 'keputusan' => ['jenis' => 'LENGKAP', 'ulasan' => 'x', 'nama_penuh' => 'P', 'tarikhmasa' => '2026-12-02'], 'keputusanPelulus' => null,
+            'rekod' => [], 'bank' => [], 'jenisKerja' => [],
+        ]);
+        foreach (['A. MAKLUMAT LATAR BELAKANG', 'E. SENARAI SEMAK DOKUMEN SOKONGAN', 'Jawapan pemohon', 'Dicetak oleh Nur Aisyah', 'B-76782026'] as $teks) {
+            $this->assertStringContainsString($teks, $html);
+        }
+        foreach (['SEMAKAN PIHAK KETIGA', 'G. KEPUTUSAN', 'Kaunter', 'Penyemak', 'No. Sijil'] as $teks) {
+            $this->assertStringNotContainsString($teks, $html);
+        }
+    }
 }

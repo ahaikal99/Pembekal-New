@@ -9,6 +9,12 @@
 use App\Models\PermohonanModel;
 
 $semuaLengkap = ! in_array(false, $status, true);
+// Dokumen yang borangnya disediakan oleh sistem (dicetak, ditandatangani & diserahkan ke kaunter)
+// PerakuanPendaftaran: dicetak dengan maklumat syarikat; IkrarRasuah: templat rasmi PDF untuk dimuat turun & diisi
+$borangCetak = ['PerakuanPendaftaran' => 'perakuan'];
+$borangMuatTurun = ['IkrarRasuah' => 'assets/dokumen/ikrar-bebas-rasuah.pdf'];
+$ikonMuatTurun = 'M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2';
+$ikonCetak   = 'M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z';
 ?>
 <?php if ($semuaLengkap): ?>
     <div class="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4" role="status">
@@ -26,6 +32,13 @@ $semuaLengkap = ! in_array(false, $status, true);
         <p>Nyatakan sama ada setiap dokumen akan diserahkan secara fizikal ke kaunter PAIP. Pilih <strong>Ya</strong> atau <strong>Tidak</strong> bagi setiap dokumen.</p>
     </div>
 <?php endif ?>
+
+<div class="mb-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 sm:flex-row sm:items-center">
+    <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-slate-900 text-white">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<?= $ikonCetak ?>"/></svg>
+    </span>
+    <p class="flex-1 text-sm text-slate-600"><span class="font-semibold text-slate-900">Borang disediakan.</span> <em>Perakuan Pendaftaran</em> boleh dicetak dan <em>Ikrar Bebas Rasuah</em> boleh dimuat turun terus daripada senarai di bawah. Isi, tandatangan dan cop borang tersebut sebelum diserahkan ke kaunter PAIP.</p>
+</div>
 
 <form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.semak', $vid) ?>" novalidate data-pantau-ubah data-simpan="Simpan senarai semak?" class="space-y-6">
     <?= csrf_field() ?>
@@ -46,7 +59,22 @@ $semuaLengkap = ! in_array(false, $status, true);
                     <?php $nilai = borang_nilai($m, $semak[$m] ?? ''); ?>
                     <li class="flex flex-col gap-3 px-6 py-3.5 sm:flex-row sm:items-center sm:px-8">
                         <span class="hidden size-7 shrink-0 place-items-center rounded-lg bg-slate-100 text-xs font-bold text-slate-500 sm:grid"><?= $n ?></span>
-                        <p id="label-<?= $m ?>" class="flex-1 text-sm text-slate-700"><?= esc($label) ?></p>
+                        <div class="min-w-0 flex-1">
+                            <p id="label-<?= $m ?>" class="text-sm text-slate-700"><?= esc($label) ?></p>
+                            <?php if (isset($borangCetak[$m])): ?>
+                                <a href="<?= url_to('pemohon.permohonan.cetak.borang', $vid, $borangCetak[$m]) ?>" target="_blank" rel="noopener"
+                                   class="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200 transition hover:bg-sky-100">
+                                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<?= $ikonCetak ?>"/></svg>
+                                    Cetak borang<span class="sr-only"> <?= esc($label) ?> (tab baharu)</span>
+                                </a>
+                            <?php elseif (isset($borangMuatTurun[$m])): ?>
+                                <a href="<?= base_url($borangMuatTurun[$m]) ?>" download="Ikrar-Bebas-Rasuah.pdf"
+                                   class="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200 transition hover:bg-sky-100">
+                                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<?= $ikonMuatTurun ?>"/></svg>
+                                    Muat turun borang (PDF)<span class="sr-only"> <?= esc($label) ?></span>
+                                </a>
+                            <?php endif ?>
+                        </div>
                         <div class="flex shrink-0 gap-2" role="radiogroup" aria-labelledby="label-<?= $m ?>">
                             <?php foreach (['1' => 'Ya', '0' => 'Tidak'] as $v => $p): ?>
                                 <label class="pilihan-butang !py-1.5 !text-xs">

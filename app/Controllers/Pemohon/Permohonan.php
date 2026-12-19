@@ -4,6 +4,7 @@ namespace App\Controllers\Pemohon;
 
 use App\Libraries\DokumenPermohonan;
 use App\Libraries\LampiranAduan;
+use App\Models\PenyemakModel;
 use App\Models\PermohonanModel;
 use App\Models\RujukanModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -133,6 +134,57 @@ class Permohonan extends PemohonController
         $data['kandungan'] = view('pemohon/permohonan/' . self::BAHAGIAN[$slug][2], $data, ['saveData' => false]);
 
         return view('pemohon/permohonan/index', $data, ['saveData' => false]);
+    }
+
+    /**
+     * Cetak maklumat permohonan (A4): bahagian yang diisi oleh pemohon sahaja —
+     * tanpa semakan pihak ketiga / keputusan; senarai semak hanya jawapan pemohon.
+     */
+    public function cetak(int $vid): string
+    {
+        $lb   = $this->syarikat($vid);
+        $m    = $this->model();
+        $p    = model(PenyemakModel::class)->cari($vid) ?? $lb;
+        $pn   = $m->perniagaan($vid);
+        $vbid = (int) ($pn['vbid'] ?? 0);
+        $pd   = $m->pendaftaran($vid);
+        $vrid = (int) ($pd['vrid'] ?? 0);
+        $rujukan = model(RujukanModel::class);
+        $jenis   = array_keys(PermohonanModel::SENARAI);
+
+        return view('manager/syarikat/cetak_permohonan', [
+            'modPemohon'  => true,
+            'syarikat'    => [],
+            'pegawai'     => ['nama' => (string) ($this->pengguna()['first_name'] ?? '')],
+            'p'           => $p,
+            'perniagaan'  => $pn,
+            'senarai'     => array_combine($jenis, array_map(static fn (string $j): array => $vbid > 0 ? $m->senarai($j, $vbid) : [], $jenis)),
+            'daftar'      => $pd,
+            'kkm'         => $vrid > 0 ? $m->kodKkm($vrid) : [],
+            'cidb'        => $vrid > 0 ? model(PenyemakModel::class)->cidb($vrid) : [],
+            'span'        => $vrid > 0 ? $m->span($vrid) : [],
+            'semak'       => $m->semak($vid),
+            'pihakKetiga' => [],
+            'keputusan'   => null,
+            'keputusanPelulus' => null,
+            'rekod'       => [],
+            'bank'        => $rujukan->bank(),
+            'jenisKerja'  => $rujukan->jenisKerja(),
+        ]);
+    }
+
+    /** Borang untuk ditandatangani & diserahkan ke kaunter (Ikrar Bebas Rasuah: PDF rasmi untuk dimuat turun). */
+    public const BORANG_CETAK = ['perakuan' => 'Perakuan Pendaftaran'];
+
+    public function cetakBorang(int $vid, string $jenis): string
+    {
+        if (! isset(self::BORANG_CETAK[$jenis])) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        $lb = $this->syarikat($vid);
+
+        // Perakuan mengikut templat rasmi PAIP (Surat-Akuan.pdf)
+        return view('pemohon/permohonan/cetak_perakuan', ['p' => model(PenyemakModel::class)->cari($vid) ?? $lb]);
     }
 
     // ==================================================================

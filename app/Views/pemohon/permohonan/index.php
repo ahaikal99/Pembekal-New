@@ -41,6 +41,11 @@ ob_start();
         <span class="size-1.5 rounded-full <?= $bolehUbah ? 'bg-violet-400' : 'bg-sky-500' ?>" aria-hidden="true"></span>
         <?= esc($lb['nama_status'] ?? 'Belum Hantar') ?>
     </p>
+    <a href="<?= url_to('pemohon.permohonan.cetak', $vid) ?>" target="_blank" rel="noopener"
+       class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+        Cetak Permohonan<span class="sr-only"> (tab baharu)</span>
+    </a>
 </div>
 <?php $kemajuan = ob_get_clean() ?>
 

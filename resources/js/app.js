@@ -1141,3 +1141,41 @@
         aktifkan(h.kunci, tatalKe(h));
     }
 })();
+
+/* ---------- Penunjuk kemajuan semakan: tanda bahagian "telah disemak" (disimpan dalam pelayar) ---------- */
+(() => {
+    const kad = document.querySelector('[data-kemajuan-semakan]');
+    if (!kad) return;
+    const kunci = kad.dataset.kemajuanSemakan;
+    const jumlah = Number(kad.dataset.jumlah) || 1;
+    const butang = [...document.querySelectorAll('[data-tanda-bahagian]')];
+    let tanda;
+    try {
+        tanda = new Set(JSON.parse(localStorage.getItem(kunci) || '[]'));
+    } catch {
+        tanda = new Set();
+    }
+    if (kad.dataset.auto) tanda.add(kad.dataset.auto);
+
+    const kemas = () => {
+        butang.forEach((b) => b.setAttribute('aria-pressed', tanda.has(b.dataset.tandaBahagian) ? 'true' : 'false'));
+        document.querySelectorAll('[role="tab"][data-tab]').forEach((t) => t.toggleAttribute('data-disemak', tanda.has(t.dataset.tab)));
+        const bil = butang.filter((b) => tanda.has(b.dataset.tandaBahagian)).length;
+        kad.querySelector('[data-kemajuan-bil]').textContent = bil;
+        kad.querySelector('[data-kemajuan-bar]').style.width = `${Math.round((bil / jumlah) * 100)}%`;
+        kad.toggleAttribute('data-lengkap', bil >= jumlah);
+    };
+    butang.forEach((b) =>
+        b.addEventListener('click', () => {
+            const k = b.dataset.tandaBahagian;
+            tanda.has(k) ? tanda.delete(k) : tanda.add(k);
+            try {
+                localStorage.setItem(kunci, JSON.stringify([...tanda]));
+            } catch {
+                /* storan tidak tersedia */
+            }
+            kemas();
+        })
+    );
+    kemas();
+})();
