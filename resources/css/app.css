@@ -194,6 +194,18 @@
 .dash-isi { transform-origin: left; animation: dash-isi .5s ease-out both; animation-delay: var(--d, 0ms); }
 .dash-pop { animation: dash-pop .45s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: var(--d, 0ms); }
 
+/* Senarai semak kaunter: pilihan Ya/Tidak "pop" & butang bercahaya bila lengkap */
+@keyframes semak-pilih { 0% { transform: scale(.88); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes semak-cahaya { 0%, 100% { box-shadow: 0 10px 24px -10px rgba(16, 185, 129, .55); } 50% { box-shadow: 0 10px 30px -4px rgba(16, 185, 129, .75); } }
+@keyframes semak-muncul { from { transform: scale(0); } to { transform: scale(1); } }
+input:checked + .semak-pilih { animation: semak-pilih .3s cubic-bezier(.34, 1.56, .64, 1); }
+[data-siap] .semak-cahaya { animation: semak-cahaya 2.2s ease-in-out infinite; }
+[data-lengkap] .semak-lencana-siap { display: grid; animation: semak-muncul .35s cubic-bezier(.34, 1.56, .64, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+    input:checked + .semak-pilih, [data-siap] .semak-cahaya, [data-lengkap] .semak-lencana-siap { animation: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .dash-masuk, .dash-apung, .dash-ombak, .dash-ombak-perlahan, .dash-naik, .dash-isi, .dash-pop { animation: none; }
 }

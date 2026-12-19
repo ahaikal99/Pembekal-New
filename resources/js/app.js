@@ -990,14 +990,84 @@
     })();
 })();
 
-/* ---------- Senarai semak kaunter: "Tandakan semua Ya" & tunjuk baris belum ditanda ---------- */
+/* ---------- Senarai semak dokumen: "Tandakan semua Ya", "Ikut pemohon" & kemajuan langsung ---------- */
 (() => {
+    const tetapkan = (borang, pilih) => {
+        borang.querySelectorAll('input[type="radio"][name^="semakan["]').forEach((r) => {
+            const nilai = pilih(r);
+            if (nilai !== null && r.value === nilai) r.checked = true;
+        });
+        borang.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
     document.addEventListener('click', (e) => {
-        const butang = e.target.closest('[data-tanda-semua]');
-        if (!butang) return;
-        const borang = butang.closest('form');
-        borang?.querySelectorAll(`input[type="radio"][value="${butang.dataset.tandaSemua}"]`).forEach((r) => { r.checked = true; });
-        borang?.querySelectorAll('[data-ralat-semak]').forEach((b) => b.removeAttribute('data-ralat-semak'));
+        const semua = e.target.closest('[data-tanda-semua]');
+        const ikut = e.target.closest('[data-tanda-pemohon]');
+        const borang = (semua || ikut)?.closest('form');
+        if (!borang) return;
+        if (semua) tetapkan(borang, () => semua.dataset.tandaSemua);
+        // Ikut jawapan pemohon (hanya bagi dokumen yang dijawab pemohon)
+        if (ikut) tetapkan(borang, (r) => r.closest('[data-item-semak]')?.dataset.pemohon || null);
     });
+
+    // Kemajuan langsung (borang [data-semak-kaunter])
+    const kemas = (borang) => {
+        let ya = 0, tidak = 0, beza = 0;
+        const item = borang.querySelectorAll('[data-item-semak]');
+        item.forEach((li) => {
+            const pilih = li.querySelector('input[type="radio"]:checked');
+            const v = pilih ? pilih.value : '';
+            li.dataset.jawapan = v === '1' ? 'ya' : v === '0' ? 'tidak' : '';
+            if (v !== '') {
+                li.removeAttribute('data-ralat-semak');
+                li.querySelector('[data-ralat-teks]')?.remove();
+            }
+            if (v === '1') ya++;
+            if (v === '0') tidak++;
+            const berbeza = v !== '' && ['0', '1'].includes(li.dataset.pemohon) && v !== li.dataset.pemohon;
+            if (berbeza) beza++;
+            const tanda = li.querySelector('[data-beza]');
+            if (tanda) tanda.hidden = !berbeza;
+        });
+        borang.querySelectorAll('[data-bahagian-semak]').forEach((b) => {
+            const ditandaBhg = b.querySelectorAll('[data-item-semak] input[type="radio"]:checked').length;
+            const jumlahBhg = b.querySelectorAll('[data-item-semak]').length || 1;
+            b.querySelectorAll('[data-kiraan-bahagian]').forEach((k) => { k.textContent = ditandaBhg; });
+            const barBhg = b.querySelector('[data-bar-bahagian]');
+            if (barBhg) barBhg.style.width = `${(ditandaBhg / jumlahBhg) * 100}%`;
+            b.toggleAttribute('data-lengkap', ditandaBhg === jumlahBhg);
+        });
+        const jumlah = item.length, ditanda = ya + tidak;
+        const set = (sel, teks) => borang.querySelectorAll(sel).forEach((el) => { el.textContent = teks; });
+        set('[data-kiraan-ya]', ya);
+        set('[data-kiraan-tidak]', tidak);
+        set('[data-kiraan-belum]', jumlah - ditanda);
+        set('[data-kiraan-ditanda]', ditanda);
+        set('[data-kiraan-beza]', beza);
+        borang.querySelectorAll('[data-ringkasan-beza]').forEach((el) => { el.hidden = beza === 0; });
+        borang.toggleAttribute('data-siap', jumlah > 0 && ditanda === jumlah);
+        // Sah Terima hanya dibenarkan bila semua dokumen telah ditanda
+        borang.querySelectorAll('[data-perlu-siap]').forEach((b) => {
+            b.disabled = ditanda !== jumlah;
+            b.title = b.disabled ? 'Tandakan semua dokumen terlebih dahulu' : '';
+        });
+        borang.querySelectorAll('[data-mesej-belum]').forEach((el) => { el.hidden = ditanda === jumlah; });
+        borang.querySelectorAll('[data-mesej-siap]').forEach((el) => { el.hidden = ditanda !== jumlah; });
+        const bar = borang.querySelector('[data-bar-semak]');
+        if (bar && jumlah > 0) {
+            bar.setAttribute('aria-valuenow', ditanda);
+            const cincin = bar.querySelector('[data-cincin]');
+            if (cincin) cincin.setAttribute('stroke-dashoffset', (Number(cincin.dataset.cincin) * (1 - ditanda / jumlah)).toFixed(2));
+            const barYa = bar.querySelector('[data-bar-ya]');
+            const barTidak = bar.querySelector('[data-bar-tidak]');
+            if (barYa) barYa.style.width = `${(ya / jumlah) * 100}%`;
+            if (barTidak) barTidak.style.width = `${(tidak / jumlah) * 100}%`;
+        }
+    };
+    document.querySelectorAll('form[data-semak-kaunter]').forEach((borang) => {
+        borang.addEventListener('change', () => kemas(borang));
+        kemas(borang);
+    });
+
     document.querySelector('[data-ralat-semak]')?.scrollIntoView({ block: 'center' });
 })();
