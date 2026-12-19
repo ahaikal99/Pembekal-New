@@ -449,6 +449,36 @@
         borang.addEventListener('change', () => kemasWajib(borang));
     });
 
+    /* ---------- Templat emel: sisip placeholder & pratonton langsung ---------- */
+    document.querySelectorAll('[data-sisip]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const medan = document.getElementById(btn.dataset.sisipSasaran);
+            if (!medan) return;
+            medan.focus();
+            medan.setRangeText(btn.dataset.sisip, medan.selectionStart, medan.selectionEnd, 'end');
+            medan.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    });
+    document.querySelectorAll('iframe[data-pratonton-emel]').forEach((iframe) => {
+        const sumber = document.getElementById(iframe.dataset.sumber);
+        const borang = iframe.closest('form');
+        const subjek = borang?.querySelector('[data-subjek-emel]');
+        const papSubjek = borang?.querySelector('[data-pratonton-subjek]');
+        const contoh = JSON.parse(iframe.dataset.contoh || '{}');
+        const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const isi = (teks, html) => teks.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (asal, k) => (k in contoh ? (html ? esc(contoh[k]) : contoh[k]) : asal));
+        let pemasa;
+        const kemas = () => {
+            clearTimeout(pemasa);
+            pemasa = setTimeout(() => {
+                iframe.srcdoc = iframe.dataset.bingkai.replace('{{KANDUNGAN}}', () => isi(sumber.value, true));
+                if (subjek && papSubjek) papSubjek.textContent = isi(subjek.value.replace(/\s+/g, ' ').trim(), false);
+            }, 250);
+        };
+        sumber?.addEventListener('input', kemas);
+        subjek?.addEventListener('input', kemas);
+    });
+
     /* ---------- Salin alamat syarikat ke alamat perniagaan ---------- */
     document.querySelectorAll('[data-salin-alamat]').forEach((kotak) => {
         const borang = kotak.form;
