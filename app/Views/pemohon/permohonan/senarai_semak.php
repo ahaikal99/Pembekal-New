@@ -13,7 +13,7 @@ $semuaLengkap = ! in_array(false, $status, true);
 // PerakuanPendaftaran: dicetak dengan maklumat syarikat; IkrarRasuah: templat rasmi PDF untuk dimuat turun & diisi
 $borangCetak = ['PerakuanPendaftaran' => 'perakuan'];
 $borangMuatTurun = ['IkrarRasuah' => 'assets/dokumen/ikrar-bebas-rasuah.pdf'];
-$ikonMuatTurun = 'M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2';
+$ikonMuatTurun = 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z';
 $ikonCetak   = 'M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z';
 ?>
 <?php if ($semuaLengkap): ?>
@@ -37,7 +37,7 @@ $ikonCetak   = 'M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2
     <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-slate-900 text-white">
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<?= $ikonCetak ?>"/></svg>
     </span>
-    <p class="flex-1 text-sm text-slate-600"><span class="font-semibold text-slate-900">Borang disediakan.</span> <em>Perakuan Pendaftaran</em> boleh dicetak dan <em>Ikrar Bebas Rasuah</em> boleh dimuat turun terus daripada senarai di bawah. Isi, tandatangan dan cop borang tersebut sebelum diserahkan ke kaunter PAIP.</p>
+    <p class="flex-1 text-sm text-slate-600"><span class="font-semibold text-slate-900">Borang disediakan.</span> <em>Perakuan Pendaftaran</em> boleh dicetak dan <em>Ikrar Bebas Rasuah</em> boleh dipapar dan dimuat turun daripada senarai di bawah. Isi, tandatangan dan cop borang tersebut sebelum diserahkan ke kaunter PAIP.</p>
 </div>
 
 <form id="borang-bahagian" method="post" action="<?= url_to('pemohon.permohonan.semak', $vid) ?>" novalidate data-pantau-ubah data-simpan="Simpan senarai semak?" class="space-y-6">
@@ -68,10 +68,10 @@ $ikonCetak   = 'M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2
                                     Cetak borang<span class="sr-only"> <?= esc($label) ?> (tab baharu)</span>
                                 </a>
                             <?php elseif (isset($borangMuatTurun[$m])): ?>
-                                <a href="<?= base_url($borangMuatTurun[$m]) ?>" download="Ikrar-Bebas-Rasuah.pdf"
+                                <a href="<?= base_url($borangMuatTurun[$m]) ?>" target="_blank" rel="noopener" title="Papar borang dahulu, kemudian muat turun atau cetak daripada paparan PDF"
                                    class="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200 transition hover:bg-sky-100">
                                     <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<?= $ikonMuatTurun ?>"/></svg>
-                                    Muat turun borang (PDF)<span class="sr-only"> <?= esc($label) ?></span>
+                                    Papar borang (PDF)<span class="sr-only"> <?= esc($label) ?> (tab baharu)</span>
                                 </a>
                             <?php endif ?>
                         </div>
