@@ -99,6 +99,14 @@ $routes->group('manager', ['filter' => 'manager'], static function (RouteCollect
     $routes->post('notis/(:num)', 'Manager\Notis::simpan/$1', ['as' => 'manager.notis.kemaskini']);
     $routes->post('notis/(:num)/status', 'Manager\Notis::tukarStatus/$1', ['as' => 'manager.notis.status']);
     $routes->post('notis/(:num)/padam', 'Manager\Notis::padam/$1', ['as' => 'manager.notis.padam']);
+    $routes->get('one-off', 'Manager\OneOff::index', ['as' => 'manager.oneoff']);
+    $routes->get('one-off/baru', 'Manager\OneOff::baru', ['as' => 'manager.oneoff.baru']);
+    $routes->post('one-off', 'Manager\OneOff::simpan', ['as' => 'manager.oneoff.simpan']);
+    $routes->get('one-off/kelulusan', 'Manager\OneOff::kelulusan', ['as' => 'manager.oneoff.kelulusan']);
+    $routes->get('one-off/(:num)', 'Manager\OneOff::lihat/$1', ['as' => 'manager.oneoff.lihat']);
+    $routes->get('one-off/(:num)/ubah', 'Manager\OneOff::ubah/$1', ['as' => 'manager.oneoff.ubah']);
+    $routes->post('one-off/(:num)', 'Manager\OneOff::simpan/$1', ['as' => 'manager.oneoff.kemaskini']);
+    $routes->post('one-off/(:num)/keputusan', 'Manager\OneOff::putuskan/$1', ['as' => 'manager.oneoff.keputusan']);
     $routes->get('log-sistem', 'Manager\LogSistem::index', ['as' => 'manager.logsistem']);
     $routes->get('log-sistem/(:num)', 'Manager\LogSistem::lihat/$1', ['as' => 'manager.logsistem.lihat']);
 });

@@ -427,6 +427,28 @@
         borang.addEventListener('change', () => kemasTunjuk(borang));
     });
 
+    /* ---------- Wajib bersyarat (data-wajib-jika="nama=nilai") ---------- */
+    const kemasWajib = (borang) => {
+        borang.querySelectorAll('[data-wajib-jika]').forEach((el) => {
+            const [nama, nilai] = el.dataset.wajibJika.split('=');
+            const medan = borang.elements.namedItem(nama);
+            const semasa = medan instanceof RadioNodeList ? medan.value : medan?.value;
+            el.required = semasa === nilai;
+            const label = el.id ? borang.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null;
+            const bintang = label?.querySelector('[data-bintang-wajib]');
+            if (label && el.required && !bintang) {
+                label.insertAdjacentHTML('beforeend', ' <span class="text-rose-500" aria-hidden="true" data-bintang-wajib>*</span>');
+            } else if (!el.required) {
+                bintang?.remove();
+            }
+        });
+    };
+    document.querySelectorAll('form').forEach((borang) => {
+        if (!borang.querySelector('[data-wajib-jika]')) return;
+        kemasWajib(borang);
+        borang.addEventListener('change', () => kemasWajib(borang));
+    });
+
     /* ---------- Salin alamat syarikat ke alamat perniagaan ---------- */
     document.querySelectorAll('[data-salin-alamat]').forEach((kotak) => {
         const borang = kotak.form;

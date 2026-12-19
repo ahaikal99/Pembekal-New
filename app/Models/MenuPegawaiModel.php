@@ -64,8 +64,8 @@ class MenuPegawaiModel extends Model
                     ['id' => 7, 'label' => 'Telah Diluluskan'],
                 ]],
                 ['kumpulan' => 'One-Off', 'ikon' => 'M4 5h16v14H4zM4 9h16M9 9v10', 'item' => [
-                    ['id' => 10, 'label' => 'Permohonan One-Off', 'nota' => 'Tambah & lihat permohonan'],
-                    ['id' => 24, 'label' => 'Kelulusan One-Off', 'nota' => 'Lulus / tolak permohonan'],
+                    ['id' => 10, 'label' => 'Permohonan One-Off', 'laluan' => 'manager.oneoff', 'kunci' => 'oneoff', 'nota' => 'Tambah & lihat permohonan'],
+                    ['id' => 24, 'label' => 'Kelulusan One-Off', 'laluan' => 'manager.oneoff.kelulusan', 'kunci' => 'oneoff-kelulusan', 'nota' => 'Lulus / tolak permohonan'],
                 ]],
             ],
             'Pembekal' => [

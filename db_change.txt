@@ -163,3 +163,16 @@ FROM announcements_lama;
 
 INSERT INTO announcement_placements (announcement_id, placement)
 SELECT id, 'PUBLIC_DASHBOARD' FROM announcements_lama;
+
+--------------------------------------------------------------------------------
+[8] 2026-12-18 - Lajur rekod kelulusan pada permohonanoneoff (menu One-Off)
+--------------------------------------------------------------------------------
+Sebab : Menu Kelulusan One-Off menyimpan ulasan dan tarikh keputusan
+        (lulus / tolak). Lajur yang SAMA ditambah secara automatik oleh
+        sistem Pembekal-main (Oneoff_model::ensure_kelulusan_schema), jadi
+        mungkin SUDAH WUJUD di production. IF NOT EXISTS tidak mengubah
+        lajur atau data sedia ada.
+
+ALTER TABLE permohonanoneoff
+  ADD COLUMN IF NOT EXISTS CatatanKelulusan TEXT NULL,
+  ADD COLUMN IF NOT EXISTS TarikhKelulusan DATETIME NULL;
