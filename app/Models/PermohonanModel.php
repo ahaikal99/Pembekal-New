@@ -354,6 +354,30 @@ class PermohonanModel extends Model
     /** Status permohonan baharu selepas dihantar (drop_statuspengesahan): 1 = Terima Permohonan (Proses Semak). */
     public const STATUS_DIHANTAR = 1;
 
+    /**
+     * Ulasan Penyemak terkini (keputusan TIDAK LENGKAP) bagi permohonan yang dipulangkan.
+     * Nama pegawai sengaja tidak disertakan kerana dipaparkan kepada pemohon.
+     *
+     * @param list<int|string> $vids
+     *
+     * @return array<int,array{vid:string, ulasan:?string, tarikhmasa:string}> vid => rekod
+     */
+    public function ulasanPenyemak(array $vids): array
+    {
+        if ($vids === []) {
+            return [];
+        }
+
+        $rows = $this->db->table('hantar_permohonan')
+            ->select('vid, ulasan, tarikhmasa')
+            ->whereIn('vid', array_map('strval', $vids))
+            ->where('jenis', 'TIDAK LENGKAP')
+            ->orderBy('id', 'ASC')
+            ->get()->getResultArray();
+
+        return array_column($rows, null, 'vid'); // rekod terakhir (terkini) menggantikan yang lama
+    }
+
     /** Akuan penghantaran terkini (hantar_permohonan) atau null. */
     public function akuan(int $vid): ?array
     {
@@ -366,30 +390,42 @@ class PermohonanModel extends Model
     }
 
     /**
-     * Hantar permohonan: kunci borang (Lock = 1), status 0 -> 1, rekod tarikh hantar
-     * dalam maklumat_latar_belakang & master_pembekal, dan simpan akuan dalam hantar_permohonan.
+     * Hantar permohonan: Lock = 1, StatusSyarikat = 0, status baharu dan tarikh hantar dalam
+     * maklumat_latar_belakang & master_pembekal, serta simpan akuan dalam hantar_permohonan.
      *
-     * Kemas kini pertama bersyarat (status 0 & belum dikunci) supaya penghantaran
+     * Boleh dihantar (selagi belum dikunci):
+     *   0 draf, atau 1 rekod lama yang dibuka semula -> 1 (menunggu kaunter)
+     *   4 dipulangkan oleh Penyemak                  -> 2 (terus kepada Penyemak, tanpa kaunter)
+     * Syarikat berdaftar (StatusSyarikat 1) tidak terlibat.
+     *
+     * Kemas kini pertama bersyarat (belum dikunci) supaya penghantaran
      * berganda serentak tidak berlaku walaupun jadual MyISAM.
      *
-     * @return bool false jika permohonan bukan draf / telah dihantar
+     * @param bool $hantarSemula permohonan dipulangkan oleh Penyemak (status 4)
+     *
+     * @return bool false jika permohonan telah dihantar / tidak boleh dihantar
      */
-    public function hantar(int $vid, int $loid, string $namaPenuh, string $jawatan): bool
+    public function hantar(int $vid, int $loid, string $namaPenuh, string $jawatan, bool $hantarSemula = false): bool
     {
+        [$asal, $baharu] = $hantarSemula
+            ? [[PenyemakModel::STATUS_KEMASKINI_SEMULA], PenyemakModel::STATUS_DITERIMA]
+            : [[0, self::STATUS_DIHANTAR], self::STATUS_DIHANTAR];
+
         $kini   = date('Y-m-d H:i:s');
-        $status = ['Lock' => '1', 'status' => self::STATUS_DIHANTAR, 'Hantar' => $kini, 'StatusSyarikat' => 0];
+        $status = ['Lock' => '1', 'status' => $baharu, 'Hantar' => $kini, 'StatusSyarikat' => 0];
 
         $this->db->table('maklumat_latar_belakang')
             ->where('vid', $vid)
             ->where('loid', $loid)
-            ->where('status', 0)
+            ->whereIn('status', $asal)
+            ->where('StatusSyarikat', 0)
             ->groupStart()->where('Lock', null)->orWhere('Lock <>', '1')->groupEnd()
             ->update($status);
         if ($this->db->affectedRows() !== 1) {
             return false;
         }
 
-        $this->db->table('master_pembekal')->where('vid', (string) $vid)->where('loid', $loid)->update($status);
+        $this->db->table('master_pembekal')->where('vid', (string) $vid)->update($status);
 
         $this->db->table('hantar_permohonan')->insert([
             'vid'        => (string) $vid,

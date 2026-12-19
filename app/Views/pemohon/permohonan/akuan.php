@@ -12,6 +12,7 @@
 $bulan  = ['', 'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
 $masa   = static fn (?string $t): string => ($t && ! str_starts_with($t, '0000') && $ts = strtotime($t)) ? date('j', $ts) . ' ' . $bulan[(int) date('n', $ts)] . ' ' . date('Y', $ts) . ', ' . date('g:i a', $ts) : '';
 $dihantar = ! $bolehUbah;
+$perluKaunter = (int) ($lb['status'] ?? 0) <= 1; // dihantar semula selepas dipulangkan: terus kepada Penyemak
 ?>
 <?php if ($dihantar): ?>
     <!-- ============ Telah dihantar ============ -->
@@ -33,8 +34,10 @@ $dihantar = ! $bolehUbah;
             <p class="text-sm font-semibold text-slate-900">Langkah seterusnya</p>
             <ol class="mt-3 space-y-3 text-sm text-slate-600">
                 <?php foreach ([
-                    'Serahkan dokumen fizikal yang ditandakan <strong>Ya</strong> dalam Senarai Semak ke kaunter PAIP.',
-                    'Pegawai kaunter akan mengesahkan penerimaan dokumen, diikuti semakan dan kelulusan.',
+                    ...($perluKaunter ? [
+                        'Serahkan dokumen fizikal yang ditandakan <strong>Ya</strong> dalam Senarai Semak ke kaunter PAIP.',
+                        'Pegawai kaunter akan mengesahkan penerimaan dokumen, diikuti semakan dan kelulusan.',
+                    ] : ['Permohonan anda akan disemak oleh Penyemak, diikuti kelulusan.']),
                     'Pantau status permohonan anda di Dashboard. Anda akan dimaklumkan jika terdapat maklumat yang perlu dikemas kini.',
                 ] as $i => $langkah): ?>
                     <li class="flex gap-3">
@@ -134,7 +137,7 @@ $dihantar = ! $bolehUbah;
 
         <div class="flex items-start gap-3 rounded-2xl border border-sky-100 bg-sky-50/70 px-5 py-4 text-sm text-sky-900">
             <svg class="mt-0.5 size-4 shrink-0 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
-            <p>Selepas dihantar, maklumat permohonan <strong>tidak boleh diubah</strong>. Sila serahkan dokumen fizikal ke kaunter PAIP untuk semakan.</p>
+            <p>Selepas dihantar, maklumat permohonan <strong>tidak boleh diubah</strong>. <?= $perluKaunter ? 'Sila serahkan dokumen fizikal ke kaunter PAIP untuk semakan.' : 'Permohonan akan dihantar semula terus kepada Penyemak.' ?></p>
         </div>
     </form>
 <?php endif ?>

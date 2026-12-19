@@ -22,7 +22,7 @@ $tema = [
     'aktif'     => ['Aktif',           'bg-emerald-500', 'bg-emerald-50 text-emerald-800 ring-emerald-200', 'bg-emerald-500 text-white', 'bg-emerald-500', 'ring-emerald-500 text-emerald-600', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3Zm-3 9 2 2 4-4'],
     'kemaskini' => ['Perlu Kemaskini', 'bg-amber-400',   'bg-amber-50 text-amber-800 ring-amber-200',       'bg-amber-500 text-white',   'bg-sky-500',     'ring-amber-500 text-amber-600',     'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z'],
     'proses'    => ['Dalam Proses',    'bg-sky-500',     'bg-sky-50 text-sky-800 ring-sky-200',             'bg-sky-500 text-white',     'bg-sky-500',     'ring-sky-500 text-sky-600',         'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
-    'ditolak'   => ['Ditolak',         'bg-rose-500',    'bg-rose-50 text-rose-800 ring-rose-200',          'bg-rose-500 text-white',    'bg-slate-400',   'ring-rose-500 text-rose-600',       'M15 9l-6 6m0-6 6 6m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
+    'bayaran'   => ['Menunggu Bayaran', 'bg-indigo-500',  'bg-indigo-50 text-indigo-800 ring-indigo-200',    'bg-indigo-500 text-white',  'bg-sky-500',     'ring-indigo-500 text-indigo-600',   'M3 7h18v11H3zM3 11h18M7 15h3'],
     'tamat'     => ['Tamat Tempoh',    'bg-slate-400',   'bg-slate-100 text-slate-700 ring-slate-200',      'bg-slate-500 text-white',   'bg-slate-400',   'ring-slate-400 text-slate-500',     'M8 3v4M16 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm5 8 4 4m0-4-4 4'],
     'draf'      => ['Belum Dihantar',  'bg-violet-400',  'bg-violet-50 text-violet-800 ring-violet-200',    'bg-violet-500 text-white',  'bg-violet-500',  'ring-violet-500 text-violet-600',   'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6M9 17h4'],
 ];
@@ -115,7 +115,7 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                 $nota = match (true) {
                     $p['keadaan'] === 'aktif' && $p['tarikh_tamat'] !== null => 'Sah hingga ' . $tarikhPendek($p['tarikh_tamat']),
                     $p['keadaan'] === 'tamat' && $p['tarikh_tamat'] !== null => 'Tamat pada ' . $tarikhPendek($p['tarikh_tamat']),
-                    $p['keadaan'] === 'kemaskini'                            => 'Sila semak ulasan pegawai',
+                    $p['keadaan'] === 'kemaskini'                            => $p['status_kod'] === 4 ? 'Sila semak ulasan penyemak' : 'Sila semak ulasan pegawai',
                     $p['status_label'] !== '' && $p['status_label'] !== $tLabel => $p['status_label'],
                     default                                                  => '',
                 };
@@ -138,14 +138,13 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                             <ol class="flex items-start" aria-label="Pergerakan proses permohonan">
                                 <?php foreach ($langkahNama as $i => $namaLangkah): ?>
                                     <?php
-                                    $gagal   = $p['keadaan'] === 'ditolak' && $i === $semasa;
                                     $amaran  = $p['keadaan'] === 'kemaskini' && $i === $semasa;
                                     $tamat   = $p['keadaan'] === 'tamat' && $i === $semasa;
                                     $selesai = ! $tamat && ($i < $semasa || ($i === $semasa && $p['keadaan'] === 'aktif'));
                                     $kini    = $i === $semasa && ! $selesai;
-                                    $label   = $tamat ? 'Tamat tempoh' : ($gagal ? 'Ditolak' : ($amaran ? 'Kemaskini' : $namaLangkah));
+                                    $label   = $tamat ? 'Tamat tempoh' : ($amaran ? 'Kemaskini' : $namaLangkah);
                                     $teks    = $kini ? 'font-semibold text-slate-900' : ($selesai ? 'font-medium text-slate-600' : 'text-slate-400');
-                                    $ikon    = $gagal ? 'M18 6 6 18M6 6l12 12' : ($amaran ? 'M12 7v6M12 17h.01' : ($tamat ? 'M12 7v5l3 2' : ''));
+                                    $ikon    = $amaran ? 'M12 7v6M12 17h.01' : ($tamat ? 'M12 7v5l3 2' : '');
                                     ?>
                                     <li class="relative flex flex-1 flex-col items-center text-center" <?= $i === $semasa ? 'aria-current="step"' : '' ?>>
                                         <?php if ($i > 0): ?>
@@ -199,7 +198,7 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                                 <div class="flex flex-wrap items-baseline justify-between gap-x-3">
                                     <p class="flex items-center gap-2 text-sm font-semibold text-amber-900">
                                         <svg class="size-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                                        Ulasan pegawai
+                                        <?= $p['status_kod'] === 4 ? 'Ulasan penyemak' : 'Ulasan pegawai' ?>
                                     </p>
                                     <?php if ($p['ulasan_tarikh']): ?>
                                         <span class="text-xs text-amber-700/70"><?= esc($tarikhPendek($p['ulasan_tarikh'])) ?></span>
@@ -229,6 +228,12 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                                    class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700">
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
                                     Cetak Sijil<span class="sr-only"> <?= esc($p['nama_syarikat']) ?></span>
+                                </a>
+                            <?php elseif ($p['keadaan'] === 'bayaran'): ?>
+                                <a href="<?= url_to('pemohon.bayaran', $p['vid']) ?>"
+                                   class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v11H3zM3 11h18M7 15h3"/></svg>
+                                    Buat Bayaran<span class="sr-only"> <?= esc($p['nama_syarikat']) ?></span>
                                 </a>
                             <?php elseif ($p['keadaan'] === 'kemaskini'): ?>
                                 <a href="<?= url_to('pemohon.permohonan', $p['vid']) ?>"

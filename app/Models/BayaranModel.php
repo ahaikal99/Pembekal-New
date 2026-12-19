@@ -1,0 +1,226 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+use RuntimeException;
+
+/**
+ * Bayaran yuran pendaftaran baharu (jadual `bilyuran`, dikongsi dengan sistem lama) dan
+ * pengaktifan pendaftaran selepas bayaran: status 5 Telah Diluluskan -> 6 Aktif.
+ *
+ * Syarikat lama yang tamat tempoh juga berstatus 5 tetapi sudah mempunyai No. Sijil; mereka
+ * perlu melalui pembaharuan, jadi bayaran di sini hanya bagi permohonan yang BELUM ada No. Sijil.
+ *
+ * Jadual MyISAM (tiada transaksi): pengesahan & penjanaan No. Sijil dilindungi GET_LOCK
+ * (kunci yang sama dengan sistem lama), dan boleh diulang dengan selamat jika terputus.
+ */
+class BayaranModel extends Model
+{
+    protected $table         = 'bilyuran';
+    protected $primaryKey    = 'bid';
+    protected $returnType    = 'array';
+    protected $useTimestamps = false;
+    protected $allowedFields = [];
+
+    public const JENIS_BAHARU    = 1;
+    public const STATUS_BERJAYA  = '00';
+    public const STATUS_GAGAL    = '99';
+    public const TEMPOH_TAHUN    = 3;
+
+    private const KUNCI = 'paip_jana_no_sijil';
+
+    /** Permohonan telah diluluskan dan menunggu bayaran yuran pendaftaran? */
+    public static function perluBayar(array $r): bool
+    {
+        return (int) ($r['status'] ?? 0) === PelulusModel::STATUS_DILULUSKAN
+            && (int) ($r['StatusSyarikat'] ?? 0) === 0
+            && trim((string) ($r['NoSijil'] ?? '')) === '';
+    }
+
+    /** Bil milik pengguna, atau null. */
+    public function bil(int $bid, int $loid): ?array
+    {
+        return $this->db->table('bilyuran')->where('bid', $bid)->where('loid', $loid)->get()->getRowArray() ?: null;
+    }
+
+    /** Bil pendaftaran yang telah dibayar bagi permohonan ini, atau null. */
+    public function bilDibayar(int $vid): ?array
+    {
+        return $this->db->table('bilyuran')
+            ->where('vid', $vid)->where('Jenis', self::JENIS_BAHARU)->where('status', self::STATUS_BERJAYA)
+            ->orderBy('bid', 'DESC')->get(1)->getRowArray() ?: null;
+    }
+
+    /** Cipta bil yuran pendaftaran, atau guna semula bil yang belum dibayar. @return int bid */
+    public function sediakanBil(array $lb, float $caj): int
+    {
+        $data = [
+            'loid'         => (int) $lb['loid'],
+            'vid'          => (int) $lb['vid'],
+            'NoRujukan'    => $lb['NoRujukan'],
+            'NamaSyarikat' => $lb['NamaSyarikat'],
+            'NoROC'        => $lb['NoROC'],
+            'Email'        => $lb['Email'],
+            'Nama'         => $lb['NamaPegawai'],
+            'Jenis'        => self::JENIS_BAHARU,
+            'Tahun'        => date('Y'),
+            'Tempoh'       => (string) self::TEMPOH_TAHUN,
+            'Caj'          => $caj,
+            'status'       => null,
+        ];
+
+        $lama = $this->db->table('bilyuran')->select('bid')
+            ->where('vid', (int) $lb['vid'])->where('Jenis', self::JENIS_BAHARU)
+            ->groupStart()->where('status', null)->orWhere('status <>', self::STATUS_BERJAYA)->groupEnd()
+            ->orderBy('bid', 'DESC')->get(1)->getRowArray();
+        if ($lama !== null) {
+            $this->belumDibayar((int) $lama['bid'])->update($data);
+
+            return (int) $lama['bid'];
+        }
+
+        $this->db->table('bilyuran')->insert($data);
+
+        return (int) $this->db->insertID();
+    }
+
+    public function tandaGagal(int $bid): void
+    {
+        $this->belumDibayar($bid)->update(['status' => self::STATUS_GAGAL, 'Tarikh' => date('Y-m-d H:i:s')]);
+    }
+
+    /**
+     * Sahkan bayaran berjaya dan aktifkan pendaftaran. Hanya panggil selepas bayaran disahkan
+     * oleh gerbang pembayaran — jangan sekali-kali berdasarkan parameter URL daripada pelayar.
+     *
+     * @return string No. Sijil
+     */
+    public function sahkanBayaran(int $bid, int $vid, string $noResit): string
+    {
+        return $this->denganKunci(function () use ($bid, $vid, $noResit): string {
+            $masa = time();
+            $this->belumDibayar($bid)->where('vid', $vid)->update([
+                'status'      => self::STATUS_BERJAYA,
+                'Tarikh'      => date('Y-m-d H:i:s', $masa),
+                'TarikhMasa'  => date('Y-m-d H:i:s', $masa),
+                'fpxTime'     => date('YmdHis', $masa),
+                'NoResit'     => $noResit,
+                'TransaksiID' => $noResit,
+                'Tahun'       => date('Y', $masa),
+                'Mula'        => date('Y-m-d', $masa),
+                'Tamat'       => self::tarikhTamat($masa),
+            ]);
+
+            return $this->aktifkan($vid);
+        });
+    }
+
+    /** Aktifkan permohonan yang bilnya telah dibayar tetapi pengaktifan terputus. */
+    public function aktifkanSemula(int $vid): string
+    {
+        return $this->denganKunci(fn (): string => $this->aktifkan($vid));
+    }
+
+    /** Dipanggil dalam kunci sahaja. */
+    private function aktifkan(int $vid): string
+    {
+        if ($this->bilDibayar($vid) === null) {
+            throw new RuntimeException("Tiada bayaran disahkan bagi vid {$vid}.");
+        }
+        $lb = $this->db->table('maklumat_latar_belakang')->select('Kategori, NoSijil, status, StatusSyarikat')->where('vid', $vid)->get()->getRowArray();
+        if ($lb !== null && (int) $lb['status'] === PelulusModel::STATUS_AKTIF && trim((string) $lb['NoSijil']) !== '') {
+            return (string) $lb['NoSijil']; // telah diaktifkan
+        }
+        if ($lb === null || ! self::perluBayar($lb)) {
+            throw new RuntimeException("Permohonan vid {$vid} tidak menunggu bayaran.");
+        }
+
+        // Jika terputus selepas master dikemas kini, guna semula No. Sijil yang telah diberikan
+        $master  = $this->db->table('master_pembekal')->select('NoSijil')->where('vid', (string) $vid)->get()->getRowArray();
+        if ($master === null) {
+            throw new RuntimeException("Rekod master_pembekal bagi vid {$vid} tiada.");
+        }
+        $noSijil = trim((string) $master['NoSijil']) ?: $this->janaNoSijil((int) $lb['Kategori']);
+        $hariIni = date('Y-m-d');
+        $tamat   = self::tarikhTamat(time());
+        $data    = [
+            'NoSijil'            => $noSijil,
+            'status'             => PelulusModel::STATUS_AKTIF,
+            'StatusSyarikat'     => 1,
+            'Lock'               => '1',
+            'TarikhDidaftarkan'  => $hariIni,
+            'TarikhMula'         => $hariIni,
+            'TarikhTamat'        => $tamat,
+            'TarikhLuputSahlaku' => $tamat,
+        ];
+        $this->db->table('master_pembekal')->where('vid', (string) $vid)->update($data);
+        $this->db->table('maklumat_latar_belakang')->where('vid', $vid)->update($data);
+
+        return $noSijil;
+    }
+
+    /**
+     * No. Sijil seterusnya: TAHUN-NOMBOR-KOD (cth. 2026-0285-E).
+     * NOMBOR = sijil_running.no (nombor terakhir digunakan bagi tahun semasa) + 1, 4 digit;
+     * KOD    = drop_kategori.Kod. Tahun baharu bermula semula dari 0001.
+     */
+    private function janaNoSijil(int $kategori): string
+    {
+        $kod = trim((string) ($this->db->table('drop_kategori')->select('Kod')->where('dkid', $kategori)->get()->getRowArray()['Kod'] ?? ''));
+        if ($kod === '') {
+            throw new RuntimeException("Kod kategori {$kategori} tiada dalam drop_kategori.");
+        }
+
+        $tahun  = date('Y');
+        $larian = $this->db->table('sijil_running')->where('year', $tahun)->orderBy('srid', 'DESC')->get(1)->getRowArray();
+        $no     = (int) ($larian['no'] ?? 0);
+        do {
+            $no++; // langkau nombor yang telah digunakan jika sijil_running ketinggalan
+        } while ($this->noDigunakan($tahun, $no));
+
+        $larian !== null
+            ? $this->db->table('sijil_running')->where('srid', $larian['srid'])->update(['no' => (string) $no])
+            : $this->db->table('sijil_running')->insert(['year' => $tahun, 'no' => (string) $no]);
+
+        return sprintf('%s-%04d-%s', $tahun, $no, $kod);
+    }
+
+    /** Nombor telah ada pada mana-mana sijil tahun ini (format 0284 atau 284)? */
+    private function noDigunakan(string $tahun, int $no): bool
+    {
+        return $this->db->table('master_pembekal')
+            ->groupStart()
+            ->like('NoSijil', sprintf('%s-%04d-', $tahun, $no), 'after')
+            ->orLike('NoSijil', $tahun . '-' . $no . '-', 'after')
+            ->groupEnd()
+            ->countAllResults() > 0;
+    }
+
+    private static function tarikhTamat(int $masa): string
+    {
+        return date('Y-m-d', strtotime('+' . self::TEMPOH_TAHUN . ' years', $masa));
+    }
+
+    private function belumDibayar(int $bid): \CodeIgniter\Database\BaseBuilder
+    {
+        return $this->db->table('bilyuran')->where('bid', $bid)
+            ->groupStart()->where('status', null)->orWhere('status <>', self::STATUS_BERJAYA)->groupEnd();
+    }
+
+    private function denganKunci(callable $kerja): string
+    {
+        $mysql = $this->db->DBDriver === 'MySQLi'; // ujian menggunakan SQLite
+        if ($mysql && (int) $this->db->query('SELECT GET_LOCK(?, 10) AS k', [self::KUNCI])->getRow()->k !== 1) {
+            throw new RuntimeException('Kunci penjanaan No. Sijil tidak diperoleh.');
+        }
+
+        try {
+            return $kerja();
+        } finally {
+            if ($mysql) {
+                $this->db->query('SELECT RELEASE_LOCK(?)', [self::KUNCI]);
+            }
+        }
+    }
+}

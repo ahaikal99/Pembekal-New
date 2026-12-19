@@ -1,7 +1,8 @@
 <?php
 /**
  * Bahagian 3: Dokumen (sijil-sijil syarikat) — senarai menegak, satu sijil satu baris.
- * Borang muat naik / ganti dibuka di bawah baris berkenaan apabila butang diklik.
+ * Belum dimuat naik: butang Muat naik (borang dibuka di bawah baris). Telah dimuat naik: Lihat & Padam;
+ * untuk menukar fail, sijil perlu dipadam dahulu.
  *
  * @var int   $vid
  * @var array $pd   maklumat_pendaftaran
@@ -12,14 +13,14 @@ $bulanP = ['', 'Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'O
 $tarikh = static fn (string $t): string => ($ts = strtotime($t)) ? date('j', $ts) . ' ' . $bulanP[(int) date('n', $ts)] . ' ' . date('Y', $ts) : '—';
 $bil    = count(array_filter(PermohonanModel::DOKUMEN, static fn (array $d): bool => trim((string) ($pd[$d[2]] ?? '')) !== ''));
 
-/** Borang muat naik / ganti fail bagi satu jenis sijil (susunan mendatar). */
-$borangMuatNaik = static function (int $vid, string $jenis, bool $ganti): string {
+/** Borang muat naik fail bagi satu jenis sijil (susunan mendatar). */
+$borangMuatNaik = static function (int $vid, string $jenis): string {
     $rFail   = borang_ralat('fail_' . $jenis);
     $rTarikh = borang_ralat('tarikh_' . $jenis);
     $singkat = PermohonanModel::DOKUMEN[$jenis][1];
     ob_start(); ?>
     <form method="post" enctype="multipart/form-data" action="<?= url_to('pemohon.permohonan.dokumen', $vid, $jenis) ?>" novalidate
-          data-simpan="<?= esc(($ganti ? 'Ganti sijil ' : 'Muat naik sijil ') . $singkat . '?', 'attr') ?>" data-sahkan-butang="Ya, muat naik" data-memuat="Sedang memuat naik…"
+          data-simpan="<?= esc('Muat naik sijil ' . $singkat . '?', 'attr') ?>" data-sahkan-butang="Ya, muat naik" data-memuat="Sedang memuat naik…"
           class="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_13rem_auto]">
         <?= csrf_field() ?>
         <div class="min-w-0">
@@ -43,7 +44,7 @@ $borangMuatNaik = static function (int $vid, string $jenis, bool $ganti): string
                 Tiada tarikh tamat
             </label>
         </div>
-        <button type="submit" class="btn-gelap !py-2.5 md:mb-6"><?= $ganti ? 'Ganti sijil' : 'Muat naik' ?></button>
+        <button type="submit" class="btn-gelap !py-2.5 md:mb-6">Muat naik</button>
     </form>
     <?php return (string) ob_get_clean();
 };
@@ -104,27 +105,24 @@ $borangMuatNaik = static function (int $vid, string $jenis, bool $ganti): string
                                 Lihat
                             </a>
                         <?php endif ?>
-                        <?php if ($bolehUbah): ?>
+                        <?php if ($bolehUbah && $ada): ?>
+                            <?= butang_padam(url_to('pemohon.permohonan.dokumen.padam', $vid, $jenis), 'Sijil ' . $singkat) ?>
+                        <?php elseif ($bolehUbah): ?>
                             <details class="group/buka" data-ganti <?= $ralat ? 'open' : '' ?>>
                                 <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition [&::-webkit-details-marker]:hidden
-                                    <?= $ada ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' : 'bg-sky-50 text-sky-700 ring-1 ring-sky-200 hover:bg-sky-100 group-open/buka:bg-sky-100' ?>">
-                                    <?php if (! $ada): ?>
-                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-                                    <?php endif ?>
-                                    <?= $ada ? 'Ganti' : 'Muat naik' ?>
+                                    bg-sky-50 text-sky-700 ring-1 ring-sky-200 hover:bg-sky-100 group-open/buka:bg-sky-100">
+                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                                    Muat naik
                                     <svg class="size-4 transition group-open/buka:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.2 7.7a.75.75 0 0 1 1.06 0L10 11.44l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.76a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
                                 </summary>
                             </details>
-                            <?php if ($ada): ?>
-                                <?= butang_padam(url_to('pemohon.permohonan.dokumen.padam', $vid, $jenis), 'Sijil ' . $singkat) ?>
-                            <?php endif ?>
                         <?php endif ?>
                     </div>
                 </div>
 
-                <?php if ($bolehUbah): ?>
+                <?php if ($bolehUbah && ! $ada): ?>
                     <div class="border-t border-dashed border-slate-200 bg-slate-50/70 px-6 py-5 sm:px-8" data-panel-ganti <?= $ralat ? '' : 'hidden' ?>>
-                        <?= $borangMuatNaik($vid, $jenis, $ada) ?>
+                        <?= $borangMuatNaik($vid, $jenis) ?>
                     </div>
                 <?php endif ?>
             </li>

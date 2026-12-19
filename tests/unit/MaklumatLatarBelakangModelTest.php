@@ -1,0 +1,44 @@
+<?php
+
+use App\Models\MaklumatLatarBelakangModel;
+use CodeIgniter\Test\CIUnitTestCase;
+use Config\Database;
+
+/**
+ * Senarai permohonan pemohon pada SQLite dalam memori (jadual minimum).
+ *
+ * @internal
+ */
+final class MaklumatLatarBelakangModelTest extends CIUnitTestCase
+{
+    public function testPermohonanDipulangkanMembawaUlasanPenyemakTerkini(): void
+    {
+        $db = Database::connect(['DBDriver' => 'SQLite3', 'database' => ':memory:', 'DBPrefix' => '', 'DBDebug' => true] + config('Database')->tests, false);
+        foreach ([
+            'CREATE TABLE maklumat_latar_belakang (vid INTEGER PRIMARY KEY, loid INTEGER, NoRujukan TEXT, NamaSyarikat TEXT, NoROC TEXT, NoROCBaru TEXT, TarikhPendaftaran TEXT, status INTEGER, StatusSyarikat INTEGER, TarikhTamat TEXT, NoSijil TEXT, Kategori INTEGER)',
+            'CREATE TABLE drop_kategori (dkid INTEGER, Kategori TEXT, Kod TEXT)',
+            'CREATE TABLE drop_statuspengesahan (dspid INTEGER, status TEXT)',
+            'CREATE TABLE rekod_kaunter (rkid INTEGER, NoRujukan TEXT, Status INTEGER, Ulasan TEXT, TarikhSemak TEXT)',
+            'CREATE TABLE hantar_permohonan (id INTEGER PRIMARY KEY, vid TEXT, jenis TEXT, ulasan TEXT, tarikhmasa TEXT)',
+        ] as $sql) {
+            $db->query($sql);
+        }
+        foreach ([[1, 4], [2, 1], [3, 2], [4, 3], [5, 5], [6, 5]] as [$vid, $status]) {
+            $db->table('maklumat_latar_belakang')->insert(['vid' => $vid, 'loid' => 5, 'NoRujukan' => 'B-' . $vid, 'NamaSyarikat' => 'S' . $vid, 'status' => $status, 'NoSijil' => $vid === 6 ? '2020-0001-A' : null, 'StatusSyarikat' => 0, 'TarikhPendaftaran' => '2026-12-01']);
+            $db->table('hantar_permohonan')->insertBatch([
+                ['vid' => (string) $vid, 'jenis' => 'TIDAK LENGKAP', 'ulasan' => 'Ulasan lama', 'tarikhmasa' => '2026-12-10 09:00:00'],
+                ['vid' => (string) $vid, 'jenis' => 'TIDAK LENGKAP', 'ulasan' => 'Ulasan baharu', 'tarikhmasa' => '2026-12-19 09:00:00'],
+                ['vid' => (string) $vid, 'jenis' => 'SAH TERIMA DOKUMEN', 'ulasan' => 'Dalaman', 'tarikhmasa' => '2026-12-19 10:00:00'],
+            ]);
+        }
+
+        $item = array_column((new MaklumatLatarBelakangModel($db))->senaraiUntukPengguna(5), null, 'vid');
+
+        $this->assertSame(['kemaskini', 1, 'Ulasan baharu', '2026-12-19'], [$item[1]['keadaan'], $item[1]['langkah'], $item[1]['ulasan'], $item[1]['ulasan_tarikh']]);
+        // 2 Semakan, 3 Kelulusan, 5 Bayaran; syarikat lama berstatus 5 dengan No. Sijil = tamat tempoh
+        $this->assertSame([1, 2, 3], [$item[3]['langkah'], $item[4]['langkah'], $item[5]['langkah']]);
+        $this->assertSame(['bayaran', 'tamat'], [$item[5]['keadaan'], $item[6]['keadaan']]);
+        // Telah dihantar semula: ulasan lama tidak lagi dipaparkan
+        $this->assertSame(['proses', null], [$item[2]['keadaan'], $item[2]['ulasan']]);
+    }
+}

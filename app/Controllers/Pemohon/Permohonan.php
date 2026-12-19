@@ -74,7 +74,11 @@ class Permohonan extends PemohonController
             'bahagian'  => self::BAHAGIAN,
             'status'    => $m->statusBahagian($vid, $lb),
             'bolehUbah' => PermohonanModel::bolehUbah($lb),
+            'dipulangkan' => null,
         ];
+        if ($data['bolehUbah'] && (int) $lb['status'] === PenyemakModel::STATUS_KEMASKINI_SEMULA) {
+            $data['dipulangkan'] = $m->ulasanPenyemak([$vid])[$vid] ?? ['ulasan' => '', 'tarikhmasa' => ''];
+        }
 
         switch ($slug) {
             case 'latar-belakang':
@@ -433,6 +437,12 @@ class Permohonan extends PemohonController
         }
         $this->syarikatBolehUbah($vid);
 
+        // Tiada fungsi ganti: sijil sedia ada perlu dipadam dahulu
+        if (trim((string) ($this->model()->pendaftaran($vid)[PermohonanModel::DOKUMEN[$jenis][2]] ?? '')) !== '') {
+            return $this->kembali($vid, 'dokumen', '#dokumen-' . $jenis)
+                ->with('warning', 'Sijil ' . PermohonanModel::DOKUMEN[$jenis][1] . ' telah dimuat naik. Sila padam sijil sedia ada sebelum memuat naik yang baharu.');
+        }
+
         $fail       = $this->request->getFile('fail');
         $tiadaTamat = $this->request->getPost('tiada_tarikh') === '1';
         $tarikh     = $tiadaTamat ? PermohonanModel::TIADA_TARIKH_TAMAT : trim((string) $this->request->getPost('tarikh_tamat'));
@@ -727,12 +737,13 @@ class Permohonan extends PemohonController
             return $this->gagal($vid, 'akuan', $ralat);
         }
 
-        if (! $m->hantar($vid, (int) $lb['loid'], $d['nama_penuh'], $d['jawatan'])) {
+        $semula = (int) $lb['status'] === PenyemakModel::STATUS_KEMASKINI_SEMULA;
+        if (! $m->hantar($vid, (int) $lb['loid'], $d['nama_penuh'], $d['jawatan'], $semula)) {
             return $this->kembali($vid, 'akuan')->with('warning', 'Permohonan ini telah dihantar sebelum ini.');
         }
 
         return $this->kembali($vid, 'akuan')
-            ->with('success', 'Permohonan ' . $lb['NoRujukan'] . ' telah dihantar. Sila serahkan dokumen fizikal ke kaunter PAIP.');
+            ->with('success', 'Permohonan ' . $lb['NoRujukan'] . ($semula ? ' telah dihantar semula kepada Penyemak untuk semakan.' : ' telah dihantar. Sila serahkan dokumen fizikal ke kaunter PAIP.'));
     }
 
     // ==================================================================

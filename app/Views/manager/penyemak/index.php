@@ -39,7 +39,7 @@ $keterangan = [
     'kemaskini' => 'Syarikat berdaftar yang dibuka akses untuk mengemas kini maklumat.',
     'semakan'   => 'Kemas kini maklumat syarikat yang telah dihantar dan menunggu keputusan pelulus.',
 ];
-$lajurTarikh = ['tindakan' => 'Diterima Kaunter', 'disemak' => 'Disemak', 'kemaskini' => 'Kemas Kini Terakhir', 'semakan' => 'Kemas Kini Terakhir'][$tab];
+$lajurTarikh = ['tindakan' => 'Diterima', 'disemak' => 'Disemak', 'kemaskini' => 'Kemas Kini Terakhir', 'semakan' => 'Kemas Kini Terakhir'][$tab];
 $jenis = static fn (array $r): string => trim((string) $r['NoSijil']) !== '' ? 'Pembaharuan' : 'Permohonan Baru';
 $hariMenunggu = static function (?string $t): ?int {
     $ts = $t !== null && $t > '1000-01-01' ? strtotime(substr($t, 0, 10)) : false;

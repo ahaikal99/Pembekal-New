@@ -132,7 +132,8 @@ class PenyemakModel extends Model
             ->join('drop_kategori k', 'k.dkid = m.Kategori', 'left');
 
         if ($tab === 'tindakan') {
-            $b->select($this->sqlRekod('tarikhmasa', ['SAH TERIMA DOKUMEN']) . ' AS tarikh_rekod', false)
+            // Diterima kaunter, atau dihantar semula oleh pemohon selepas dipulangkan (yang terkini)
+            $b->select($this->sqlRekod('tarikhmasa', ['SAH TERIMA DOKUMEN', 'PERMOHONAN BARU']) . ' AS tarikh_rekod', false)
                 ->orderBy('tarikh_rekod IS NULL', 'ASC', false)->orderBy('tarikh_rekod', 'ASC', false);   // paling lama menunggu dahulu
         } elseif ($tab === 'disemak') {
             $b->select($this->sqlRekod('tarikhmasa', ['LENGKAP']) . ' AS tarikh_rekod, ' . $this->sqlRekod('nama_penuh', ['LENGKAP']) . ' AS nama_pegawai_rekod', false)

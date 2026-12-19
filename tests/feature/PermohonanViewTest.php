@@ -111,6 +111,12 @@ final class PermohonanViewTest extends CIUnitTestCase
         $this->assertStringContainsString('/dokumen/ssm/fail', $dok);
         $this->assertStringContainsString('Sah hingga 10 Feb 2028', $dok);
         $this->assertStringContainsString('enctype="multipart/form-data"', $dok);
+        // SSM telah dimuat naik: padam sahaja (tiada ganti / borang muat naik); KKM belum: muat naik sahaja
+        $this->assertStringNotContainsString('Ganti', $dok);
+        $this->assertStringContainsString(url_to('pemohon.permohonan.dokumen.padam', 7, 'ssm'), $dok);
+        $this->assertStringNotContainsString('action="' . url_to('pemohon.permohonan.dokumen', 7, 'ssm') . '"', $dok);
+        $this->assertStringContainsString('action="' . url_to('pemohon.permohonan.dokumen', 7, 'kkm') . '"', $dok);
+        $this->assertStringNotContainsString(url_to('pemohon.permohonan.dokumen.padam', 7, 'kkm'), $dok);
 
         $pd = $this->render('pendaftaran');
         $this->assertStringContainsString('221010', $pd);
@@ -150,6 +156,28 @@ final class PermohonanViewTest extends CIUnitTestCase
         $this->assertStringContainsString('13 Disember 2026, 10:30 am', $html);
         $this->assertStringContainsString('ALI BIN ABU', $html);
         $this->assertStringNotContainsString('name="setuju_akuan"', $html);
+    }
+
+    public function testHantarSemulaTidakPerluKaunter(): void
+    {
+        $sebelum = $this->render('akuan', ['belumLengkap' => []], true, ['Lock' => '0', 'status' => 4]);
+        $selepas = $this->render('akuan', ['belumLengkap' => []], false, ['Lock' => '1', 'status' => 2]);
+
+        $this->assertStringContainsString('dihantar semula terus kepada Penyemak', $sebelum);
+        $this->assertStringContainsString('akan disemak oleh Penyemak', $selepas);
+        $this->assertStringNotContainsString('ke kaunter PAIP', $sebelum . $selepas);
+        $this->assertStringContainsString('ke kaunter PAIP', $this->render('akuan', ['belumLengkap' => []], false, ['Lock' => '1', 'status' => 1]));
+    }
+
+    public function testDipulangkanMemaparkanUlasanPenyemak(): void
+    {
+        $html = $this->render('dokumen', ['dipulangkan' => ['ulasan' => 'Sijil <b>SSM</b> tamat', 'tarikhmasa' => '2026-12-19 10:00:00']], true, ['Lock' => '0', 'nama_status' => 'Ditolak']);
+
+        $this->assertStringContainsString('Perlu Kemaskini', $html);
+        $this->assertStringContainsString('Sijil &lt;b&gt;SSM&lt;/b&gt; tamat', $html);
+        $this->assertStringContainsString('19/12/2026', $html);
+        $this->assertStringNotContainsString('Ditolak', $html);
+        $this->assertStringNotContainsString('ulasan penyemak', $this->render('dokumen'));
     }
 
     public function testModPaparanSahaja(): void

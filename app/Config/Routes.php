@@ -58,6 +58,13 @@ $routes->group('public', ['filter' => 'pemohon'], static function (RouteCollecti
     $routes->post('permohonan/(:num)/pendaftaran/(:segment)/(:num)/padam', 'Pemohon\Permohonan::padamPendaftaran/$1/$2/$3', ['as' => 'pemohon.permohonan.pendaftaran.padam']);
     $routes->post('permohonan/(:num)/senarai-semak', 'Pemohon\Permohonan::simpanSenaraiSemak/$1', ['as' => 'pemohon.permohonan.semak']);
     $routes->post('permohonan/(:num)/akuan', 'Pemohon\Permohonan::hantar/$1', ['as' => 'pemohon.permohonan.hantar']);
+
+    // Bayaran yuran pendaftaran (permohonan diluluskan, status 5)
+    $routes->get('bayaran/(:num)', 'Pemohon\Bayaran::index/$1', ['as' => 'pemohon.bayaran']);
+    $routes->post('bayaran/(:num)', 'Pemohon\Bayaran::mula/$1', ['as' => 'pemohon.bayaran.mula']);
+    $routes->get('bayaran/simulasi/(:num)', 'Pemohon\Bayaran::simulasi/$1', ['as' => 'pemohon.bayaran.simulasi']);
+    $routes->post('bayaran/simulasi/(:num)', 'Pemohon\Bayaran::hasilSimulasi/$1', ['as' => 'pemohon.bayaran.simulasi.hasil']);
+    $routes->get('bayaran/resit/(:num)', 'Pemohon\Bayaran::resit/$1', ['as' => 'pemohon.bayaran.resit']);
 });
 $routes->post('log-keluar', 'Pemohon\Auth::logout', ['as' => 'pemohon.logout']);
 
