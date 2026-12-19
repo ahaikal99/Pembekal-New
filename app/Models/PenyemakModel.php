@@ -252,6 +252,14 @@ class PenyemakModel extends Model
             ->orderBy('id', 'DESC')->get(1)->getRowArray() ?: null;
     }
 
+    /** Keputusan pelulus terkini (LULUS / TOLAK), atau null. */
+    public function keputusanPelulus(int $vid): ?array
+    {
+        return $this->db->table('hantar_permohonan')
+            ->where('vid', (string) $vid)->whereIn('jenis', ['LULUS', 'TOLAK'])
+            ->orderBy('id', 'DESC')->get(1)->getRowArray() ?: null;
+    }
+
     /** Semua rekod hantar_permohonan mengikut masa. @return list<array> */
     public function rekodUrusan(int $vid): array
     {

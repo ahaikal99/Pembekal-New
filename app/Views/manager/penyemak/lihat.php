@@ -18,6 +18,10 @@ use App\Models\SyarikatModel;
  * @var array       $semak       maklumat_semak
  * @var array|null  $keputusan   keputusan penyemak terkini
  * @var bool        $boleh       penyemak boleh mengambil tindakan (status 2)
+ * @var bool        $bolehLulus  pelulus boleh membuat keputusan (status 3 / 10)
+ * @var string      $peranan     penyemak | pelulus
+ * @var array|null  $keputusanPelulus
+ * @var callable(string):string $laluanDokumen
  * @var array<string,string> $bank, $jenisKerja
  * @var string      $kembali
  */
@@ -75,7 +79,8 @@ $hariIni = date('Y-m-d');
 $kosong  = (array) (session('semak_kosong') ?? []);
 $lama    = (array) (old('semakan') ?? []);
 $belumSemak = PenyemakModel::semakanBelumLengkap($semak);
-$navigasi = ['latar' => 'Latar Belakang', 'perniagaan' => 'Perniagaan', 'dokumen' => 'Dokumen', 'pendaftaran' => 'Pendaftaran', 'senarai-semak' => 'Senarai Semak', 'pihak-ketiga' => 'Pihak Ketiga', 'keputusan' => 'Keputusan', 'rekod' => 'Rekod Urusan'];
+$navigasi = ['latar' => 'Latar Belakang', 'perniagaan' => 'Perniagaan', 'dokumen' => 'Dokumen', 'pendaftaran' => 'Pendaftaran', 'senarai-semak' => 'Senarai Semak', 'pihak-ketiga' => 'Pihak Ketiga', 'keputusan' => 'Keputusan Penyemak'] + ($peranan === 'pelulus' || $keputusanPelulus !== null ? ['pelulus' => 'Keputusan Pelulus'] : []) + ['rekod' => 'Rekod Urusan'];
+$semakanKemaskini = (int) $p['status'] === PenyemakModel::STATUS_SEMAKAN_KEMASKINI;
 ?>
 <div class="dash-masuk">
     <a href="<?= esc($kembali, 'attr') ?>" class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900">
@@ -172,7 +177,7 @@ $navigasi = ['latar' => 'Latar Belakang', 'perniagaan' => 'Perniagaan', 'dokumen
                     </p>
                 </div>
                 <?php if ($fail !== ''): ?>
-                    <a href="<?= url_to('manager.penyemak.dokumen', (int) $p['vid'], $j) ?>" target="_blank" rel="noopener" class="btn-lembut w-fit px-3! py-1.5! text-xs!">Buka fail<span class="sr-only"> <?= esc($singkat) ?> (tab baharu)</span></a>
+                    <a href="<?= esc($laluanDokumen($j), 'attr') ?>" target="_blank" rel="noopener" class="btn-lembut w-fit px-3! py-1.5! text-xs!">Buka fail<span class="sr-only"> <?= esc($singkat) ?> (tab baharu)</span></a>
                 <?php endif ?>
             </li>
         <?php endforeach ?>
@@ -204,8 +209,10 @@ $navigasi = ['latar' => 'Latar Belakang', 'perniagaan' => 'Perniagaan', 'dokumen
 </section>
 
 <!-- ============ E. Senarai semak ============ -->
+<?php if ($boleh): ?>
 <form method="post" action="<?= url_to('manager.penyemak.semak', (int) $p['vid']) ?>" data-simpan="Simpan senarai semak penyemak?" data-sahkan-teks="Semakan boleh dikemas kini semula sebelum keputusan dibuat.">
     <?= csrf_field() ?>
+<?php endif ?>
     <section id="senarai-semak" class="dash-masuk <?= $kad ?> mt-6 scroll-mt-32 overflow-hidden" style="--d:100ms" aria-labelledby="tajuk-semak">
         <div class="flex flex-col gap-2 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
@@ -267,7 +274,7 @@ $navigasi = ['latar' => 'Latar Belakang', 'perniagaan' => 'Perniagaan', 'dokumen
             </div>
         <?php endif ?>
     </section>
-</form>
+<?php if ($boleh): ?></form><?php endif ?>
 
 <!-- ============ F. Semakan pihak ketiga ============ -->
 <section id="pihak-ketiga" class="dash-masuk <?= $kad ?> mt-6 scroll-mt-32 overflow-hidden" style="--d:110ms" aria-labelledby="tajuk-pihak">
@@ -329,9 +336,43 @@ $navigasi = ['latar' => 'Latar Belakang', 'perniagaan' => 'Perniagaan', 'dokumen
     <?php endif ?>
 </section>
 
+<?php if (isset($navigasi['pelulus'])): ?>
+<!-- ============ H. Keputusan pelulus ============ -->
+<section id="pelulus" class="dash-masuk <?= $kad ?> mt-6 scroll-mt-32 overflow-hidden" style="--d:125ms" aria-labelledby="tajuk-pelulus">
+    <?= $tajuk('tajuk-pelulus', 'H', 'Keputusan Pelulus', $semakanKemaskini ? 'Kemas kini maklumat syarikat berdaftar.' : '') ?>
+    <?php if ($bolehLulus): ?>
+        <form method="post" action="<?= url_to('manager.pelulus.keputusan', (int) $p['vid']) ?>" class="grid gap-5 p-5 sm:p-6"
+              data-sahkan="Simpan keputusan pelulus?" data-sahkan-teks="<?= esc($semakanKemaskini ? 'LULUS: kemas kini diterima dan syarikat kekal aktif. TOLAK: dipulangkan kepada syarikat untuk dibetulkan.' : 'LULUS: pemohon perlu membuat bayaran yuran untuk diaktifkan. TOLAK: permohonan ditolak.', 'attr') ?> Keputusan tidak boleh diubah." data-sahkan-butang="Ya, simpan keputusan">
+            <?= csrf_field() ?>
+            <?= medan_radio('keputusan_lulus', 'Keputusan', $semakanKemaskini
+                ? ['LULUS' => 'Lulus: terima kemas kini', 'TOLAK' => 'Tolak: pulangkan untuk dibetulkan']
+                : ['LULUS' => 'Lulus: pemohon membuat bayaran', 'TOLAK' => 'Tolak permohonan'], '', ['wajib' => true]) ?>
+            <?= medan('textarea', 'ulasan_lulus', 'Ulasan pelulus', '', ['wajib' => true, 'baris' => 3, 'petunjuk' => $semakanKemaskini ? 'Bagi Tolak, nyatakan perkara yang perlu dibetulkan. Ulasan dihantar kepada syarikat melalui emel.' : '', 'attrs' => ['maxlength' => 255]]) ?>
+            <label class="flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
+                <input type="checkbox" name="akuan_lulus" value="1" required class="mt-0.5 size-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" <?= old('akuan_lulus') === '1' ? 'checked' : '' ?>>
+                <span>Saya telah meneliti maklumat permohonan, senarai semak, semakan pihak ketiga dan keputusan penyemak sebelum membuat keputusan ini.</span>
+            </label>
+            <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <a href="<?= esc($kembali, 'attr') ?>" class="btn-lembut justify-center">Batal</a>
+                <button type="submit" class="btn-gelap justify-center">Simpan keputusan</button>
+            </div>
+        </form>
+    <?php elseif ($keputusanPelulus !== null && ! in_array((int) $p['status'], [PenyemakModel::STATUS_DISEMAK, PenyemakModel::STATUS_SEMAKAN_KEMASKINI], true)): ?>
+        <dl class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:p-6">
+            <?= $baris('Keputusan', '<span class="font-semibold ' . ($keputusanPelulus['jenis'] === 'LULUS' ? 'text-emerald-700' : 'text-rose-700') . '">' . ($keputusanPelulus['jenis'] === 'LULUS' ? 'Lulus' : 'Tolak') . '</span>') ?>
+            <?= $baris('Oleh', $teks($keputusanPelulus['nama_penuh'])) ?>
+            <?= $baris('Tarikh', $teks($tarikh($keputusanPelulus['tarikhmasa'], true))) ?>
+            <?= $baris('Ulasan', $teks($keputusanPelulus['ulasan']), 'sm:col-span-3') ?>
+        </dl>
+    <?php else: ?>
+        <p class="px-5 py-6 text-center text-xs text-slate-400 sm:px-6"><?= in_array((int) $p['status'], [PenyemakModel::STATUS_DISEMAK, PenyemakModel::STATUS_SEMAKAN_KEMASKINI], true) ? 'Menunggu keputusan pelulus.' : 'Tiada keputusan pelulus bagi permohonan ini.' ?></p>
+    <?php endif ?>
+</section>
+<?php endif ?>
+
 <!-- ============ H. Rekod urusan ============ -->
 <section id="rekod" class="dash-masuk <?= $kad ?> mt-6 scroll-mt-32 overflow-hidden" style="--d:130ms" aria-labelledby="tajuk-rekod">
-    <?= $tajuk('tajuk-rekod', 'H', 'Rekod Urusan') ?>
+    <?= $tajuk('tajuk-rekod', isset($navigasi['pelulus']) ? 'I' : 'H', 'Rekod Urusan') ?>
     <?php if ($rekod === []): ?>
         <p class="px-5 py-6 text-center text-xs text-slate-400 sm:px-6">Tiada rekod urusan.</p>
     <?php else: ?>

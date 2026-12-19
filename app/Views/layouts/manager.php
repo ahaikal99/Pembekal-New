@@ -37,6 +37,9 @@
     if (in_array(\App\Controllers\Manager\Penyemak::MENU_TINDAKAN, $aksesMenu, true)) {
         $bilMenu[\App\Controllers\Manager\Penyemak::MENU_TINDAKAN] = model(\App\Models\PenyemakModel::class)->bilMenunggu();
     }
+    if (in_array(\App\Controllers\Manager\Pelulus::MENU_TINDAKAN, $aksesMenu, true)) {
+        $bilMenu[\App\Controllers\Manager\Pelulus::MENU_TINDAKAN] = model(\App\Models\PelulusModel::class)->bilMenunggu();
+    }
 
     $ikonSvg = static fn (string $d, string $kelas): string => '<svg class="size-[18px] shrink-0 ' . $kelas . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $d . '"/></svg>';
 

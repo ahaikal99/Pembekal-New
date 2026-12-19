@@ -2,8 +2,6 @@
 
 namespace App\Controllers\Manager;
 
-use App\Libraries\DokumenPermohonan;
-use App\Libraries\LampiranAduan;
 use App\Libraries\LogSistem;
 use App\Libraries\PenghantarEmel;
 use App\Models\KaunterModel;
@@ -12,7 +10,6 @@ use App\Models\PenyemakModel;
 use App\Models\PermohonanModel;
 use App\Models\RujukanModel;
 use CodeIgniter\Config\Factories;
-use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -24,6 +21,8 @@ use CodeIgniter\HTTP\ResponseInterface;
  */
 class Penyemak extends ManagerController
 {
+    use PaparanPermohonan;
+
     public const MENU_TINDAKAN = 4;
     public const MENU_DISEMAK  = 5;
     private const MODUL_LOG    = 'Penyemak';
@@ -163,16 +162,7 @@ class Penyemak extends ManagerController
     public function lihat(string $vid): string
     {
         [$pegawai, $p, $akses] = $this->permohonan($vid);
-        $vidInt = (int) $p['vid'];
-        $pm     = model(PermohonanModel::class);
-        $rujukan = model(RujukanModel::class);
-
-        $perniagaan = $pm->perniagaan($vidInt);
-        $vbid       = (int) ($perniagaan['vbid'] ?? 0);
-        $daftar     = $pm->pendaftaran($vidInt);
-        $vrid       = (int) ($daftar['vrid'] ?? 0);
-        $boleh      = self::bolehSemak($p) && in_array(self::MENU_TINDAKAN, $akses, true);
-        $tab        = match ((int) $p['status']) {
+        $tab = match ((int) $p['status']) {
             PenyemakModel::STATUS_DITERIMA          => 'tindakan',
             PenyemakModel::STATUS_DIBUKA_KEMASKINI  => 'kemaskini',
             PenyemakModel::STATUS_SEMAKAN_KEMASKINI => 'semakan',
@@ -182,25 +172,15 @@ class Penyemak extends ManagerController
             $tab = in_array(self::MENU_TINDAKAN, $akses, true) ? 'tindakan' : 'disemak';
         }
 
-        return view('manager/penyemak/lihat', [
-            'title'       => 'Semakan Permohonan',
-            'menu'        => $tab === 'disemak' ? 'penyemak-disemak' : 'penyemak',
-            'pegawai'     => $pegawai,
-            'p'           => $p,
-            'perniagaan'  => $perniagaan,
-            'senarai'     => $vbid > 0 ? array_map(static fn (string $j) => $pm->senarai($j, $vbid), array_combine(array_keys(PermohonanModel::SENARAI), array_keys(PermohonanModel::SENARAI))) : array_fill_keys(array_keys(PermohonanModel::SENARAI), []),
-            'daftar'      => $daftar,
-            'kkm'         => $vrid > 0 ? $pm->kodKkm($vrid) : [],
-            'cidb'        => $vrid > 0 ? $this->model()->cidb($vrid) : [],
-            'span'        => $vrid > 0 ? $pm->span($vrid) : [],
-            'semak'       => $pm->semak($vidInt),
-            'pihakKetiga' => $this->model()->pihakKetiga($vidInt),
-            'keputusan'   => $this->model()->keputusanTerkini($vidInt),
-            'rekod'       => $this->model()->rekodUrusan($vidInt),
-            'boleh'       => $boleh,
-            'bank'        => $rujukan->bank(),
-            'jenisKerja'  => $rujukan->jenisKerja(),
-            'kembali'     => self::laluanTab($tab),
+        return view('manager/penyemak/lihat', $this->dataPaparan($p) + [
+            'title'         => 'Semakan Permohonan',
+            'menu'          => $tab === 'disemak' ? 'penyemak-disemak' : 'penyemak',
+            'pegawai'       => $pegawai,
+            'peranan'       => 'penyemak',
+            'boleh'         => self::bolehSemak($p) && in_array(self::MENU_TINDAKAN, $akses, true),
+            'bolehLulus'    => false,
+            'laluanDokumen' => static fn (string $j): string => url_to('manager.penyemak.dokumen', (int) $p['vid'], $j),
+            'kembali'       => self::laluanTab($tab),
         ]);
     }
 
@@ -208,24 +188,8 @@ class Penyemak extends ManagerController
     public function dokumen(string $vid, string $jenis): ResponseInterface
     {
         [, $p] = $this->permohonan($vid);
-        if (! isset(PermohonanModel::DOKUMEN[$jenis])) {
-            throw PageNotFoundException::forPageNotFound();
-        }
 
-        $namaFail = (string) (model(PermohonanModel::class)->pendaftaran((int) $p['vid'])[PermohonanModel::DOKUMEN[$jenis][2]] ?? '');
-        $laluan   = $namaFail !== '' ? (new DokumenPermohonan())->laluan($namaFail) : null;
-        $mime     = $laluan !== null ? (new LampiranAduan())->jenisSebenar($laluan) : '';
-        if ($laluan === null || ! isset(LampiranAduan::JENIS_SAH[$mime])) {
-            throw PageNotFoundException::forPageNotFound('Fail tidak dijumpai.');
-        }
-
-        return $this->response
-            ->setHeader('Content-Type', $mime)
-            ->setHeader('Content-Disposition', 'inline; filename="' . rawurlencode(basename($laluan)) . '"')
-            ->setHeader('X-Content-Type-Options', 'nosniff')
-            ->setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox")
-            ->setHeader('Cache-Control', 'private, no-store')
-            ->setBody((string) file_get_contents($laluan));
+        return $this->hidangDokumen($p, $jenis);
     }
 
     // ------------------------------------------------------------------

@@ -174,6 +174,11 @@ final class ManagerPenyemakTest extends CIUnitTestCase
                 return ['jenis' => 'LENGKAP', 'nama_penuh' => 'ALI BIN ABU', 'ulasan' => 'Semua lengkap', 'tarikhmasa' => '2026-12-04 10:00:00'];
             }
 
+            public function keputusanPelulus(int $vid): ?array
+            {
+                return null;
+            }
+
             public function rekodUrusan(int $vid): array
             {
                 return [['jenis' => 'SAH TERIMA DOKUMEN', 'nama_penuh' => 'SITI', 'ulasan' => '', 'tarikhmasa' => '2026-12-01 10:00:00']];

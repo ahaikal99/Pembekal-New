@@ -60,8 +60,8 @@ class MenuPegawaiModel extends Model
                     ['id' => 5, 'label' => 'Telah Disemak', 'laluan' => 'manager.penyemak.disemak', 'kunci' => 'penyemak-disemak'],
                 ]],
                 ['kumpulan' => 'Pelulus', 'ikon' => 'M9 12l2 2 4-4M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3Z', 'item' => [
-                    ['id' => 6, 'label' => 'Tindakan Pelulus', 'nota' => 'Termasuk tab Kemas Kini & Semakan Kemas Kini'],
-                    ['id' => 7, 'label' => 'Telah Diluluskan'],
+                    ['id' => 6, 'label' => 'Tindakan Pelulus', 'laluan' => 'manager.pelulus', 'kunci' => 'pelulus', 'nota' => 'Termasuk tab Kemas Kini & Semakan Kemas Kini'],
+                    ['id' => 7, 'label' => 'Telah Diluluskan', 'laluan' => 'manager.pelulus.diluluskan', 'kunci' => 'pelulus-diluluskan'],
                 ]],
                 ['kumpulan' => 'One-Off', 'ikon' => 'M4 5h16v14H4zM4 9h16M9 9v10', 'item' => [
                     ['id' => 10, 'label' => 'Permohonan One-Off', 'laluan' => 'manager.oneoff', 'kunci' => 'oneoff', 'nota' => 'Tambah & lihat permohonan'],
