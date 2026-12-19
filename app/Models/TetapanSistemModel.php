@@ -17,10 +17,60 @@ class TetapanSistemModel extends Model
     public const BAYARAN_BAHARU      = 'payment_new_amount';
     public const BAYARAN_PEMBAHARUAN = 'payment_renewal_amount';
 
+    /**
+     * Tetapan SMTP (kunci sama dengan sistem lama). Kata laluan disimpan seperti sistem lama
+     * (teks biasa) kerana sistem lama membaca nilai yang sama untuk menghantar emel.
+     */
+    public const SMTP = [
+        'host'        => 'smtp_host',
+        'port'        => 'smtp_port',
+        'kripto'      => 'smtp_crypto',
+        'pengguna'    => 'smtp_username',
+        'kata_laluan' => 'smtp_password',
+        'emel'        => 'smtp_from_email',
+        'nama'        => 'smtp_from_name',
+        'masa'        => 'smtp_timeout',
+    ];
+
+    public const KRIPTO = ['tls' => 'TLS (STARTTLS)', 'ssl' => 'SSL', '' => 'Tiada'];
+
     public const LALAI = [
         self::BAYARAN_BAHARU      => '50.00',
         self::BAYARAN_PEMBAHARUAN => '50.00',
+        'smtp_protocol'           => 'smtp',
+        'smtp_host'               => '',
+        'smtp_port'               => '587',
+        'smtp_crypto'             => 'tls',
+        'smtp_username'           => '',
+        'smtp_password'           => '',
+        'smtp_from_email'         => '',
+        'smtp_from_name'          => 'Sistem Pembekal PAIP',
+        'smtp_timeout'            => '10',
     ];
+
+    /**
+     * Tetapan SMTP semasa (medan => nilai).
+     *
+     * @return array{host:string, port:int, kripto:string, pengguna:string, kata_laluan:string, emel:string, nama:string, masa:int}
+     */
+    public function smtp(): array
+    {
+        $b = $this->butiran(array_values(self::SMTP));
+        $h = [];
+        foreach (self::SMTP as $medan => $kunci) {
+            $h[$medan] = $b[$kunci]['nilai'];
+        }
+        $h['port'] = (int) $h['port'];
+        $h['masa'] = (int) $h['masa'];
+
+        return $h;
+    }
+
+    /** Medan wajib untuk menghantar emel sudah diisi. */
+    public static function smtpLengkap(array $smtp): bool
+    {
+        return $smtp['host'] !== '' && $smtp['pengguna'] !== '' && $smtp['kata_laluan'] !== '' && $smtp['emel'] !== '';
+    }
 
     public const AMAUN_MIN = 0.01;
     public const AMAUN_MAX = 999999.99;

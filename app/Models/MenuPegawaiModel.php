@@ -88,7 +88,7 @@ class MenuPegawaiModel extends Model
                     ['id' => 20, 'label' => 'Tetapan Bayaran', 'laluan' => 'manager.tetapanbayaran', 'kunci' => 'tetapan-bayaran', 'nota' => 'Amaun yuran pendaftaran & pembaharuan'],
                     ['id' => 21, 'label' => 'Tetapan Sistem'],
                     ['id' => 22, 'label' => 'Templat Emel', 'laluan' => 'manager.templatemel', 'kunci' => 'templat-emel', 'nota' => 'Subjek & kandungan emel automatik'],
-                    ['id' => 23, 'label' => 'Tetapan SMTP'],
+                    ['id' => 23, 'label' => 'Tetapan SMTP', 'laluan' => 'manager.tetapansmtp', 'kunci' => 'tetapan-smtp', 'nota' => 'Pelayan emel & emel ujian'],
                 ]],
             ],
         ];
