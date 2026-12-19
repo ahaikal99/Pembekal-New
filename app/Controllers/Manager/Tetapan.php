@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Manager;
 
+use App\Models\TetapanSistemModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
 
@@ -23,6 +24,7 @@ class Tetapan extends ManagerController
             'menu'    => 'tetapan',
             'pegawai' => $pegawai,
             'akaun'   => model(UserModel::class)->maklumatPegawai((int) $pegawai['id']),
+            'wajibTukar' => self::wajibTukar('manager', (int) $pegawai['id']),
         ]);
     }
 
@@ -61,5 +63,15 @@ class Tetapan extends ManagerController
         session()->regenerate(true);
 
         return redirect()->route('manager.tetapan')->with('success', 'Kata laluan telah ditukar. Gunakan kata laluan baharu untuk log masuk seterusnya.');
+    }
+
+    /** Kata laluan wajib ditukar (Tetapan Sistem: paksaan pentadbir / tamat tempoh)? */
+    private static function wajibTukar(string $jenis, int $id): bool
+    {
+        $tetapan = model(TetapanSistemModel::class);
+        $users   = model(UserModel::class);
+
+        return $tetapan->adaSyaratKataLaluan($jenis) && $users->adaLajurMasaTukar()
+            && $tetapan->perluTukarKataLaluan($jenis, $users->masaTukarKataLaluan($id));
     }
 }

@@ -8,6 +8,15 @@ $bulan  = ['', 'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Og
 $dikemaskini = $user['updated_at'] ? date('j', (int) $user['updated_at']) . ' ' . $bulan[(int) date('n', (int) $user['updated_at'])] . ' ' . date('Y', (int) $user['updated_at']) : null;
 ?>
 <?= view('partials/pengepala_halaman', ['tajuk' => 'Tetapan', 'keterangan' => 'Urus keselamatan akaun anda.'], ['saveData' => false]) ?>
+<?php if (! empty($wajibTukar)): ?>
+    <div class="dash-masuk mt-6 flex gap-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200" role="alert">
+        <svg class="mt-0.5 size-5 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <div class="text-sm">
+            <p class="font-semibold text-amber-900">Kata laluan perlu ditukar</p>
+            <p class="mt-0.5 text-amber-800">Atas arahan pentadbir atau kerana kata laluan telah tamat tempoh, sila tukar kata laluan anda sebelum menggunakan halaman lain.</p>
+        </div>
+    </div>
+<?php endif ?>
 
 <div class="dash-masuk mt-8 grid gap-8 lg:grid-cols-[16rem_1fr] lg:items-start" style="--d:120ms">
     <!-- Navigasi tetapan -->

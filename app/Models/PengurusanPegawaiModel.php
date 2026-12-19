@@ -155,7 +155,7 @@ class PengurusanPegawaiModel extends Model
     public function tambah(array $d, string $kataLaluan): int
     {
         $sekarang = time();
-        $this->db->table('users')->insert([
+        $this->db->table('users')->insert(model(UserModel::class)->denganMasaTukar([
             'first_name'            => $d['nama'],
             'last_name'             => null,
             'username'              => $d['id_pekerja'],
@@ -176,7 +176,7 @@ class PengurusanPegawaiModel extends Model
             'BahagianID'            => $d['bahagian'] !== null ? (string) $d['bahagian'] : null,
             'JawatanID'             => $d['jawatan'],
             'GredJawatan'           => $d['gred'] !== '' ? $d['gred'] : null,
-        ]);
+        ], $sekarang));
 
         return (int) $this->db->insertID();
     }

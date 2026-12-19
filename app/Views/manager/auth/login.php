@@ -16,6 +16,7 @@ $medan  = static fn (string $n): string => isset($errors[$n])
         <h1 class="mt-5 text-2xl font-bold tracking-tight text-slate-900">Log masuk pegawai</h1>
         <p class="mt-1.5 text-sm text-slate-500">Gunakan ID Pekerja atau e-mel rasmi anda.</p>
 
+        <?= view('partials/penutupan', ['nota' => 'Hanya Super Admin boleh log masuk semasa portal ditutup.', 'ditutup' => $ditutup ?? null], ['saveData' => false]) ?>
         <form action="<?= url_to('manager.login.proses') ?>" method="post" novalidate class="mt-8 space-y-5">
             <?= csrf_field() ?>
 

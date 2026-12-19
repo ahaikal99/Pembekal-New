@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Pemohon;
 
+use App\Models\TetapanSistemModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
 
@@ -21,8 +22,9 @@ class Tetapan extends PemohonController
         }
 
         return view('pemohon/tetapan', [
-            'title' => 'Tetapan',
-            'user'  => $user,
+            'title'      => 'Tetapan',
+            'user'       => $user,
+            'wajibTukar' => self::wajibTukar('public', (int) $user['id']),
         ]);
     }
 
@@ -70,5 +72,15 @@ class Tetapan extends PemohonController
         session()->regenerate(true);
 
         return $kembali()->with('success', 'Kata laluan berjaya ditukar.');
+    }
+
+    /** Kata laluan wajib ditukar (Tetapan Sistem: paksaan pentadbir / tamat tempoh)? */
+    private static function wajibTukar(string $jenis, int $id): bool
+    {
+        $tetapan = model(TetapanSistemModel::class);
+        $users   = model(UserModel::class);
+
+        return $tetapan->adaSyaratKataLaluan($jenis) && $users->adaLajurMasaTukar()
+            && $tetapan->perluTukarKataLaluan($jenis, $users->masaTukarKataLaluan($id));
     }
 }

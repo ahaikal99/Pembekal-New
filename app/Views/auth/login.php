@@ -15,6 +15,7 @@
     </div>
 <?php endif ?>
 
+<?= view('partials/penutupan', ['ditutup' => $ditutup ?? null], ['saveData' => false]) ?>
 <form action="<?= url_to('pemohon.login.proses') ?>" method="post" novalidate class="mt-8 space-y-5">
     <?= csrf_field() ?>
     <?= view('partials/input', ['name' => 'email', 'label' => 'E-mel', 'type' => 'email', 'placeholder' => 'nama@syarikat.com.my', 'autocomplete' => 'username', 'errors' => $errors, 'attrs' => ['required' => 'required', 'maxlength' => '255', 'autofocus' => 'autofocus']], ['saveData' => false]) ?>

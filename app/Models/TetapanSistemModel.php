@@ -46,7 +46,126 @@ class TetapanSistemModel extends Model
         'smtp_from_email'         => '',
         'smtp_from_name'          => 'Sistem Pembekal PAIP',
         'smtp_timeout'            => '10',
+        // Tetapan Sistem (menu 21)
+        'public_login_enabled'           => '1',
+        'manager_login_enabled'          => '1',
+        'payment_enabled'                => '1',
+        'public_session_version'         => '1',
+        'manager_session_version'        => '1',
+        'force_public_password_at'       => '0',
+        'force_manager_password_at'      => '0',
+        'password_expiry_months_public'  => '0',
+        'password_expiry_months_manager' => '0',
+        'public_close_start'             => '',
+        'public_close_end'               => '',
+        'public_close_message'           => 'Portal pengguna sedang ditutup sementara untuk penyelenggaraan.',
+        'manager_close_start'            => '',
+        'manager_close_end'              => '',
+        'manager_close_message'          => 'Portal manager sedang ditutup sementara untuk penyelenggaraan.',
+        'payment_close_start'            => '',
+        'payment_close_end'              => '',
+        'payment_close_message'          => 'Perkhidmatan pembayaran sedang ditutup sementara.',
     ];
+
+    /** Sasaran penutupan (kunci sistem lama) => label. */
+    public const SASARAN = ['public' => 'Portal pemohon', 'manager' => 'Portal pegawai', 'payment' => 'Pembayaran'];
+
+    /** Jenis pengguna bagi sesi & kata laluan: 'public' (pemohon) atau 'manager' (pegawai). */
+    public const JENIS = ['public' => 'Pemohon', 'manager' => 'Pegawai'];
+
+    public const BULAN_LUPUT_MAKS = 120;
+
+    /** @var array<string,string>|null cache semua tetapan bagi satu permintaan */
+    private static ?array $semua = null;
+
+    /** Semua tetapan (nilai lalai + jadual), dibaca sekali bagi setiap permintaan. */
+    public function semua(): array
+    {
+        if (self::$semua === null) {
+            $nilai = self::LALAI;
+            try {
+                foreach ($this->db->table($this->table)->select('setting_key, setting_value')->get()->getResultArray() as $r) {
+                    $nilai[(string) $r['setting_key']] = (string) $r['setting_value'];
+                }
+            } catch (\Throwable $e) {
+                // Jadual tiada / pangkalan data tidak dapat dibaca: guna nilai lalai (portal kekal dibuka)
+                log_message('error', 'Tetapan sistem tidak dapat dibaca: {msg}', ['msg' => $e->getMessage()]);
+            }
+            self::$semua = $nilai;
+        }
+
+        return self::$semua;
+    }
+
+    public static function lupakanCache(): void
+    {
+        self::$semua = null;
+    }
+
+    private function nilai(string $kunci): string
+    {
+        return $this->semua()[$kunci] ?? '';
+    }
+
+    /**
+     * Keadaan penutupan sesuatu sasaran (sama seperti System_setting_model::closure).
+     * Ditutup jika suis dimatikan, atau masa kini dalam tempoh jadual penutupan.
+     *
+     * @return array{tutup:bool, mesej:string, dijadual:bool}
+     */
+    public function penutupan(string $sasaran, ?int $kini = null): array
+    {
+        if (! isset(self::SASARAN[$sasaran])) {
+            return ['tutup' => false, 'mesej' => '', 'dijadual' => false];
+        }
+        $kini ??= time();
+        $suis  = $sasaran === 'payment' ? 'payment_enabled' : $sasaran . '_login_enabled';
+        $mesej = $this->nilai($sasaran . '_close_message') ?: 'Perkhidmatan sedang ditutup sementara.';
+        if ($this->nilai($suis) !== '1') {
+            return ['tutup' => true, 'mesej' => $mesej, 'dijadual' => false];
+        }
+        $mula  = $this->nilai($sasaran . '_close_start') !== '' ? strtotime($this->nilai($sasaran . '_close_start')) : false;
+        $tamat = $this->nilai($sasaran . '_close_end') !== '' ? strtotime($this->nilai($sasaran . '_close_end')) : false;
+        $tutup = $mula !== false && $kini >= $mula && ($tamat === false || $kini <= $tamat);
+
+        return ['tutup' => $tutup, 'mesej' => $tutup ? $mesej : '', 'dijadual' => $mula !== false && $kini < $mula];
+    }
+
+    public function versiSesi(string $jenis): int
+    {
+        return max(1, (int) $this->nilai($jenis . '_session_version'));
+    }
+
+    /**
+     * Sesi masih sah? Sesi tanpa versi (dicipta sebelum ciri ini) diterima hanya selagi
+     * pentadbir belum pernah menamatkan sesi kumpulan tersebut (peraturan sistem lama).
+     */
+    public function sesiSah(string $jenis, ?int $versiSesi): bool
+    {
+        $semasa = $this->versiSesi($jenis);
+
+        return $versiSesi === null ? $semasa === 1 : $versiSesi === $semasa;
+    }
+
+    /** Kata laluan perlu ditukar (paksaan pentadbir atau tamat tempoh)? $diubah = users.password_changed_at. */
+    public function perluTukarKataLaluan(string $jenis, int $diubah, ?int $kini = null): bool
+    {
+        if ($diubah < (int) $this->nilai('force_' . $jenis . '_password_at')) {
+            return true;
+        }
+        $bulan = (int) $this->nilai('password_expiry_months_' . $jenis);
+        if ($bulan < 1) {
+            return false;
+        }
+
+        return $diubah < 1 || strtotime('+' . $bulan . ' months', $diubah) <= ($kini ?? time());
+    }
+
+    /** Adakah semakan kata laluan diperlukan langsung (elak pertanyaan pengguna jika tidak)? */
+    public function adaSyaratKataLaluan(string $jenis): bool
+    {
+        return (int) $this->nilai('force_' . $jenis . '_password_at') > 0 || (int) $this->nilai('password_expiry_months_' . $jenis) > 0;
+    }
 
     /**
      * Tetapan SMTP semasa (medan => nilai).
@@ -112,6 +231,12 @@ class TetapanSistemModel extends Model
         return $hasil;
     }
 
+    /** Naikkan versi sesi: semua sesi kumpulan ini ditamatkan pada permintaan seterusnya. */
+    public function tamatkanSesi(string $jenis, int $userId): bool
+    {
+        return isset(self::JENIS[$jenis]) && $this->simpanBanyak([$jenis . '_session_version' => (string) ($this->versiSesi($jenis) + 1)], $userId);
+    }
+
     /** @param array<string, string> $nilai */
     public function simpanBanyak(array $nilai, int $userId): bool
     {
@@ -125,6 +250,7 @@ class TetapanSistemModel extends Model
             ]);
         }
         $this->db->transComplete();
+        self::$semua = null;
 
         return $this->db->transStatus();
     }

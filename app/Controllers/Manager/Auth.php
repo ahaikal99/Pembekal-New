@@ -3,6 +3,7 @@
 namespace App\Controllers\Manager;
 
 use App\Controllers\BaseController;
+use App\Models\TetapanSistemModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
 
@@ -15,9 +16,14 @@ class Auth extends BaseController
     private const HAD_LOGIN_AKAUN = 5;
     private const HAD_LOGIN_IP    = 20;
 
+    /** Super Admin boleh log masuk walaupun portal pegawai ditutup (elak semua terkunci di luar). */
+    public const ROLE_KECUALI_TUTUP = 1;
+
     public function login(): string
     {
-        return view('manager/auth/login', ['title' => 'Log Masuk Pegawai']);
+        $p = model(TetapanSistemModel::class)->penutupan('manager');
+
+        return view('manager/auth/login', ['title' => 'Log Masuk Pegawai', 'ditutup' => $p['tutup'] ? $p['mesej'] : null]);
     }
 
     public function prosesLogin(): RedirectResponse
@@ -53,6 +59,11 @@ class Auth extends BaseController
         if ((int) $user['status'] !== UserModel::STATUS_AKTIF) {
             return $gagal('Akaun anda tidak aktif. Sila hubungi pentadbir sistem.');
         }
+        $tetapan = model(TetapanSistemModel::class);
+        $tutup   = $tetapan->penutupan('manager');
+        if ($tutup['tutup'] && (int) $user['role'] !== self::ROLE_KECUALI_TUTUP) {
+            return $gagal($tutup['mesej']);
+        }
 
         $kemaskini = ['last_login' => time(), 'last_activity' => time(), 'online_date' => date('Y-m-d')];
         if (password_needs_rehash($user['password'], PASSWORD_BCRYPT)) {
@@ -69,6 +80,7 @@ class Auth extends BaseController
             'email'    => (string) $user['email_address'],
             'role'     => (int) $user['role'],
             'peranan'  => (string) ($user['nama_peranan'] ?? ''),
+            'versi'    => $tetapan->versiSesi('manager'),
         ]);
 
         return redirect()->route('manager.dashboard')->with('success', 'Selamat datang, ' . trim((string) $user['first_name']) . '.');

@@ -12,6 +12,7 @@
     <div role="alert" class="mt-8 rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200"><?= esc($e) ?></div>
 <?php endif ?>
 
+<?= view('partials/penutupan', ['ditutup' => $ditutup ?? null], ['saveData' => false]) ?>
 <form action="<?= url_to('pemohon.daftar.proses') ?>" method="post" novalidate class="mt-8 space-y-5">
     <?= csrf_field() ?>
     <?= view('partials/input', ['name' => 'nama', 'label' => 'Nama penuh', 'placeholder' => 'Seperti dalam kad pengenalan', 'autocomplete' => 'name', 'errors' => $errors, 'attrs' => ['required' => 'required', 'maxlength' => '150', 'autofocus' => 'autofocus']], ['saveData' => false]) ?>

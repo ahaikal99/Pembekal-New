@@ -16,6 +16,15 @@ $kad    = 'rounded-3xl bg-white shadow-[0_1px_3px_rgba(15,23,42,.05)] ring-1 rin
     <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Tetapan</h1>
     <p class="mt-1 text-sm text-slate-500">Urus keselamatan akaun anda.</p>
 </div>
+<?php if (! empty($wajibTukar)): ?>
+    <div class="dash-masuk mt-6 flex gap-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200" role="alert">
+        <svg class="mt-0.5 size-5 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <div class="text-sm">
+            <p class="font-semibold text-amber-900">Kata laluan perlu ditukar</p>
+            <p class="mt-0.5 text-amber-800">Atas arahan pentadbir atau kerana kata laluan telah tamat tempoh, sila tukar kata laluan anda sebelum menggunakan halaman lain.</p>
+        </div>
+    </div>
+<?php endif ?>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-3 lg:items-start">
     <!-- ============ Tukar kata laluan ============ -->

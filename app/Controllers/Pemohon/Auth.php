@@ -3,6 +3,7 @@
 namespace App\Controllers\Pemohon;
 
 use App\Controllers\BaseController;
+use App\Models\TetapanSistemModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
 
@@ -29,14 +30,25 @@ class Auth extends BaseController
     // Log masuk
     // ------------------------------------------------------------------
 
+    /** Portal pemohon ditutup (Tetapan Sistem)? Pulangkan mesej penutupan, atau null. */
+    private static function ditutup(): ?string
+    {
+        $p = model(TetapanSistemModel::class)->penutupan('public');
+
+        return $p['tutup'] ? $p['mesej'] : null;
+    }
+
     public function login(): string
     {
-        return view('auth/login', ['title' => 'Log Masuk']);
+        return view('auth/login', ['title' => 'Log Masuk', 'ditutup' => self::ditutup()]);
     }
 
     public function prosesLogin(): RedirectResponse
     {
         $gagal = fn (string $mesej) => redirect()->route('pemohon.login')->withInput()->with('error', $mesej);
+        if (($tutup = self::ditutup()) !== null) {
+            return $gagal($tutup);
+        }
 
         if (! $this->validate([
             'email'    => ['label' => 'E-mel', 'rules' => 'required|valid_email|max_length[255]'],
@@ -88,11 +100,15 @@ class Auth extends BaseController
 
     public function daftar(): string
     {
-        return view('auth/daftar', ['title' => 'Daftar Akaun']);
+        return view('auth/daftar', ['title' => 'Daftar Akaun', 'ditutup' => self::ditutup()]);
     }
 
     public function prosesDaftar(): RedirectResponse
     {
+        if (($tutup = self::ditutup()) !== null) {
+            return redirect()->route('pemohon.daftar')->withInput()->with('error', $tutup);
+        }
+
         // Normalkan input sebelum validasi
         $data = [
             'nama'                => UserModel::normalkanNama((string) $this->request->getPost('nama')),
@@ -161,6 +177,7 @@ class Auth extends BaseController
             'id'    => (int) $user['id'],
             'nama'  => $user['first_name'],
             'email' => $user['email_address'],
+            'versi' => model(TetapanSistemModel::class)->versiSesi('public'),
         ]);
     }
 }

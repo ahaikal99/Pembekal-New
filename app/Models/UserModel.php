@@ -25,8 +25,38 @@ class UserModel extends Model
         'first_name', 'last_name', 'username', 'email_address', 'pending_email_address', 'phone',
         'password', 'timezone', 'language', 'role', 'online_date', 'status', 'is_verified',
         'oauth_identifier', 'registered_month_year', 'registered_at', 'registration_source',
-        'last_login', 'last_activity', 'updated_at',
+        'last_login', 'last_activity', 'updated_at', 'password_changed_at',
     ];
+
+    /** @var bool|null cache: lajur users.password_changed_at wujud (db_change.txt [10]) */
+    private static ?bool $adaMasaTukar = null;
+
+    /** Lajur users.password_changed_at wujud? Kod berfungsi sebelum dan selepas db_change [10]. */
+    public function adaLajurMasaTukar(): bool
+    {
+        try {
+            return self::$adaMasaTukar ??= $this->db->fieldExists('password_changed_at', 'users');
+        } catch (\Throwable) {
+            return self::$adaMasaTukar = false;
+        }
+    }
+
+    /** Tambah masa tukar kata laluan (unix) pada data kemas kini, jika lajurnya wujud. */
+    public function denganMasaTukar(array $data, ?int $masa = null): array
+    {
+        return $this->adaLajurMasaTukar() ? $data + ['password_changed_at' => $masa ?? time()] : $data;
+    }
+
+    /** users.password_changed_at (0 jika tiada / lajur belum wujud). */
+    public function masaTukarKataLaluan(int $id): int
+    {
+        if (! $this->adaLajurMasaTukar()) {
+            return 0;
+        }
+        $r = $this->db->table('users')->select('password_changed_at')->where('id', $id)->get()->getRowArray();
+
+        return (int) ($r['password_changed_at'] ?? 0);
+    }
 
     /** Peraturan validasi nama penuh. */
     public static function peraturanNama(): array
@@ -141,7 +171,7 @@ class UserModel extends Model
     {
         $sekarang = time();
 
-        return (int) $this->insert([
+        return (int) $this->insert($this->denganMasaTukar([
             'first_name'            => $nama,
             'last_name'             => null,
             'username'              => $emel,
@@ -159,7 +189,7 @@ class UserModel extends Model
             'registered_month_year' => date('m-Y', $sekarang),
             'registered_at'         => $sekarang,
             'registration_source'   => 1,
-        ], true);
+        ], $sekarang), true);
     }
 
     /** Kemas kini nama & no. telefon pemohon. */
@@ -173,7 +203,7 @@ class UserModel extends Model
      */
     public function tukarKataLaluan(int $id, string $kataLaluanBaru): bool
     {
-        return $this->update($id, ['password' => password_hash($kataLaluanBaru, PASSWORD_BCRYPT), 'updated_at' => time()]);
+        return $this->update($id, $this->denganMasaTukar(['password' => password_hash($kataLaluanBaru, PASSWORD_BCRYPT), 'updated_at' => time()]));
     }
 
     /**
@@ -182,11 +212,11 @@ class UserModel extends Model
      */
     public function tukarKataLaluanPegawai(int $id, string $kataLaluanBaru): bool
     {
-        return $this->db->table('users')->where('id', $id)->update([
+        return $this->db->table('users')->where('id', $id)->update($this->denganMasaTukar([
             'password'      => password_hash($kataLaluanBaru, PASSWORD_BCRYPT),
             'password_text' => null,
             'updated_at'    => time(),
-        ]);
+        ]));
     }
 
     /** Maklumat penuh pegawai untuk halaman profil (peranan, bahagian, jawatan). */

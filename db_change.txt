@@ -200,3 +200,20 @@ CREATE TABLE IF NOT EXISTS portal_email_templates (
   updated_at datetime NOT NULL,
   PRIMARY KEY (template_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--------------------------------------------------------------------------------
+[10] 2026-12-19 - Lajur users.password_changed_at (menu Tetapan Sistem)
+--------------------------------------------------------------------------------
+Sebab : Tempoh luput kata laluan & "Wajibkan tukar kata laluan" (Tetapan
+        Sistem) membandingkan masa kata laluan terakhir ditukar (unix).
+        Lajur yang SAMA ditambah secara automatik oleh sistem Pembekal-main
+        (System_setting_model::ensure_schema), jadi mungkin SUDAH WUJUD di
+        production. IF NOT EXISTS tidak mengubah lajur atau data sedia ada.
+        Sebelum lajur ini wujud, kedua-dua fungsi tersebut dimatikan.
+
+        Nota: akaun sedia ada bernilai 0 (tidak diketahui). Jika tempoh luput
+        ditetapkan > 0, pengguna ini perlu menukar kata laluan pada log masuk
+        seterusnya (peraturan sama seperti sistem lama).
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS password_changed_at INT(11) UNSIGNED NOT NULL DEFAULT 0 AFTER password;
