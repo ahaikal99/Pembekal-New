@@ -28,6 +28,9 @@ class BayaranModel extends Model
     public const STATUS_GAGAL    = '99';
     public const TEMPOH_TAHUN    = 3;
 
+    /** hantar_permohonan.jenis bagi bayaran yuran. */
+    public const JENIS_REKOD = 'BAYARAN';
+
     private const KUNCI = 'paip_jana_no_sijil';
 
     /** Permohonan telah diluluskan dan menunggu bayaran yuran pendaftaran? */
@@ -50,6 +53,26 @@ class BayaranModel extends Model
         return $this->db->table('bilyuran')
             ->where('vid', $vid)->where('Jenis', self::JENIS_BAHARU)->where('status', self::STATUS_BERJAYA)
             ->orderBy('bid', 'DESC')->get(1)->getRowArray() ?: null;
+    }
+
+    /**
+     * Bil berresit terkini bagi setiap permohonan milik pengguna.
+     *
+     * @param list<int|string> $vids
+     *
+     * @return array<int,int> vid => bid
+     */
+    public function resitTerkini(array $vids, int $loid): array
+    {
+        if ($vids === []) {
+            return [];
+        }
+        $rows = $this->db->table('bilyuran')->select('vid, bid')
+            ->whereIn('vid', array_map('intval', $vids))->where('loid', $loid)
+            ->where('status', self::STATUS_BERJAYA)->where('NoResit <>', '')
+            ->orderBy('bid', 'ASC')->get()->getResultArray();
+
+        return array_map('intval', array_column($rows, 'bid', 'vid'));
     }
 
     /** Cipta bil yuran pendaftaran, atau guna semula bil yang belum dibayar. @return int bid */
@@ -112,14 +135,46 @@ class BayaranModel extends Model
                 'Tamat'       => self::tarikhTamat($masa),
             ]);
 
-            return $this->aktifkan($vid);
+            return $this->aktifkanDanRekod($vid);
         });
     }
 
     /** Aktifkan permohonan yang bilnya telah dibayar tetapi pengaktifan terputus. */
     public function aktifkanSemula(int $vid): string
     {
-        return $this->denganKunci(fn (): string => $this->aktifkan($vid));
+        return $this->denganKunci(fn (): string => $this->aktifkanDanRekod($vid));
+    }
+
+    private function aktifkanDanRekod(int $vid): string
+    {
+        $noSijil = $this->aktifkan($vid);
+        $this->rekodBayaran($vid);
+
+        return $noSijil;
+    }
+
+    /** Rekod bayaran dalam hantar_permohonan (rekod urusan), sekali bagi setiap bil. */
+    private function rekodBayaran(int $vid): void
+    {
+        $bil     = $this->bilDibayar($vid);
+        $jawatan = $this->db->table('maklumat_latar_belakang')->select('Jawatan')->where('vid', $vid)->get()->getRowArray()['Jawatan'] ?? '';
+        $ulasan  = 'No. resit ' . ($bil['NoResit'] ?: '-') . ' (bil ' . $bil['bid'] . '), RM ' . number_format((float) $bil['Caj'], 2);
+
+        $ada = $this->db->table('hantar_permohonan')
+            ->where('vid', (string) $vid)->where('jenis', self::JENIS_REKOD)->where('ulasan', $ulasan)->countAllResults() > 0;
+        if ($ada) {
+            return;
+        }
+        $this->db->table('hantar_permohonan')->insert([
+            'vid'        => (string) $vid,
+            'loid'       => null, // tindakan pemohon (loid diisi bagi pegawai sahaja)
+            'nama_penuh' => (string) $bil['Nama'],
+            'jawatan'    => (string) $jawatan,
+            'jenis'      => self::JENIS_REKOD,
+            'ulasan'     => $ulasan,
+            'status'     => PelulusModel::STATUS_AKTIF,
+            'tarikhmasa' => $bil['TarikhMasa'] ?: date('Y-m-d H:i:s'),
+        ]);
     }
 
     /** Dipanggil dalam kunci sahaja. */

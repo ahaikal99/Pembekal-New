@@ -128,6 +128,21 @@ class SyarikatModel extends Model
         return $r ?: null;
     }
 
+    /** Data paparan sijil akuan pendaftaran (manager/syarikat/cetak_sijil), untuk portal pegawai & pemohon. */
+    public function dataSijil(array $syarikat): array
+    {
+        $pm      = model(PermohonanModel::class);
+        $vbid    = (int) ($pm->perniagaan((int) $syarikat['vid'])['vbid'] ?? 0);
+        $tetapan = model(TetapanSistemModel::class);
+
+        return [
+            'syarikat'     => $syarikat,
+            'pemilik'      => $vbid > 0 ? $pm->senarai('pemilik-saham', $vbid) : [],
+            'namaKetua'    => $tetapan->dapat('sijil_nama_ketua') ?: "YH. DATO' SAIFUL ZAINI BIN MOHD BOKHARI, <i>DIMP.</i>",
+            'jawatanKetua' => $tetapan->dapat('sijil_jawatan_ketua') ?: 'KETUA PEGAWAI EKSEKUTIF',
+        ];
+    }
+
     /** Sijil masih sah (sama seperti lencana "Aktif" sistem lama). */
     public static function sijilSah(array $r, ?string $hariIni = null): bool
     {

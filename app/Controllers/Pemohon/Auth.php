@@ -3,6 +3,7 @@
 namespace App\Controllers\Pemohon;
 
 use App\Controllers\BaseController;
+use App\Libraries\LogSistem;
 use App\Models\TetapanSistemModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -76,10 +77,14 @@ class Auth extends BaseController
         $sah  = password_verify((string) $this->request->getPost('password'), $hash);
 
         if ($user === null || ! $sah) {
+            LogSistem::catat('Log masuk sistem', 'Log Masuk', ['portal' => 'pemohon', 'sebab' => $user === null ? 'Akaun tidak wujud' : 'Kata laluan salah', 'emel' => $emel], (int) ($user['id'] ?? 0), 'failed');
+
             return $gagal('E-mel atau kata laluan tidak sah.');
         }
 
         if ((int) $user['status'] !== UserModel::STATUS_AKTIF) {
+            LogSistem::catat('Log masuk sistem', 'Log Masuk', ['portal' => 'pemohon', 'sebab' => 'Akaun tidak aktif'], (int) $user['id'], 'failed');
+
             return $gagal('Akaun anda tidak aktif. Sila hubungi pihak PAIP.');
         }
 
@@ -90,6 +95,7 @@ class Auth extends BaseController
         $this->users->update($user['id'], $kemaskini);
 
         $this->mulaSesi($user);
+        LogSistem::catat('Log masuk sistem', 'Log Masuk', ['portal' => 'pemohon'], (int) $user['id']);
 
         return redirect()->route('pemohon.dashboard')->with('success', 'Selamat datang, ' . $user['first_name'] . '.');
     }
@@ -149,7 +155,8 @@ class Auth extends BaseController
                 ->with('error', 'Terlalu banyak pendaftaran dari rangkaian anda. Sila cuba semula kemudian.');
         }
 
-        $this->users->daftarPemohon($data['nama'], $data['email'], $data['telefon'], $data['password']);
+        $id = $this->users->daftarPemohon($data['nama'], $data['email'], $data['telefon'], $data['password']);
+        LogSistem::catat('Daftar Akaun Pemohon', 'Pendaftaran Akaun', ['nama' => $data['nama'], 'emel' => $data['email']], $id);
 
         return redirect()->route('pemohon.login')
             ->with('success', 'Pendaftaran berjaya. Sila log masuk menggunakan e-mel dan kata laluan anda.');
@@ -161,6 +168,9 @@ class Auth extends BaseController
 
     public function logout(): RedirectResponse
     {
+        if (session()->has('pemohon')) {
+            LogSistem::catat('Log keluar sistem', 'Log Keluar', ['portal' => 'pemohon'], (int) session('pemohon.id'));
+        }
         session()->remove('pemohon');
         session()->regenerate(true);
 

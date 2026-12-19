@@ -19,6 +19,7 @@ final class MaklumatLatarBelakangModelTest extends CIUnitTestCase
             'CREATE TABLE drop_kategori (dkid INTEGER, Kategori TEXT, Kod TEXT)',
             'CREATE TABLE drop_statuspengesahan (dspid INTEGER, status TEXT)',
             'CREATE TABLE rekod_kaunter (rkid INTEGER, NoRujukan TEXT, Status INTEGER, Ulasan TEXT, TarikhSemak TEXT)',
+            'CREATE TABLE bilyuran (bid INTEGER PRIMARY KEY, vid INTEGER, loid INTEGER, status TEXT, NoResit TEXT)',
             'CREATE TABLE hantar_permohonan (id INTEGER PRIMARY KEY, vid TEXT, jenis TEXT, ulasan TEXT, tarikhmasa TEXT)',
         ] as $sql) {
             $db->query($sql);

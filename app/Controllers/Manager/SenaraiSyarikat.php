@@ -4,8 +4,6 @@ namespace App\Controllers\Manager;
 
 use App\Libraries\LogSistem;
 use App\Models\MenuPegawaiModel;
-use App\Models\PermohonanModel;
-use App\Models\TetapanSistemModel;
 use App\Models\PenyemakModel;
 use App\Models\RujukanModel;
 use App\Models\SyarikatModel;
@@ -42,7 +40,9 @@ class SenaraiSyarikat extends ManagerController
             return redirect()->route('manager.syarikat');
         }
 
-        $this->model()->tandakanTamatTempoh();
+        if (($tamat = $this->model()->tandakanTamatTempoh()) > 0) {
+            LogSistem::catat('Tandakan Tamat Tempoh (Automatik)', 'Senarai Syarikat', ['bil_syarikat' => $tamat], 0);
+        }
 
         $semuaKategori = $this->kategori();
         $carian   = mb_substr(trim((string) $this->request->getGet('q')), 0, 100);
@@ -131,17 +131,9 @@ class SenaraiSyarikat extends ManagerController
             return redirect()->route('manager.syarikat')->with('warning', 'Syarikat tidak ditemui.');
         }
 
-        $pm         = model(PermohonanModel::class);
-        $vbid       = (int) ($pm->perniagaan((int) $syarikat['vid'])['vbid'] ?? 0);
-        $tetapan    = model(TetapanSistemModel::class);
         LogSistem::catat('Cetak Sijil', 'Senarai Syarikat', ['NoSijil' => $syarikat['NoSijil'], 'vid' => (int) $syarikat['vid']], (int) $pegawai['id']);
 
-        return view('manager/syarikat/cetak_sijil', [
-            'syarikat'     => $syarikat,
-            'pemilik'      => $vbid > 0 ? $pm->senarai('pemilik-saham', $vbid) : [],
-            'namaKetua'    => $tetapan->dapat('sijil_nama_ketua') ?: "YH. DATO' SAIFUL ZAINI BIN MOHD BOKHARI, <i>DIMP.</i>",
-            'jawatanKetua' => $tetapan->dapat('sijil_jawatan_ketua') ?: 'KETUA PEGAWAI EKSEKUTIF',
-        ]);
+        return view('manager/syarikat/cetak_sijil', $this->model()->dataSijil($syarikat));
     }
 
     /** Cetak maklumat permohonan penuh syarikat (semua bahagian). */

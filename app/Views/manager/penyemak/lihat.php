@@ -908,7 +908,7 @@ $butangSimpan = '<button type="submit" class="inline-flex items-center justify-c
         <ol class="relative max-h-[28rem] overflow-y-auto p-4">
             <?php foreach ($rekod as $i => $r):
                 $negatif = in_array($r['jenis'], ['TIDAK LENGKAP', 'TOLAK'], true);
-                $positif = in_array($r['jenis'], ['LENGKAP', 'LULUS', 'SAH TERIMA DOKUMEN'], true);
+                $positif = in_array($r['jenis'], ['LENGKAP', 'LULUS', 'SAH TERIMA DOKUMEN', 'BAYARAN'], true);
             ?>
                 <li class="relative flex gap-3 pb-4 last:pb-0">
                     <?php if ($i < count($rekod) - 1): ?><span class="absolute top-8 bottom-0 left-4 w-px bg-slate-200" aria-hidden="true"></span><?php endif ?>

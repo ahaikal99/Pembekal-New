@@ -64,7 +64,9 @@ class MaklumatLatarBelakangModel extends Model
         $dipulangkan = array_filter($rows, static fn (array $r): bool => (int) $r['status'] === PenyemakModel::STATUS_KEMASKINI_SEMULA);
         $ulasan      = (new PermohonanModel($this->db))->ulasanPenyemak(array_column($dipulangkan, 'vid'));
 
-        return array_map(fn (array $r): array => $this->bentukItem($r, $ulasan[(int) $r['vid']] ?? null), $rows);
+        $resit       = (new BayaranModel($this->db))->resitTerkini(array_column($rows, 'vid'), $userId);
+
+        return array_map(fn (array $r): array => $this->bentukItem($r, $ulasan[(int) $r['vid']] ?? null) + ['resit_bid' => $resit[(int) $r['vid']] ?? null], $rows);
     }
 
     /** Semak sama ada No. syarikat (NoROC) telah wujud. Perbandingan tanpa mengira huruf besar/kecil & ruang. */

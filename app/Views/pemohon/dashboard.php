@@ -224,10 +224,10 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                         </dl>
                         <div class="flex shrink-0 items-center gap-2 sm:ml-auto">
                             <?php if ($p['keadaan'] === 'aktif'): ?>
-                                <a href="#" data-swal="coming-soon" data-feature="Cetak sijil"
+                                <a href="<?= url_to('pemohon.sijil.cetak', $p['vid']) ?>" target="_blank" rel="noopener"
                                    class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700">
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
-                                    Cetak Sijil<span class="sr-only"> <?= esc($p['nama_syarikat']) ?></span>
+                                    Cetak Sijil<span class="sr-only"> <?= esc($p['nama_syarikat']) ?> (tab baharu)</span>
                                 </a>
                             <?php elseif ($p['keadaan'] === 'bayaran'): ?>
                                 <a href="<?= url_to('pemohon.bayaran', $p['vid']) ?>"
@@ -240,6 +240,12 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                                    class="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-600">
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 5.2l3.6 3.6M4 20l1-4.4L16.6 4a1.8 1.8 0 0 1 2.5 0l.9.9a1.8 1.8 0 0 1 0 2.5L8.4 19 4 20Z"/></svg>
                                     Kemaskini<span class="sr-only"> <?= esc($p['nama_syarikat']) ?></span>
+                                </a>
+                            <?php endif ?>
+                            <?php if (! empty($p['resit_bid'])): ?>
+                                <a href="<?= url_to('pemohon.bayaran.resit.cetak', $p['resit_bid']) ?>" target="_blank" rel="noopener"
+                                   class="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">
+                                    Resit<span class="sr-only"> bayaran <?= esc($p['nama_syarikat']) ?> (tab baharu)</span>
                                 </a>
                             <?php endif ?>
                             <a href="<?= url_to('pemohon.permohonan', $p['vid']) ?>"

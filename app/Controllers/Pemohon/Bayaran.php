@@ -2,8 +2,10 @@
 
 namespace App\Controllers\Pemohon;
 
+use App\Libraries\AmaunPerkataan;
 use App\Libraries\LogSistem;
 use App\Models\BayaranModel;
+use App\Models\PenyemakModel;
 use App\Models\PermohonanModel;
 use App\Models\TetapanSistemModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -17,7 +19,7 @@ use Throwable;
  *   index    halaman bayaran (butang Bayar Sekarang)
  *   mula     cipta bil dan bawa ke gerbang pembayaran
  *   simulasi gerbang FPX TIRUAN (bukan production) sehingga gerbang sebenar disambungkan
- *   resit    bukti bayaran
+ *   resit    pengesahan bayaran; cetakResit = resit rasmi (A4)
  *
  * Bila gerbang sebenar disambungkan: ganti simulasi()/hasilSimulasi(), dan sahkan tandatangan
  * respons gerbang di pelayan sebelum memanggil BayaranModel::sahkanBayaran().
@@ -93,15 +95,24 @@ class Bayaran extends PemohonController
 
     public function resit(int $bid): string
     {
-        $bil = $this->bil($bid);
-        if ($bil['status'] !== BayaranModel::STATUS_BERJAYA) {
-            throw PageNotFoundException::forPageNotFound('Resit tidak dijumpai.');
-        }
+        $bil = $this->bilDibayar($bid);
 
         return view('pemohon/bayaran/resit', [
             'title' => 'Resit ' . $bil['NoResit'],
             'bil'   => $bil,
             'lb'    => model(PermohonanModel::class)->milik((int) $bil['vid'], (int) $bil['loid']),
+        ]);
+    }
+
+    /** Resit rasmi untuk dicetak. */
+    public function cetakResit(int $bid): string
+    {
+        $bil = $this->bilDibayar($bid);
+
+        return view('pemohon/bayaran/cetak_resit', [
+            'bil'       => $bil,
+            'p'         => model(PenyemakModel::class)->cari((int) $bil['vid']),
+            'perkataan' => AmaunPerkataan::ringgit((float) $bil['Caj']),
         ]);
     }
 
@@ -136,7 +147,8 @@ class Bayaran extends PemohonController
         // Telah dibayar tetapi pengaktifan terputus: selesaikan tanpa mengenakan bayaran sekali lagi
         if (($bil = $this->model()->bilDibayar($vid)) !== null) {
             try {
-                $this->model()->aktifkanSemula($vid);
+                $noSijil = $this->model()->aktifkanSemula($vid);
+                LogSistem::catat('Aktifkan Pendaftaran (Bayaran Sedia Ada)', self::MODUL_LOG, ['bid' => (int) $bil['bid'], 'vid' => $vid, 'no_sijil' => $noSijil], (int) $lb['loid']);
             } catch (Throwable $e) {
                 throw new RedirectException($this->gagalAktif($vid, $e));
             }
@@ -149,6 +161,7 @@ class Bayaran extends PemohonController
 
     private function gagalAktif(int $vid, Throwable $e): RedirectResponse
     {
+        LogSistem::catat('Aktifkan Pendaftaran Selepas Bayaran', self::MODUL_LOG, ['vid' => $vid, 'ralat' => $e->getMessage()], (int) session('pemohon.id'), 'failed');
         log_message('error', 'Pengaktifan selepas bayaran gagal (vid {vid}): {msg}', ['vid' => $vid, 'msg' => $e->getMessage()]);
 
         return redirect()->route('pemohon.dashboard')->with('error', 'Pendaftaran belum dapat diaktifkan. Jangan buat bayaran sekali lagi; sila cuba semula sebentar lagi atau hubungi PAIP.');
@@ -158,6 +171,16 @@ class Bayaran extends PemohonController
     {
         return $this->model()->bil($bid, $this->idPengguna())
             ?? throw PageNotFoundException::forPageNotFound('Bil tidak dijumpai.');
+    }
+
+    private function bilDibayar(int $bid): array
+    {
+        $bil = $this->bil($bid);
+        if ($bil['status'] !== BayaranModel::STATUS_BERJAYA || trim((string) $bil['NoResit']) === '') {
+            throw PageNotFoundException::forPageNotFound('Resit tidak dijumpai.');
+        }
+
+        return $bil;
     }
 
     private function bilSimulasi(int $bid): array

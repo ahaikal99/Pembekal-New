@@ -67,6 +67,7 @@ class PenyemakModel extends Model
         'TIDAK LENGKAP'      => 'Semak permohonan: Tidak Lengkap',
         'LULUS'              => 'Lulus permohonan',
         'TOLAK'              => 'Tolak permohonan',
+        'BAYARAN'            => 'Bayaran yuran pendaftaran',
     ];
 
     private function asas(string $tab, string $carian = '', int $kategori = 0): BaseBuilder

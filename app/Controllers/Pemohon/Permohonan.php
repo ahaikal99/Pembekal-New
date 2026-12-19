@@ -776,6 +776,8 @@ class Permohonan extends PemohonController
     {
         $lb = $this->syarikat($vid);
         if (! PermohonanModel::bolehUbah($lb)) {
+            \App\Libraries\LogSistem::catat('Ubah Permohonan Yang Telah Dikunci', 'Permohonan', ['vid' => $vid, 'uri' => $this->request->getUri()->getPath()], (int) $lb['loid'], 'failed');
+
             throw new RedirectException(
                 redirect()->to(url_to('pemohon.permohonan', $vid))
                     ->with('warning', 'Permohonan ini telah dihantar dan tidak boleh diubah.')

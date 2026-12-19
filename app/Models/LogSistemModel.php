@@ -18,7 +18,7 @@ class LogSistemModel extends Model
     public const JENIS = ['semua', 'pegawai', 'pemohon'];
 
     /** Nilai bagi kunci yang sepadan disembunyikan (log lama menyimpan kata laluan dalam teks biasa). */
-    private const KUNCI_SENSITIF = '/pass|kata_?laluan|katalaluan|token|csrf|secret|otp/i';
+    public const KUNCI_SENSITIF = '/pass|kata_?laluan|katalaluan|token|csrf|secret|otp/i';
 
     public const DISEMBUNYIKAN = '••••••••';
 

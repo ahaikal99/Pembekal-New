@@ -43,6 +43,8 @@ abstract class ManagerController extends BaseController
         $pegawai = $this->pegawai();
 
         if (! model(MenuPegawaiModel::class)->boleh($menuId, (int) $pegawai['role'], (int) $pegawai['id'])) {
+            \App\Libraries\LogSistem::catat('Akses Ditolak', 'Kawalan Akses', ['menu' => $menuId, 'uri' => $this->request->getUri()->getPath()], (int) $pegawai['id'], 'failed');
+
             throw new RedirectException(redirect()->route('manager.dashboard')->with('warning', 'Anda tidak mempunyai akses kepada halaman tersebut.'));
         }
 

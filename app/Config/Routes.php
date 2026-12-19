@@ -59,12 +59,16 @@ $routes->group('public', ['filter' => 'pemohon'], static function (RouteCollecti
     $routes->post('permohonan/(:num)/senarai-semak', 'Pemohon\Permohonan::simpanSenaraiSemak/$1', ['as' => 'pemohon.permohonan.semak']);
     $routes->post('permohonan/(:num)/akuan', 'Pemohon\Permohonan::hantar/$1', ['as' => 'pemohon.permohonan.hantar']);
 
+    // Sijil akuan pendaftaran (syarikat aktif sahaja)
+    $routes->get('sijil/(:num)', 'Pemohon\Sijil::cetak/$1', ['as' => 'pemohon.sijil.cetak']);
+
     // Bayaran yuran pendaftaran (permohonan diluluskan, status 5)
     $routes->get('bayaran/(:num)', 'Pemohon\Bayaran::index/$1', ['as' => 'pemohon.bayaran']);
     $routes->post('bayaran/(:num)', 'Pemohon\Bayaran::mula/$1', ['as' => 'pemohon.bayaran.mula']);
     $routes->get('bayaran/simulasi/(:num)', 'Pemohon\Bayaran::simulasi/$1', ['as' => 'pemohon.bayaran.simulasi']);
     $routes->post('bayaran/simulasi/(:num)', 'Pemohon\Bayaran::hasilSimulasi/$1', ['as' => 'pemohon.bayaran.simulasi.hasil']);
     $routes->get('bayaran/resit/(:num)', 'Pemohon\Bayaran::resit/$1', ['as' => 'pemohon.bayaran.resit']);
+    $routes->get('bayaran/resit/(:num)/cetak', 'Pemohon\Bayaran::cetakResit/$1', ['as' => 'pemohon.bayaran.resit.cetak']);
 });
 $routes->post('log-keluar', 'Pemohon\Auth::logout', ['as' => 'pemohon.logout']);
 

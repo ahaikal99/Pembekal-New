@@ -35,7 +35,7 @@ $tarikh = static fn ($t, string $f = 'd/m/Y'): string => is_string($t) && $t > '
         <?php endforeach ?>
     </dl>
     <div class="flex flex-wrap justify-center gap-3 border-t border-slate-100 bg-slate-50/70 px-6 py-5 print:hidden">
-        <button type="button" onclick="window.print()" class="btn-lembut">Cetak Resit</button>
+        <a href="<?= url_to('pemohon.bayaran.resit.cetak', (int) $bil['bid']) ?>" target="_blank" rel="noopener" class="btn-lembut">Cetak Resit Rasmi<span class="sr-only"> (tab baharu)</span></a>
         <a href="<?= url_to('pemohon.dashboard') ?>" class="btn-gelap">Kembali ke Dashboard</a>
     </div>
 </section>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\AmaunPerkataan;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
@@ -35,6 +36,36 @@ final class BayaranViewTest extends CIUnitTestCase
         $html = view('pemohon/bayaran/resit', ['title' => 'x', 'bil' => $bil, 'lb' => ['NoSijil' => '2026-0285-A', 'TarikhTamat' => '2029-12-20']], ['saveData' => false]);
         foreach (['SIM0000009', '2026-0285-A', '20/12/2029', 'bukan bayaran sebenar'] as $teks) {
             $this->assertStringContainsString($teks, $html);
+        }
+    }
+
+    public function testResitRasmi(): void
+    {
+        $bil = ['bid' => 9, 'NamaSyarikat' => 'S <b>X</b>', 'NoROC' => '1-A', 'NoRujukan' => 'B-1', 'Jenis' => '1', 'Caj' => '50', 'NoResit' => 'P3000009', 'TransaksiID' => 'P3000009',
+            'TarikhMasa' => '2026-12-20 10:00:00', 'Mula' => '2026-12-20', 'Tamat' => '2029-12-20'];
+        $p    = ['NoROCBaru' => '', 'NoSijil' => '2026-0285-A', 'AlamatSyarikat' => 'NO 1', 'Poskod' => '25000', 'nama_bandar' => 'Kuantan', 'nama_negeri' => 'Pahang', 'nama_kategori' => 'Kontraktor'];
+        $html = view('pemohon/bayaran/cetak_resit', ['bil' => $bil, 'p' => $p, 'perkataan' => 'Lima puluh sahaja'], ['saveData' => false]);
+        foreach (['RESIT RASMI', 'P3000009', '25000 Kuantan', '20/12/2026 hingga 20/12/2029', 'Lima puluh sahaja', 'S &lt;b&gt;X&lt;/b&gt;'] as $teks) {
+            $this->assertStringContainsString($teks, $html);
+        }
+        $this->assertStringNotContainsString('SIMULASI', $html);
+        $this->assertStringNotContainsString('2026-0285-A', $html);
+
+        $html = view('pemohon/bayaran/cetak_resit', ['bil' => ['NoResit' => 'SIM0000009'] + $bil, 'p' => null, 'perkataan' => 'x'], ['saveData' => false]);
+        $this->assertStringContainsString('SIMULASI', $html);
+    }
+
+    public function testAmaunDalamPerkataan(): void
+    {
+        foreach ([
+            '50'        => 'Lima puluh sahaja',
+            '11.05'     => 'Sebelas dan sen lima sahaja',
+            '119.90'    => 'Seratus sembilan belas dan sen sembilan puluh sahaja',
+            '1010'      => 'Seribu sepuluh sahaja',
+            '121000'    => 'Seratus dua puluh satu ribu sahaja',
+            '999999.99' => 'Sembilan ratus sembilan puluh sembilan ribu sembilan ratus sembilan puluh sembilan dan sen sembilan puluh sembilan sahaja',
+        ] as $amaun => $teks) {
+            $this->assertSame($teks, AmaunPerkataan::ringgit((float) $amaun));
         }
     }
 }

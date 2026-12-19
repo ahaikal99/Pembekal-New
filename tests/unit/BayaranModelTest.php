@@ -22,9 +22,10 @@ final class BayaranModelTest extends CIUnitTestCase
         parent::setUp();
         $this->sqlite = Database::connect(['DBDriver' => 'SQLite3', 'database' => ':memory:', 'DBPrefix' => '', 'DBDebug' => true] + config('Database')->tests, false);
         foreach (self::JADUAL as $j) {
-            $this->sqlite->query("CREATE TABLE {$j} (id INTEGER PRIMARY KEY, vid TEXT, Kategori INTEGER, NoSijil TEXT, status INTEGER, StatusSyarikat INTEGER, \"Lock\" TEXT, TarikhDidaftarkan TEXT, TarikhMula TEXT, TarikhTamat TEXT, TarikhLuputSahlaku TEXT)");
+            $this->sqlite->query("CREATE TABLE {$j} (id INTEGER PRIMARY KEY, vid TEXT, Kategori INTEGER, NoSijil TEXT, Jawatan TEXT, status INTEGER, StatusSyarikat INTEGER, \"Lock\" TEXT, TarikhDidaftarkan TEXT, TarikhMula TEXT, TarikhTamat TEXT, TarikhLuputSahlaku TEXT)");
         }
         $this->sqlite->query('CREATE TABLE bilyuran (bid INTEGER PRIMARY KEY, loid INTEGER, vid INTEGER, NoRujukan TEXT, NamaSyarikat TEXT, NoROC TEXT, Email TEXT, Nama TEXT, Jenis INTEGER, Tahun TEXT, Tempoh TEXT, Caj REAL, status TEXT, Tarikh TEXT, TarikhMasa TEXT, fpxTime TEXT, NoResit TEXT, TransaksiID TEXT, Mula TEXT, Tamat TEXT)');
+        $this->sqlite->query('CREATE TABLE hantar_permohonan (id INTEGER PRIMARY KEY, vid TEXT, loid TEXT, nama_penuh TEXT, jawatan TEXT, jenis TEXT, ulasan TEXT, status INTEGER, tarikhmasa TEXT)');
         $this->sqlite->query('CREATE TABLE sijil_running (srid INTEGER PRIMARY KEY, year TEXT, no TEXT)');
         $this->sqlite->query('CREATE TABLE drop_kategori (dkid INTEGER, Kod TEXT)');
         $this->sqlite->table('drop_kategori')->insert(['dkid' => 1, 'Kod' => 'A']);
@@ -73,6 +74,13 @@ final class BayaranModelTest extends CIUnitTestCase
         $this->assertSame([$mula, $tamat, 10, 5, 'B-1', 1, '3', date('Y'), 50.0, 'SIM0000001'], [$b['Mula'], $b['Tamat'], (int) $b['vid'], (int) $b['loid'], $b['NoRujukan'], (int) $b['Jenis'], $b['Tempoh'], $b['Tahun'], (float) $b['Caj'], $b['TransaksiID']]);
         $this->assertStringStartsWith($mula, $b['TarikhMasa']);
         $this->assertSame(1, $this->sqlite->table('bilyuran')->countAllResults());
+        // Rekod urusan: sekali sahaja walaupun pengesahan berulang
+        $rekod = $this->sqlite->table('hantar_permohonan')->get()->getResultArray();
+        $this->assertCount(1, $rekod);
+        $this->assertSame(['10', 'BAYARAN', 'ALI', 6, $b['TarikhMasa']], [$rekod[0]['vid'], $rekod[0]['jenis'], $rekod[0]['nama_penuh'], (int) $rekod[0]['status'], $rekod[0]['tarikhmasa']]);
+        $this->assertSame("No. resit SIM0000001 (bil {$bid}), RM 50.00", $rekod[0]['ulasan']);
+        $this->assertSame([10 => $bid], $this->model->resitTerkini([10, 11], 5));
+        $this->assertSame([], $this->model->resitTerkini([10], 6));
         $this->assertNull($this->model->bil($bid, 6), 'Bil pengguna lain tidak boleh dibaca');
     }
 

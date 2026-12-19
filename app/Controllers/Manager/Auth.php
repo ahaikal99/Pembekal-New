@@ -3,6 +3,7 @@
 namespace App\Controllers\Manager;
 
 use App\Controllers\BaseController;
+use App\Libraries\LogSistem;
 use App\Models\TetapanSistemModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -54,14 +55,22 @@ class Auth extends BaseController
         $sah  = password_verify((string) $this->request->getPost('password'), $hash);
 
         if ($user === null || ! $sah) {
+            LogSistem::catat('Log masuk sistem', 'Log Masuk', ['portal' => 'pegawai', 'sebab' => $user === null ? 'Akaun tidak wujud' : 'Kata laluan salah']
+                // ID tidak dikenali mungkin kata laluan yang tersalah taip: simpan 3 aksara pertama sahaja
+                + ($user === null ? ['identiti' => mb_substr($identiti, 0, 3) . '***'] : []), (int) ($user['id'] ?? 0), 'failed');
+
             return $gagal('ID Pekerja / e-mel atau kata laluan tidak sah.');
         }
         if ((int) $user['status'] !== UserModel::STATUS_AKTIF) {
+            LogSistem::catat('Log masuk sistem', 'Log Masuk', ['portal' => 'pegawai', 'sebab' => 'Akaun tidak aktif'], (int) $user['id'], 'failed');
+
             return $gagal('Akaun anda tidak aktif. Sila hubungi pentadbir sistem.');
         }
         $tetapan = model(TetapanSistemModel::class);
         $tutup   = $tetapan->penutupan('manager');
         if ($tutup['tutup'] && (int) $user['role'] !== self::ROLE_KECUALI_TUTUP) {
+            LogSistem::catat('Log masuk sistem', 'Log Masuk', ['portal' => 'pegawai', 'sebab' => 'Portal ditutup'], (int) $user['id'], 'failed');
+
             return $gagal($tutup['mesej']);
         }
 
@@ -83,11 +92,16 @@ class Auth extends BaseController
             'versi'    => $tetapan->versiSesi('manager'),
         ]);
 
+        LogSistem::catat('Log masuk sistem', 'Log Masuk', ['portal' => 'pegawai'], (int) $user['id']);
+
         return redirect()->route('manager.dashboard')->with('success', 'Selamat datang, ' . trim((string) $user['first_name']) . '.');
     }
 
     public function logout(): RedirectResponse
     {
+        if (session()->has('pegawai')) {
+            LogSistem::catat('Log keluar sistem', 'Log Keluar', ['portal' => 'pegawai'], (int) session('pegawai.id'));
+        }
         session()->remove('pegawai');
         session()->regenerate(true);
 

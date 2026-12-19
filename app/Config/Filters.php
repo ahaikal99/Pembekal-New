@@ -36,6 +36,7 @@ class Filters extends BaseFilters
         'pemohon'       => \App\Filters\PemohonAuth::class,
         'manager'       => \App\Filters\ManagerAuth::class,
         'performance'   => PerformanceMetrics::class,
+        'logaktiviti'   => \App\Filters\LogAktiviti::class,
     ];
 
     /**
@@ -75,12 +76,14 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             // 'honeypot',
+            'logaktiviti', // tetapkan semula tanda log bagi permintaan ini
             'csrf',
             'invalidchars',
         ],
         'after' => [
             // 'honeypot',
             'secureheaders',
+            'logaktiviti', // rekod semua tindakan ke Log Sistem
         ],
     ];
 

@@ -66,6 +66,7 @@ final class DashboardViewTest extends CIUnitTestCase
             $this->item(['vid' => 6, 'nama_syarikat' => 'Raub Teknik Enterprise', 'keadaan' => 'draf', 'langkah' => 0, 'status_kod' => 0, 'status_label' => 'Belum Hantar']),
         ]);
 
+        $this->assertStringContainsString('href="' . url_to('pemohon.sijil.cetak', 1) . '"', $html);
         $this->assertSame(1, substr_count($html, 'Cetak Sijil<'), 'Butang cetak sijil hanya untuk syarikat aktif');
         $this->assertStringContainsString('Ulasan pegawai', $html);
         $this->assertStringContainsString('Perkara A.1 Profail Syarikat', $html);
