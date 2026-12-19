@@ -351,27 +351,27 @@ class PermohonanModel extends Model
     // 6. Akuan & hantar
     // ------------------------------------------------------------------
 
-    /** Status permohonan baharu selepas dihantar (drop_statuspengesahan): 1 = Terima Permohonan (Proses Semak). */
+    /** Status permohonan baharu selepas dihantar (status_permohonan): 1 = Telah Dihantar. */
     public const STATUS_DIHANTAR = 1;
 
     /**
-     * Ulasan Penyemak terkini (keputusan TIDAK LENGKAP) bagi permohonan yang dipulangkan.
+     * Ulasan terkini Penyemak (TIDAK LENGKAP) atau Pelulus (TOLAK) bagi permohonan yang dipulangkan.
      * Nama pegawai sengaja tidak disertakan kerana dipaparkan kepada pemohon.
      *
      * @param list<int|string> $vids
      *
-     * @return array<int,array{vid:string, ulasan:?string, tarikhmasa:string}> vid => rekod
+     * @return array<int,array{vid:string, jenis:string, ulasan:?string, tarikhmasa:string}> vid => rekod
      */
-    public function ulasanPenyemak(array $vids): array
+    public function ulasanDipulangkan(array $vids): array
     {
         if ($vids === []) {
             return [];
         }
 
         $rows = $this->db->table('hantar_permohonan')
-            ->select('vid, ulasan, tarikhmasa')
+            ->select('vid, jenis, ulasan, tarikhmasa')
             ->whereIn('vid', array_map('strval', $vids))
-            ->where('jenis', 'TIDAK LENGKAP')
+            ->whereIn('jenis', ['TIDAK LENGKAP', 'TOLAK'])
             ->orderBy('id', 'ASC')
             ->get()->getResultArray();
 
@@ -395,13 +395,13 @@ class PermohonanModel extends Model
      *
      * Boleh dihantar (selagi belum dikunci):
      *   0 draf, atau 1 rekod lama yang dibuka semula -> 1 (menunggu kaunter)
-     *   4 dipulangkan oleh Penyemak                  -> 2 (terus kepada Penyemak, tanpa kaunter)
+     *   4 dipulangkan oleh Penyemak / Pelulus        -> 2 (terus kepada Penyemak, tanpa kaunter)
      * Syarikat berdaftar (StatusSyarikat 1) tidak terlibat.
      *
      * Kemas kini pertama bersyarat (belum dikunci) supaya penghantaran
      * berganda serentak tidak berlaku walaupun jadual MyISAM.
      *
-     * @param bool $hantarSemula permohonan dipulangkan oleh Penyemak (status 4)
+     * @param bool $hantarSemula permohonan dipulangkan oleh Penyemak / Pelulus (status 4)
      *
      * @return bool false jika permohonan telah dihantar / tidak boleh dihantar
      */

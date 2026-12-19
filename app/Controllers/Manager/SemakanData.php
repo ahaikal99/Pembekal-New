@@ -9,7 +9,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 /**
  * Menu "Semakan Data" (ID 26): senarai semua rekod master_pembekal, dan penetapan
- * semula pengguna (loid) bagi rekod yang dipilih.
+ * semula pengguna (loid) & status bagi rekod yang dipilih.
  */
 class SemakanData extends ManagerController
 {
@@ -38,6 +38,7 @@ class SemakanData extends ManagerController
             'halaman'    => $halaman,
             'jumlahMuka' => $jumlahMuka,
             'perHalaman' => $per,
+            'pilihanStatus' => $model->pilihanStatus(),
         ]);
     }
 
@@ -57,6 +58,7 @@ class SemakanData extends ManagerController
             'pegawai' => $pegawai,
             'rekod'   => $rekod,
             'latar'   => $model->latarBelakang($rekod),
+            'pilihanStatus' => $model->pilihanStatus(),
         ]);
     }
 
@@ -82,14 +84,7 @@ class SemakanData extends ManagerController
         }
         $kembali = redirect()->route('manager.semakandata.semak', [(int) $id]);
 
-        // Hanya baris yang dipaparkan pada halaman ini boleh diubah
-        $pilihLatar = array_map('intval', array_filter((array) $this->request->getPost('latar'), 'is_scalar'));
-        $baris      = $this->request->getPost('master') === '1' ? [['master_pembekal', (int) $rekod['id'], $rekod]] : [];
-        foreach ($model->latarBelakang($rekod) as $l) {
-            if (in_array((int) $l['vid'], $pilihLatar, true)) {
-                $baris[] = ['maklumat_latar_belakang', (int) $l['vid'], $l];
-            }
-        }
+        $baris = $this->barisDitanda($model, $rekod);
         if ($baris === []) {
             return $kembali->with('error', 'Sila tandakan sekurang-kurangnya satu rekod.');
         }
@@ -126,5 +121,66 @@ class SemakanData extends ManagerController
         }
 
         return $kembali->with('success', count($ubah) . ' rekod' . ($bil !== [] ? ' dan ' . count($bil) . ' bil yuran' : '') . ' ditetapkan kepada ' . trim((string) $pengguna['first_name']) . ' (ID ' . $baharu . ').');
+    }
+
+    /** Set semula status (berserta StatusSyarikat & Lock mengikut jadual status_permohonan) bagi baris yang ditanda. */
+    public function setStatus(string $id): RedirectResponse
+    {
+        $pegawai = $this->wajibMenu(self::MENU);
+        $model   = model(SemakanDataModel::class);
+        $rekod   = $model->cari((int) $id);
+        if ($rekod === null) {
+            return redirect()->route('manager.semakandata')->with('warning', 'Rekod tidak ditemui.');
+        }
+        $kembali = redirect()->route('manager.semakandata.semak', [(int) $id]);
+
+        $baris = $this->barisDitanda($model, $rekod);
+        if ($baris === []) {
+            return $kembali->with('error', 'Sila tandakan sekurang-kurangnya satu rekod.');
+        }
+        $kod     = $this->request->getPost('status');
+        $pilihan = is_string($kod) && ctype_digit($kod) ? ($model->pilihanStatus()[(int) $kod] ?? null) : null;
+        if ($pilihan === null) {
+            return $kembali->with('error', 'Sila pilih status yang sah.');
+        }
+
+        $baharu = ['status' => (int) $kod, 'StatusSyarikat' => $pilihan['StatusSyarikat'], 'Lock' => $pilihan['Lock']];
+        $ubah   = $gagal = [];
+        foreach ($baris as [$jadual, $kunci, $r]) {
+            $lama = $r['status'] === null ? null : (int) $r['status'];
+            if ($lama === $baharu['status'] && (int) $r['StatusSyarikat'] === $baharu['StatusSyarikat'] && (string) $r['Lock'] === $baharu['Lock']) {
+                continue;
+            }
+            $butiran = ['jadual' => $jadual, 'vid' => (int) $r['vid'], 'status_lama' => $lama, 'StatusSyarikat_lama' => $r['StatusSyarikat'], 'Lock_lama' => $r['Lock']];
+            $model->setStatus($jadual, $kunci, $lama, $baharu) ? $ubah[] = $butiran : $gagal[] = $butiran;
+        }
+        if ($ubah === [] && $gagal === []) {
+            return $kembali->with('warning', 'Tiada perubahan. Rekod yang ditanda sudah berstatus ' . $pilihan['label'] . '.');
+        }
+
+        LogSistem::catat('Set Semula Status', 'Semakan Data', ['baharu' => $baharu, 'diubah' => $ubah, 'gagal' => $gagal], (int) $pegawai['id'], $gagal === [] ? 'success' : 'failed');
+        if ($gagal !== []) {
+            return $kembali->with('error', count($ubah) . ' rekod dikemas kini, ' . count($gagal) . ' rekod gagal kerana datanya telah berubah. Sila semak semula.');
+        }
+
+        return $kembali->with('success', count($ubah) . ' rekod ditukar kepada status ' . (int) $kod . ' (' . $pilihan['label'] . ').');
+    }
+
+    /**
+     * Baris yang ditanda pada halaman semakan. Hanya baris yang dipaparkan bagi rekod ini diterima.
+     *
+     * @return list<array{0:string, 1:int, 2:array}> [jadual, nilai kunci, rekod]
+     */
+    private function barisDitanda(SemakanDataModel $model, array $rekod): array
+    {
+        $pilihLatar = array_map('intval', array_filter((array) $this->request->getPost('latar'), 'is_scalar'));
+        $baris      = $this->request->getPost('master') === '1' ? [['master_pembekal', (int) $rekod['id'], $rekod]] : [];
+        foreach ($model->latarBelakang($rekod) as $l) {
+            if (in_array((int) $l['vid'], $pilihLatar, true)) {
+                $baris[] = ['maklumat_latar_belakang', (int) $l['vid'], $l];
+            }
+        }
+
+        return $baris;
     }
 }

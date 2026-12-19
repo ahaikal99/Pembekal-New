@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\StatusPermohonan;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 
@@ -10,8 +11,9 @@ use CodeIgniter\Model;
  * Semakan Kemas Kini, dan menu 7 "Telah Diluluskan"). Port Pelulus / Permohonan_model::
  * simpan_tindakan_pelulus sistem lama:
  *
- *   3  Telah Disemak      : LULUS -> 5 Telah Diluluskan (pemohon membuat bayaran) | TOLAK -> 8 Ditolak
- *   10 Semakan Kemas Kini : LULUS -> 6 Aktif (StatusSyarikat 1) | TOLAK -> 9 Dibuka Kemas Kini (Lock 0)
+ *   3  Telah Disemak      : LULUS -> 5 Telah Diluluskan (pemohon membuat bayaran)
+ *                           TOLAK -> 4 Dibuka Untuk Kemaskini (Lock 0, dipulangkan kepada pemohon)
+ *   13 / 14 Kemas kini    : LULUS -> 6 Aktif | TOLAK -> 12 Dibuka Untuk Kemaskini (Aktif) (Lock 0)
  *
  * Direkod dalam hantar_permohonan (jenis LULUS / TOLAK, status = status baharu).
  * Jadual MyISAM: kemas kini pertama bersyarat pada status semasa.
@@ -23,16 +25,19 @@ class PelulusModel extends Model
     protected $returnType    = 'array';
     protected $allowedFields = [];
 
-    public const STATUS_DISEMAK           = 3;
-    public const STATUS_DILULUSKAN        = 5;
-    public const STATUS_AKTIF             = 6;
-    public const STATUS_DITOLAK           = 8;
-    public const STATUS_DIBUKA_KEMASKINI  = 9;
-    public const STATUS_SEMAKAN_KEMASKINI = 10;
+    public const STATUS_DISEMAK           = StatusPermohonan::DISEMAK;
+    public const STATUS_DIPULANGKAN       = StatusPermohonan::DIPULANG;
+    public const STATUS_DILULUSKAN        = StatusPermohonan::DILULUSKAN;
+    public const STATUS_AKTIF             = StatusPermohonan::AKTIF;
+    public const STATUS_DIBUKA_KEMASKINI  = StatusPermohonan::AKTIF_DIBUKA;
+    public const STATUS_SEMAKAN_KEMASKINI = StatusPermohonan::SEMAKAN_KEMASKINI; // senarai kod
+
+    /** Semua status yang menunggu keputusan pelulus. */
+    public const STATUS_MENUNGGU = [self::STATUS_DISEMAK, ...self::STATUS_SEMAKAN_KEMASKINI];
 
     public const KEPUTUSAN = ['LULUS', 'TOLAK'];
 
-    /** tab => [label, keterangan, status, menu] */
+    /** tab => [label, keterangan, status (kod atau senarai kod), menu] */
     public const TAB = [
         'tindakan'   => ['Tindakan Pelulus', 'Disemak lengkap, menunggu keputusan', self::STATUS_DISEMAK, 6],
         'diluluskan' => ['Telah Diluluskan', 'Diluluskan, menunggu bayaran', self::STATUS_DILULUSKAN, 7],
@@ -45,11 +50,11 @@ class PelulusModel extends Model
     private function asas(string $tab, string $carian = '', int $kategori = 0): BaseBuilder
     {
         $status = self::TAB[$tab][2];
-        $b      = $this->db->table('maklumat_latar_belakang m')->where('m.status', $status);
+        $b      = $this->db->table('maklumat_latar_belakang m')->whereIn('m.status', (array) $status);
 
         // Seperti sistem lama: bagi tindakan, kedua-dua jadual mesti pada status yang sama
         if ($tab === 'tindakan' || $tab === 'semakan') {
-            $b->join('master_pembekal p', 'p.vid = m.vid')->where('p.status', $status);
+            $b->join('master_pembekal p', 'p.vid = m.vid')->where('p.status = m.status', null, false);
         }
         // Kemas kini hanya bagi syarikat berdaftar (mempunyai No. Sijil)
         if ($tab === 'kemaskini' || $tab === 'semakan') {
@@ -127,11 +132,13 @@ class PelulusModel extends Model
     {
         $lulus = $keputusan === 'LULUS';
 
-        return match ($semasa) {
-            self::STATUS_DISEMAK => ['status' => $lulus ? self::STATUS_DILULUSKAN : self::STATUS_DITOLAK, 'Lock' => '1'],
-            self::STATUS_SEMAKAN_KEMASKINI => $lulus
+        return match (true) {
+            $semasa === self::STATUS_DISEMAK => $lulus
+                ? ['status' => self::STATUS_DILULUSKAN, 'StatusSyarikat' => 0, 'Lock' => '1']
+                : ['status' => self::STATUS_DIPULANGKAN, 'StatusSyarikat' => 0, 'Lock' => '0'],
+            in_array($semasa, self::STATUS_SEMAKAN_KEMASKINI, true) => $lulus
                 ? ['status' => self::STATUS_AKTIF, 'StatusSyarikat' => 1, 'Lock' => '1']
-                : ['status' => self::STATUS_DIBUKA_KEMASKINI, 'Lock' => '0'],
+                : ['status' => self::STATUS_DIBUKA_KEMASKINI, 'StatusSyarikat' => 1, 'Lock' => '0'],
             default => null,
         };
     }

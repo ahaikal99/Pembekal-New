@@ -130,4 +130,41 @@ class SemakanDataModel extends Model
 
         return $ubah;
     }
+
+    /**
+     * Semua status dalam jadual status_permohonan (sumber rujukan status).
+     *
+     * @return array<int, array{label:string, StatusSyarikat:int, Lock:string}> mengikut kod status
+     */
+    public function pilihanStatus(): array
+    {
+        $hasil = [];
+        foreach ($this->db->table('status_permohonan')->where('condition_status IS NOT NULL', null, false)->orderBy('condition_status')->get()->getResultArray() as $r) {
+            $hasil[(int) $r['condition_status']] = [
+                // Nama sama digunakan bagi beberapa peringkat (Baru / Pembaharuan / Aktif)
+                'label'          => trim((string) $r['status']) . (in_array($jenis = trim((string) $r['description']), ['', 'Semua'], true) ? '' : ' · ' . $jenis),
+                'StatusSyarikat' => (int) $r['condition_syarikat'],
+                'Lock'           => (string) (int) $r['condition_lock'],
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Set status, StatusSyarikat & Lock satu rekod. Bersyarat pada status lama supaya
+     * perubahan serentak (cth. keputusan Penyemak) tidak ditindih.
+     *
+     * @param 'master_pembekal'|'maklumat_latar_belakang'           $jadual
+     * @param array{status:int, StatusSyarikat:int, Lock:string} $baharu
+     */
+    public function setStatus(string $jadual, int $kunci, ?int $lama, array $baharu): bool
+    {
+        $this->db->table($jadual)
+            ->where($jadual === 'master_pembekal' ? 'id' : 'vid', $kunci)
+            ->where('status', $lama)
+            ->update($baharu);
+
+        return $this->db->affectedRows() > 0;
+    }
 }

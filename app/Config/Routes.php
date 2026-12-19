@@ -149,6 +149,7 @@ $routes->group('manager', ['filter' => 'manager'], static function (RouteCollect
     $routes->get('semakan-data/(:num)', 'Manager\SemakanData::semak/$1', ['as' => 'manager.semakandata.semak']);
     $routes->get('semakan-data/pengguna', 'Manager\SemakanData::cariPengguna', ['as' => 'manager.semakandata.pengguna']);
     $routes->post('semakan-data/(:num)/pengguna', 'Manager\SemakanData::tetapkanPengguna/$1', ['as' => 'manager.semakandata.tetapkan']);
+    $routes->post('semakan-data/(:num)/status', 'Manager\SemakanData::setStatus/$1', ['as' => 'manager.semakandata.status']);
     $routes->get('syarikat', 'Manager\SenaraiSyarikat::index', ['as' => 'manager.syarikat']);
     $routes->get('syarikat/(:num)', 'Manager\SenaraiSyarikat::lihat/$1', ['as' => 'manager.syarikat.lihat']);
     $routes->get('syarikat/(:num)/dokumen/(:segment)', 'Manager\SenaraiSyarikat::dokumen/$1/$2', ['as' => 'manager.syarikat.dokumen']);

@@ -115,7 +115,7 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                 $nota = match (true) {
                     $p['keadaan'] === 'aktif' && $p['tarikh_tamat'] !== null => 'Sah hingga ' . $tarikhPendek($p['tarikh_tamat']),
                     $p['keadaan'] === 'tamat' && $p['tarikh_tamat'] !== null => 'Tamat pada ' . $tarikhPendek($p['tarikh_tamat']),
-                    $p['keadaan'] === 'kemaskini'                            => $p['status_kod'] === 4 ? 'Sila semak ulasan penyemak' : 'Sila semak ulasan pegawai',
+                    $p['keadaan'] === 'kemaskini'                            => 'Sila semak ulasan ' . ($p['ulasan_oleh'] ?? 'pegawai'),
                     $p['status_label'] !== '' && $p['status_label'] !== $tLabel => $p['status_label'],
                     default                                                  => '',
                 };
@@ -198,7 +198,7 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                                 <div class="flex flex-wrap items-baseline justify-between gap-x-3">
                                     <p class="flex items-center gap-2 text-sm font-semibold text-amber-900">
                                         <svg class="size-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                                        <?= $p['status_kod'] === 4 ? 'Ulasan penyemak' : 'Ulasan pegawai' ?>
+                                        Ulasan <?= esc($p['ulasan_oleh'] ?? 'pegawai') ?>
                                     </p>
                                     <?php if ($p['ulasan_tarikh']): ?>
                                         <span class="text-xs text-amber-700/70"><?= esc($tarikhPendek($p['ulasan_tarikh'])) ?></span>

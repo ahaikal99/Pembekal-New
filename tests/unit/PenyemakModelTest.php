@@ -42,7 +42,7 @@ final class PenyemakModelTest extends CIUnitTestCase
             [21, 2, 2, '2024-0001-A'],  // pembaharuan menunggu penyemak
             [22, 3, 3, ''],             // telah disemak
             [23, 6, 2, '2020-0001-A'],  // status tidak sepadan: tidak disenaraikan
-            [24, 9, 9, '2021-0001-A'],  // dibuka kemas kini
+            [24, 12, 12, '2021-0001-A'],  // dibuka kemas kini
         ] as [$vid, $sm, $sl, $sijil]) {
             $this->sqlite->table('maklumat_latar_belakang')->insert(['vid' => $vid, 'NamaSyarikat' => 'SYARIKAT ' . $vid, 'NoSijil' => $sijil, 'NoRujukan' => 'B-' . $vid, 'Kategori' => 1, 'status' => $sl, 'StatusSyarikat' => 0, 'Lock' => '1']);
             $this->sqlite->table('master_pembekal')->insert(['vid' => (string) $vid, 'status' => $sm, 'StatusSyarikat' => 0, 'Lock' => '1', 'TarikhTamat' => '2026-06-30']);

@@ -34,10 +34,10 @@ final class PelulusModelTest extends CIUnitTestCase
             // vid, status mlb, status master, sijil, StatusSyarikat
             [30, 3, 3, '', 0],
             [31, 3, 3, '', 0],
-            [32, 10, 10, '2020-0001-A', 1],
+            [32, 13, 13, '2020-0001-A', 1],
             [33, 5, 5, '', 0],
             [34, 3, 2, '', 0],              // tidak sepadan: tidak disenaraikan
-            [35, 9, 9, '2021-0001-A', 1],
+            [35, 12, 12, '2021-0001-A', 1],
         ] as [$vid, $sl, $sm, $sijil, $ss]) {
             $this->sqlite->table('maklumat_latar_belakang')->insert(['vid' => $vid, 'NamaSyarikat' => 'SYARIKAT ' . $vid, 'NoSijil' => $sijil, 'NoRujukan' => 'B-' . $vid, 'Kategori' => 1, 'status' => $sl, 'StatusSyarikat' => $ss, 'Lock' => '1', 'TarikhKemaskini' => '2026-12-0' . ($vid - 29)]);
             $this->sqlite->table('master_pembekal')->insert(['vid' => (string) $vid, 'status' => $sm, 'StatusSyarikat' => $ss, 'Lock' => '1']);
@@ -82,25 +82,26 @@ final class PelulusModelTest extends CIUnitTestCase
         $h = $this->sqlite->table('hantar_permohonan')->where('vid', '30')->where('jenis', 'LULUS')->get()->getRowArray();
         $this->assertSame(['KHALID BIN OMAR', 5, '8', 'Lulus'], [$h['nama_penuh'], (int) $h['status'], $h['loid'], $h['ulasan']]);
 
-        $this->assertSame(PelulusModel::STATUS_DITOLAK, $this->model->simpanKeputusan(31, 3, 'TOLAK', 'Tidak layak', self::pegawai()));
-        $this->assertSame([8, '1', 0, 8, '1', 0], $this->statusRekod(31));
+        $this->assertSame(PelulusModel::STATUS_DIPULANGKAN, $this->model->simpanKeputusan(31, 3, 'TOLAK', 'Tidak layak', self::pegawai()));
+        $this->assertSame([4, '0', 0, 4, '0', 0], $this->statusRekod(31));
 
         // Telah diproses / status semasa tidak sepadan / keputusan tidak sah
         $this->assertFalse($this->model->simpanKeputusan(30, 3, 'TOLAK', 'x', self::pegawai()));
         $this->assertFalse($this->model->simpanKeputusan(33, 5, 'LULUS', 'x', self::pegawai()));
         $this->assertFalse($this->model->simpanKeputusan(32, 3, 'LULUS', 'x', self::pegawai()));
-        $this->assertFalse($this->model->simpanKeputusan(32, 10, 'LAIN', 'x', self::pegawai()));
-        $this->assertSame([10, '1', 1, 10, '1', 1], $this->statusRekod(32));
+        $this->assertFalse($this->model->simpanKeputusan(32, 13, 'LAIN', 'x', self::pegawai()));
+        $this->assertSame([13, '1', 1, 13, '1', 1], $this->statusRekod(32));
     }
 
     public function testKeputusanKemasKini(): void
     {
-        $this->assertSame(PelulusModel::STATUS_AKTIF, $this->model->simpanKeputusan(32, 10, 'LULUS', 'OK', self::pegawai()));
+        $this->assertSame(PelulusModel::STATUS_AKTIF, $this->model->simpanKeputusan(32, 13, 'LULUS', 'OK', self::pegawai()));
         $this->assertSame([6, '1', 1, 6, '1', 1], $this->statusRekod(32));
 
-        $this->sqlite->table('maklumat_latar_belakang')->where('vid', 32)->update(['status' => 10]);
-        $this->sqlite->table('master_pembekal')->where('vid', '32')->update(['status' => 10]);
-        $this->assertSame(PelulusModel::STATUS_DIBUKA_KEMASKINI, $this->model->simpanKeputusan(32, 10, 'TOLAK', 'Betulkan alamat', self::pegawai()));
-        $this->assertSame([9, '0', 1, 9, '0', 1], $this->statusRekod(32));
+        $this->sqlite->table('maklumat_latar_belakang')->where('vid', 32)->update(['status' => 14]);
+        $this->sqlite->table('master_pembekal')->where('vid', '32')->update(['status' => 14]);
+        $this->assertSame(1, $this->model->statistik()['semakan']); // 14 turut menunggu pelulus
+        $this->assertSame(PelulusModel::STATUS_DIBUKA_KEMASKINI, $this->model->simpanKeputusan(32, 14, 'TOLAK', 'Betulkan alamat', self::pegawai()));
+        $this->assertSame([12, '0', 1, 12, '0', 1], $this->statusRekod(32));
     }
 }

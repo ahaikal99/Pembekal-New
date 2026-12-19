@@ -2,18 +2,14 @@
 
 namespace App\Models;
 
+use App\Libraries\StatusPermohonan;
 use CodeIgniter\Model;
 
 /**
  * Jadual `maklumat_latar_belakang` (sistem sedia ada): maklumat syarikat yang didaftarkan.
  * Pautan kepada akaun: maklumat_latar_belakang.loid = users.id
  *
- * Kod `status` (drop_statuspengesahan):
- *   0 Belum Hantar | 1 Terima Permohonan (Proses Semak) | 2 Semakan Selesai (Proses Kelulusan)
- *   3 Telah Diluluskan | 4 Ditolak (*) | 5 Terima Hardcopy / Selesai | 6 Sudah Bayar
- *   8 Semakan Pembaharuan | 9 Kemaskini Pembaharuan
- *   (*) 4 = dipulangkan oleh Penyemak (status_permohonan: Dibuka Untuk Kemaskini); dipaparkan
- *       kepada pemohon sebagai "Perlu Kemaskini" bersama ulasan Penyemak.
+ * Kod `status`: lihat App\Libraries\StatusPermohonan (jadual status_permohonan).
  *
  * `StatusSyarikat` = 1 bersama `TarikhTamat` yang belum lepas  => pendaftaran AKTIF.
  * `rekod_kaunter.Status` = 0 (rekod terkini) => dokumen tidak lengkap, pemohon perlu kemaskini.
@@ -23,16 +19,21 @@ class MaklumatLatarBelakangModel extends Model
     /** Langkah proses yang dipaparkan kepada pemohon. */
     public const LANGKAH = ['Dihantar', 'Semakan', 'Kelulusan', 'Bayaran', 'Aktif'];
 
-    /** Label status kepada pemohon mengikut jadual status_permohonan (drop_statuspengesahan tidak lagi tepat). */
-    private const LABEL_STATUS = [1 => 'Telah Dihantar', 2 => 'Telah Diterima Kaunter', 3 => 'Telah Disemak', 5 => 'Telah Diluluskan'];
-
+    /** Label status kepada pemohon (jadual status_permohonan; drop_statuspengesahan tidak lagi tepat). */
     public static function labelStatus(mixed $kod, ?string $lalai): string
     {
-        return is_numeric($kod) ? (self::LABEL_STATUS[(int) $kod] ?? (string) $lalai) : (string) $lalai;
+        return match (true) {
+            ! is_numeric($kod)                         => (string) $lalai,
+            (int) $kod === StatusPermohonan::DIPULANG => 'Perlu Kemaskini',
+            default                                    => StatusPermohonan::SENARAI[(int) $kod][0] ?? (string) $lalai,
+        };
     }
 
     /** Status permohonan yang masih dalam proses (ulasan kemaskini masih relevan). */
-    private const STATUS_DALAM_PROSES = [0, 1, 2, 8, 9];
+    private const STATUS_DALAM_PROSES = [
+        StatusPermohonan::DRAF, StatusPermohonan::DIHANTAR, StatusPermohonan::DITERIMA,
+        StatusPermohonan::BAHARU_DIHANTAR, StatusPermohonan::BAHARU_DITERIMA,
+    ];
 
     protected $table         = 'maklumat_latar_belakang';
     protected $primaryKey    = 'vid';
@@ -62,7 +63,7 @@ class MaklumatLatarBelakangModel extends Model
             ->getResultArray();
 
         $dipulangkan = array_filter($rows, static fn (array $r): bool => (int) $r['status'] === PenyemakModel::STATUS_KEMASKINI_SEMULA);
-        $ulasan      = (new PermohonanModel($this->db))->ulasanPenyemak(array_column($dipulangkan, 'vid'));
+        $ulasan      = (new PermohonanModel($this->db))->ulasanDipulangkan(array_column($dipulangkan, 'vid'));
 
         $resit       = (new BayaranModel($this->db))->resitTerkini(array_column($rows, 'vid'), $userId);
 
@@ -241,8 +242,8 @@ class MaklumatLatarBelakangModel extends Model
         return $r ?: null;
     }
 
-    /** @param array|null $penyemak ulasan Penyemak terkini (ulasan, tarikhmasa) bagi permohonan yang dipulangkan */
-    private function bentukItem(array $r, ?array $penyemak = null): array
+    /** @param array|null $pulangan ulasan terkini Penyemak / Pelulus (jenis, ulasan, tarikhmasa) bagi permohonan yang dipulangkan */
+    private function bentukItem(array $r, ?array $pulangan = null): array
     {
         $kod        = $r['status'] === null ? null : (int) $r['status'];
         $tarikhTmt  = $this->tarikhSah($r['TarikhTamat']);
@@ -259,15 +260,16 @@ class MaklumatLatarBelakangModel extends Model
             $aktif                   => 'aktif',
             $kemaskini, $dipulangkan => 'kemaskini',
             $perluBayar              => 'bayaran',
+            in_array($kod, [8, 9, 11], true) => 'proses', // pembaharuan: sudah ada No. Sijil
             $pernahSijil             => 'tamat',
-            in_array($kod, [1, 2, 3, 8, 9], true) => 'proses',
+            in_array($kod, [1, 2, 3], true) => 'proses',
             default                  => 'draf',
         };
 
         // Kedudukan dalam langkah proses (indeks LANGKAH yang sedang berjalan)
         $langkah = match (true) {
             $aktif || $keadaan === 'tamat' => 4,
-            $perluBayar                    => 3,
+            $perluBayar || $kod === 11     => 3,
             $kod === 3                     => 2,
             in_array($kod, [1, 2, 4, 8, 9], true) => 1,
             default                        => 0,
@@ -288,12 +290,17 @@ class MaklumatLatarBelakangModel extends Model
             'keadaan'        => $keadaan,
             'langkah'        => $langkah,
             'ulasan'         => match (true) {
-                $dipulangkan => trim((string) ($penyemak['ulasan'] ?? '')),
+                $dipulangkan => trim((string) ($pulangan['ulasan'] ?? '')),
                 $kemaskini   => $this->teksUlasan((string) $r['kaunter_ulasan']),
                 default      => null,
             },
+            'ulasan_oleh'    => match (true) {
+                ! $dipulangkan                           => 'pegawai',
+                ($pulangan['jenis'] ?? '') === 'TOLAK' => 'pelulus',
+                default                                  => 'penyemak',
+            },
             'ulasan_tarikh'  => match (true) {
-                $dipulangkan => $this->tarikhSah($penyemak['tarikhmasa'] ?? null),
+                $dipulangkan => $this->tarikhSah($pulangan['tarikhmasa'] ?? null),
                 $kemaskini   => $this->tarikhSah(substr((string) $r['kaunter_tarikh'], 0, 10)),
                 default      => null,
             },

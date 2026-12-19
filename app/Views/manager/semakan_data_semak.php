@@ -11,6 +11,7 @@ use App\Models\SemakanDataModel;
  *
  * @var array       $rekod master_pembekal
  * @var list<array> $latar maklumat_latar_belakang (vid atau No. ROC sama)
+ * @var array<int, array{label:string, StatusSyarikat:int, Lock:string}> $pilihanStatus
  */
 $bahagian = [
     ['A. Master Pembekal', 'master_pembekal', [$rekod]],
@@ -21,7 +22,10 @@ $bahagian = [
     <a href="<?= url_to('manager.semakandata') ?>" class="text-sm font-medium text-slate-500 hover:text-slate-900">← Semakan Data</a>
     <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-bold tracking-tight text-slate-900 uppercase sm:text-3xl"><?= esc(trim((string) $rekod['NamaSyarikat']) ?: '—') ?></h1>
+        <div class="flex flex-wrap gap-2">
+        <button type="button" data-buka-dialog="dialog-status" data-perlu-tanda="borang-user" aria-haspopup="dialog" disabled class="btn-gelap disabled:cursor-not-allowed disabled:opacity-50">Set Semula Status<span data-bil-tanda></span></button>
         <button type="button" data-buka-dialog="dialog-user" data-perlu-tanda="borang-user" aria-haspopup="dialog" disabled class="btn-gelap disabled:cursor-not-allowed disabled:opacity-50">Tetapkan Semula User<span data-bil-tanda></span></button>
+        </div>
     </div>
 </div>
 
@@ -71,6 +75,35 @@ $bahagian = [
     </div>
 </dialog>
 <?php endforeach; endforeach ?>
+
+<dialog id="dialog-status" class="dialog-borang" aria-labelledby="dialog-status-tajuk">
+    <form method="post" action="<?= url_to('manager.semakandata.status', (int) $rekod['id']) ?>" novalidate data-simpan="Set semula status?"
+          data-sahkan-teks="Status, StatusSyarikat dan Lock bagi rekod yang ditanda akan ditukar." data-sahkan-butang="Ya, tukar status" data-tajuk-berjaya="Status ditukar" data-tajuk-gagal="Gagal ditukar">
+        <?= csrf_field() ?>
+        <div data-salinan-tanda hidden></div>
+        <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+            <div>
+                <h2 id="dialog-status-tajuk" class="text-base font-bold text-slate-900">Set semula status</h2>
+                <p class="mt-0.5 text-xs text-slate-500">Pilih status baharu bagi rekod yang ditanda.</p>
+            </div>
+            <button type="button" data-tutup-dialog class="-mt-1 -mr-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" aria-label="Tutup">
+                <svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>
+            </button>
+        </div>
+        <div class="p-6">
+            <label for="f-status" class="text-sm font-medium text-slate-700">Status baharu</label>
+            <select id="f-status" name="status" required class="medan mt-1.5 ring-slate-200">
+                <option value="">Pilih status</option>
+                <?php foreach ($pilihanStatus as $kod => $s): ?><option value="<?= $kod ?>"><?= $kod ?> – <?= esc($s['label']) ?> (StatusSyarikat <?= $s['StatusSyarikat'] ?>, Lock <?= esc($s['Lock']) ?>)</option><?php endforeach ?>
+            </select>
+            <p class="mt-3 text-xs leading-relaxed text-slate-500">No. Sijil, tarikh sah dan bayaran tidak berubah. Status Aktif tidak menjana No. Sijil baharu.</p>
+        </div>
+        <div class="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <button type="button" data-tutup-dialog class="btn-lembut">Batal</button>
+            <button type="submit" class="btn-gelap">Tukar Status</button>
+        </div>
+    </form>
+</dialog>
 
 <dialog id="dialog-user" class="dialog-borang" aria-labelledby="dialog-user-tajuk">
     <form id="borang-user" method="post" action="<?= url_to('manager.semakandata.tetapkan', (int) $rekod['id']) ?>" novalidate data-simpan="Tetapkan semula user?"

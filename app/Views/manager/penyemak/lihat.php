@@ -3,6 +3,7 @@
 <?= $this->section('content') ?>
 <?php
 use App\Models\KaunterModel;
+use App\Models\PelulusModel;
 use App\Models\PenyemakModel;
 use App\Models\PermohonanModel;
 use App\Models\SyarikatModel;
@@ -18,7 +19,7 @@ use App\Models\SyarikatModel;
  * @var array       $semak       maklumat_semak
  * @var array|null  $keputusan   keputusan penyemak terkini
  * @var bool        $boleh       penyemak boleh mengambil tindakan (status 2)
- * @var bool        $bolehLulus  pelulus boleh membuat keputusan (status 3 / 10)
+ * @var bool        $bolehLulus  pelulus boleh membuat keputusan (status 3 / 13 / 14)
  * @var string      $peranan     penyemak | pelulus
  * @var array|null  $keputusanPelulus
  * @var callable(string):string $laluanDokumen
@@ -111,7 +112,7 @@ $kosong  = (array) (session('semak_kosong') ?? []);
 $lama    = (array) (old('semakan') ?? []);
 $belumSemak = PenyemakModel::semakanBelumLengkap($semak);
 $navigasi = ['latar' => 'Latar Belakang', 'perniagaan' => 'Perniagaan', 'dokumen' => 'Dokumen', 'pendaftaran' => 'Pendaftaran', 'senarai-semak' => 'Senarai Semak', 'pihak-ketiga' => 'Pihak Ketiga', 'keputusan' => 'Keputusan Penyemak'] + ($peranan === 'pelulus' || $keputusanPelulus !== null ? ['pelulus' => 'Keputusan Pelulus'] : []) + ['rekod' => 'Rekod Urusan'];
-$semakanKemaskini = $status === PenyemakModel::STATUS_SEMAKAN_KEMASKINI;
+$semakanKemaskini = in_array($status, PenyemakModel::STATUS_SEMAKAN_KEMASKINI, true);
 
 // Tarikh terkini setiap jenis urusan (untuk penunjuk aliran)
 $tarikhUrusan = [];
@@ -124,18 +125,22 @@ foreach ($rekod as $r) {
 $tarikhJenis = static fn (string ...$jenis): string => $tarikh(max(array_map(static fn ($j) => $tarikhUrusan[$j] ?? '', $jenis)) ?: null);
 
 // Penunjuk aliran: [label, keterangan, selesai|semasa|gagal|akan]
-if (in_array($status, [PenyemakModel::STATUS_DIBUKA_KEMASKINI, PenyemakModel::STATUS_SEMAKAN_KEMASKINI], true)) {
+if ($semakanKemaskini || $status === PenyemakModel::STATUS_DIBUKA_KEMASKINI) {
     $langkah = [
         ['Syarikat Aktif', $sijil, 'selesai'],
         ['Kemas Kini', $status === PenyemakModel::STATUS_DIBUKA_KEMASKINI ? 'Sedang dikemas kini' : $tarikh($p['TarikhKemaskini'] ?? null), $status === PenyemakModel::STATUS_DIBUKA_KEMASKINI ? 'semasa' : 'selesai'],
-        ['Pelulus', $status === PenyemakModel::STATUS_SEMAKAN_KEMASKINI ? 'Menunggu keputusan' : '', $status === PenyemakModel::STATUS_SEMAKAN_KEMASKINI ? 'semasa' : 'akan'],
+        ['Pelulus', $semakanKemaskini ? 'Menunggu keputusan' : '', $semakanKemaskini ? 'semasa' : 'akan'],
     ];
 } else {
+    // Pembaharuan (7-11) & tamat tempoh mengikut peringkat yang setara dengan permohonan baharu
+    $tahap = [7 => 0, 8 => 1, 9 => 2, 10 => 4, 11 => 5, 99 => 6][$status] ?? $status;
+    // Status 4: dipulangkan oleh pelulus (TOLAK) atau penyemak (TIDAK LENGKAP), mengikut keputusan terkini
+    $olehPelulus = $tahap === 4 && ($tarikhUrusan['TOLAK'] ?? '') > ($tarikhUrusan['TIDAK LENGKAP'] ?? '');
     $langkah = [
-        ['Dihantar', $tarikh($p['Hantar'] ?? null), $status >= 1 ? 'selesai' : 'semasa'],
-        ['Kaunter', $status === 1 ? 'Menunggu penerimaan' : $tarikhJenis('SAH TERIMA DOKUMEN'), match (true) { $status <= 0 => 'akan', $status === 1 => 'semasa', default => 'selesai' }],
-        ['Penyemak', match ($status) { 2 => 'Sedang disemak', 4 => 'Tidak lengkap', default => $tarikhJenis('LENGKAP', 'TIDAK LENGKAP') }, match ($status) { 2 => 'semasa', 4 => 'gagal', 3, 5, 6, 7, 8 => 'selesai', default => 'akan' }],
-        ['Pelulus', match ($status) { 3 => 'Menunggu keputusan', 8 => 'Ditolak', default => $tarikhJenis('LULUS', 'TOLAK') }, match ($status) { 3 => 'semasa', 8 => 'gagal', 5, 6, 7 => 'selesai', default => 'akan' }],
+        ['Dihantar', $tarikh($p['Hantar'] ?? null), $tahap >= 1 ? 'selesai' : 'semasa'],
+        ['Kaunter', $tahap === 1 ? 'Menunggu penerimaan' : $tarikhJenis('SAH TERIMA DOKUMEN'), match (true) { $tahap <= 0 => 'akan', $tahap === 1 => 'semasa', default => 'selesai' }],
+        ['Penyemak', match (true) { $tahap === 2 => 'Sedang disemak', $tahap === 4 && ! $olehPelulus => 'Tidak lengkap', default => $tarikhJenis('LENGKAP', 'TIDAK LENGKAP') }, match (true) { $tahap === 2 => 'semasa', $tahap === 4 && ! $olehPelulus => 'gagal', $tahap >= 3 => 'selesai', default => 'akan' }],
+        ['Pelulus', match (true) { $tahap === 3 => 'Menunggu keputusan', $olehPelulus => 'Dipulangkan', $tahap >= 5 => $tarikhJenis('LULUS'), default => '' }, match (true) { $tahap === 3 => 'semasa', $olehPelulus => 'gagal', $tahap >= 5 => 'selesai', default => 'akan' }],
     ];
 }
 
@@ -160,7 +165,7 @@ $tabs = ($modSyarikat ? [
     'keputusan'   => ['Keputusan Penyemak', 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4', 'Lengkap: dihantar kepada pelulus. Tidak lengkap: dipulangkan kepada pemohon.',
         $boleh ? $amaran : ($keputusan !== null ? esc(ucwords(strtolower((string) $keputusan['jenis']))) : 'Belum ada keputusan'), ! $boleh && $keputusan !== null],
 ] + (isset($navigasi['pelulus']) ? [
-    'pelulus'     => ['Keputusan Pelulus', 'M9 12l2 2 4-4M12 2l2.4 2.1 3.2-.3.8 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.8 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.8-3.1L2.8 15.5 4 12.5l-1.2-3 2.8-1.6.8-3.1 3.2.3z', $semakanKemaskini ? 'Kemas kini maklumat syarikat berdaftar.' : 'Lulus: pemohon membuat bayaran. Tolak: permohonan ditolak.',
+    'pelulus'     => ['Keputusan Pelulus', 'M9 12l2 2 4-4M12 2l2.4 2.1 3.2-.3.8 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.8 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.8-3.1L2.8 15.5 4 12.5l-1.2-3 2.8-1.6.8-3.1 3.2.3z', $semakanKemaskini ? 'Kemas kini maklumat syarikat berdaftar.' : 'Lulus: pemohon membuat bayaran. Tolak: dipulangkan kepada pemohon.',
         $bolehLulus ? $amaran : ($keputusanPelulus !== null ? ($keputusanPelulus['jenis'] === 'LULUS' ? 'Lulus' : 'Tolak') : 'Belum ada keputusan'), ! $bolehLulus && $keputusanPelulus !== null],
 ] : []);
 $kunciTab = array_keys($tabs);
@@ -864,19 +869,19 @@ $butangSimpan = '<button type="submit" class="inline-flex items-center justify-c
     <?= $tajuk('tajuk-pelulus', 'H', $bolehLulus ? 'Buat Keputusan' : 'Keputusan') ?>
     <?php if ($bolehLulus): ?>
         <form method="post" action="<?= url_to('manager.pelulus.keputusan', (int) $p['vid']) ?>" class="grid gap-5 p-5 sm:p-6"
-              data-sahkan="Simpan keputusan pelulus?" data-sahkan-teks="<?= esc($semakanKemaskini ? 'LULUS: kemas kini diterima dan syarikat kekal aktif. TOLAK: dipulangkan kepada syarikat untuk dibetulkan.' : 'LULUS: pemohon perlu membuat bayaran yuran untuk diaktifkan. TOLAK: permohonan ditolak.', 'attr') ?> Keputusan tidak boleh diubah." data-sahkan-butang="Ya, simpan keputusan">
+              data-sahkan="Simpan keputusan pelulus?" data-sahkan-teks="<?= esc($semakanKemaskini ? 'LULUS: kemas kini diterima dan syarikat kekal aktif. TOLAK: dipulangkan kepada syarikat untuk dibetulkan.' : 'LULUS: pemohon perlu membuat bayaran yuran untuk diaktifkan. TOLAK: dipulangkan kepada pemohon untuk dikemas kini.', 'attr') ?> Keputusan tidak boleh diubah." data-sahkan-butang="Ya, simpan keputusan">
             <?= csrf_field() ?>
             <?= medan_radio('keputusan_lulus', 'Keputusan', $semakanKemaskini
                 ? ['LULUS' => 'Lulus: terima kemas kini', 'TOLAK' => 'Tolak: pulangkan untuk dibetulkan']
-                : ['LULUS' => 'Lulus: pemohon membuat bayaran', 'TOLAK' => 'Tolak permohonan'], '', ['wajib' => true]) ?>
-            <?= medan('textarea', 'ulasan_lulus', 'Ulasan pelulus', '', ['wajib' => true, 'baris' => 3, 'petunjuk' => $semakanKemaskini ? 'Bagi Tolak, nyatakan perkara yang perlu dibetulkan. Ulasan dihantar kepada syarikat melalui emel.' : '', 'attrs' => ['maxlength' => 255]]) ?>
+                : ['LULUS' => 'Lulus: pemohon membuat bayaran', 'TOLAK' => 'Tolak: pulangkan kepada pemohon'], '', ['wajib' => true]) ?>
+            <?= medan('textarea', 'ulasan_lulus', 'Ulasan pelulus', '', ['wajib' => true, 'baris' => 3, 'petunjuk' => $semakanKemaskini ? 'Bagi Tolak, nyatakan perkara yang perlu dibetulkan. Ulasan dihantar kepada syarikat melalui emel.' : 'Bagi Tolak, nyatakan perkara yang perlu dikemas kini. Ulasan dipaparkan kepada pemohon.', 'attrs' => ['maxlength' => 255]]) ?>
             <?= $perakuan('Perakuan Pegawai Pelulus', 'Dengan ini, saya selaku pegawai pelulus memperakui bahawa:', [
                 'Saya telah meneliti <strong>maklumat permohonan, senarai semak, semakan pihak ketiga dan keputusan penyemak</strong> sebelum membuat keputusan ini.',
                 'Keputusan ini dibuat mengikut <strong>dasar dan prosedur pendaftaran pembekal</strong> Pengurusan Air Pahang Berhad.',
                 'Saya mematuhi <strong>dasar anti-rasuah dan integriti</strong> PAIP, serta tiada sebarang konflik kepentingan antara saya dengan syarikat pemohon.',
                 $semakanKemaskini
                     ? 'Sekiranya diluluskan, kemas kini maklumat syarikat akan diterima; sekiranya ditolak, syarikat akan dimaklumkan untuk membuat pembetulan.'
-                    : 'Sekiranya diluluskan, pemohon akan dimaklumkan untuk <strong>membuat bayaran yuran</strong> sebelum pendaftaran diaktifkan.',
+                    : 'Sekiranya diluluskan, pemohon akan dimaklumkan untuk <strong>membuat bayaran yuran</strong> sebelum pendaftaran diaktifkan; sekiranya ditolak, permohonan akan dipulangkan kepada pemohon untuk dikemas kini.',
                 'Saya sedia maklum bahawa keputusan ini direkodkan atas nama saya dan <strong>tidak boleh diubah</strong> selepas disimpan.',
             ], 'akuan_lulus', 'Saya telah membaca dan bersetuju dengan perakuan di atas.') ?>
             <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -884,10 +889,10 @@ $butangSimpan = '<button type="submit" class="inline-flex items-center justify-c
                 <?= $butangSimpan ?>
             </div>
         </form>
-    <?php elseif ($keputusanPelulus !== null && ! in_array($status, [PenyemakModel::STATUS_DISEMAK, PenyemakModel::STATUS_SEMAKAN_KEMASKINI], true)): ?>
+    <?php elseif ($keputusanPelulus !== null && ! in_array($status, PelulusModel::STATUS_MENUNGGU, true)): ?>
         <?= $kadKeputusan($keputusanPelulus, $keputusanPelulus['jenis'] === 'LULUS', $keputusanPelulus['jenis'] === 'LULUS' ? 'Lulus' : 'Tolak') ?>
     <?php else: ?>
-        <?= $kosongKad(in_array($status, [PenyemakModel::STATUS_DISEMAK, PenyemakModel::STATUS_SEMAKAN_KEMASKINI], true) ? 'Menunggu keputusan pelulus.' : 'Tiada keputusan pelulus bagi permohonan ini.', $jam) ?>
+        <?= $kosongKad(in_array($status, PelulusModel::STATUS_MENUNGGU, true) ? 'Menunggu keputusan pelulus.' : 'Tiada keputusan pelulus bagi permohonan ini.', $jam) ?>
     <?php endif ?>
 </section>
 <?= $tutupPanel('pelulus') ?>

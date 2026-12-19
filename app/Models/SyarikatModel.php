@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\StatusPermohonan;
 use CodeIgniter\Model;
 use Throwable;
 
@@ -16,25 +17,8 @@ class SyarikatModel extends Model
     protected $returnType    = 'array';
     protected $allowedFields = [];
 
-    public const STATUS_AKTIF             = 6;
-    public const STATUS_TAMAT_TEMPOH      = 7;
-    public const STATUS_DIBUKA_KEMASKINI  = 9;
-    public const STATUS_SEMAKAN_KEMASKINI = 10;
-
-    /** Status permohonan (status_helper sistem lama): kod => [label, nada warna]. */
-    public const STATUS = [
-        0  => ['Draf', 'amber'],
-        1  => ['Sudah Dihantar', 'sky'],
-        2  => ['Telah Diterima', 'indigo'],
-        3  => ['Telah Disemak', 'violet'],
-        4  => ['Perlu Kemaskini Semula', 'orange'],
-        5  => ['Telah Diluluskan', 'blue'],
-        6  => ['Aktif', 'emerald'],
-        7  => ['Tamat Tempoh', 'red'],
-        8  => ['Ditolak', 'rose'],
-        9  => ['Dibuka Kemas Kini', 'amber'],
-        10 => ['Semakan Kemas Kini', 'blue'],
-    ];
+    /** Status (jadual status_permohonan): kod => [label, nada warna]. */
+    public const STATUS = StatusPermohonan::SENARAI;
 
     /** Tab senarai (sama seperti sistem lama): kunci => [label, keterangan]. */
     public const TAB = [
@@ -55,10 +39,10 @@ class SyarikatModel extends Model
             ->where('m.NoSijil <>', '');
 
         match ($tab) {
-            'aktif'     => $b->where('m.status', self::STATUS_AKTIF)->where('m.StatusSyarikat', 1)->where('m.TarikhTamat >=', date('Y-m-d')),
-            'tamat'     => $b->where('m.status', self::STATUS_TAMAT_TEMPOH),
-            'kemaskini' => $b->where('m.status', self::STATUS_DIBUKA_KEMASKINI),
-            'semakan'   => $b->where('m.status', self::STATUS_SEMAKAN_KEMASKINI),
+            'aktif'     => $b->where('m.status', StatusPermohonan::AKTIF)->where('m.StatusSyarikat', 1)->where('m.TarikhTamat >=', date('Y-m-d')),
+            'tamat'     => $b->where('m.status', StatusPermohonan::TAMAT_TEMPOH),
+            'kemaskini' => $b->where('m.status', StatusPermohonan::AKTIF_DIBUKA),
+            'semakan'   => $b->whereIn('m.status', StatusPermohonan::SEMAKAN_KEMASKINI),
             default     => null,
         };
 
@@ -150,7 +134,7 @@ class SyarikatModel extends Model
     }
 
     /**
-     * Tandakan syarikat aktif yang tarikh tamatnya telah lepas sebagai Tamat Tempoh
+     * Tandakan syarikat aktif yang tarikh tamatnya telah lepas sebagai Telah Tamat Tempoh (99)
      * (Permohonan_model::tandakan_tamat_tempoh sistem lama). Sekali sehari, dan hanya
      * selepas migrasi status baharu (system_settings.status_jadual_baharu = 1).
      */
@@ -170,9 +154,10 @@ class SyarikatModel extends Model
                 return 0;
             }
 
-            $syarat = '`status` = ' . self::STATUS_AKTIF . " AND `TarikhTamat` IS NOT NULL AND `TarikhTamat` > '1000-01-01' AND `TarikhTamat` < " . $this->db->escape($hariIni);
-            $this->db->query('UPDATE `maklumat_latar_belakang` SET `status` = ' . self::STATUS_TAMAT_TEMPOH . ", `StatusSyarikat` = 0 WHERE {$syarat}");
-            $this->db->query('UPDATE `master_pembekal` SET `status` = ' . self::STATUS_TAMAT_TEMPOH . ", `StatusSyarikat` = 0 WHERE {$syarat}");
+            $syarat = '`status` = ' . StatusPermohonan::AKTIF . " AND `TarikhTamat` IS NOT NULL AND `TarikhTamat` > '1000-01-01' AND `TarikhTamat` < " . $this->db->escape($hariIni);
+            $tukar  = '`status` = ' . StatusPermohonan::TAMAT_TEMPOH . ", `StatusSyarikat` = 0, `Lock` = '1'";
+            $this->db->query("UPDATE `maklumat_latar_belakang` SET {$tukar} WHERE {$syarat}");
+            $this->db->query("UPDATE `master_pembekal` SET {$tukar} WHERE {$syarat}");
             $jumlah = $this->db->affectedRows();
 
             $baris = ['setting_value' => $hariIni, 'updated_at' => date('Y-m-d H:i:s')];

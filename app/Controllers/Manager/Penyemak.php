@@ -4,6 +4,7 @@ namespace App\Controllers\Manager;
 
 use App\Libraries\LogSistem;
 use App\Libraries\PenghantarEmel;
+use App\Libraries\StatusPermohonan;
 use App\Models\KaunterModel;
 use App\Models\MenuPegawaiModel;
 use App\Models\PenyemakModel;
@@ -165,7 +166,8 @@ class Penyemak extends ManagerController
         $tab = match ((int) $p['status']) {
             PenyemakModel::STATUS_DITERIMA          => 'tindakan',
             PenyemakModel::STATUS_DIBUKA_KEMASKINI  => 'kemaskini',
-            PenyemakModel::STATUS_SEMAKAN_KEMASKINI => 'semakan',
+            StatusPermohonan::AKTIF_DIHANTAR,
+            StatusPermohonan::AKTIF_DISEMAK         => 'semakan',
             default                                 => 'disemak',
         };
         if (! in_array(PenyemakModel::TAB[$tab][3], $akses, true)) {

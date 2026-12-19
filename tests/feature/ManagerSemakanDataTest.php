@@ -70,7 +70,7 @@ final class ManagerSemakanDataTest extends CIUnitTestCase
         $db    = Database::connect();
         $lajur = implode(', ', array_map(static fn (string $l): string => '"' . $l . '" TEXT', [...SemakanDataModel::LAJUR_SEMAK, 'isUpdate_loid']));
         $buang = static function () use ($db): void {
-            foreach (['master_pembekal', 'maklumat_latar_belakang', 'users', 'bilyuran'] as $t) {
+            foreach (['master_pembekal', 'maklumat_latar_belakang', 'users', 'bilyuran', 'status_permohonan'] as $t) {
                 $db->query('DROP TABLE IF EXISTS ' . $db->prefixTable($t));
             }
         };
@@ -118,6 +118,28 @@ final class ManagerSemakanDataTest extends CIUnitTestCase
             $hantar(['latar' => ['1'], 'loid' => '20'])->assertSessionHas('success');
             $this->assertSame([20, 20, 20, 10], $bil());
 
+            // Set semula status: StatusSyarikat & Lock ikut jadual status_permohonan
+            $db->query('CREATE TABLE ' . $db->prefixTable('status_permohonan') . ' (status TEXT, description TEXT, condition_status INTEGER, condition_syarikat INTEGER, condition_lock INTEGER)');
+            foreach ([['Aktif', 'Semua', 6, 1, 1], ['Dibuka', 'Baru', 4, 0, 0], ['Dihantar', 'Aktif', 13, 1, 1]] as [$n, $ket, $k, $ss, $l]) {
+                $db->table('status_permohonan')->insert(['status' => $n, 'description' => $ket, 'condition_status' => $k, 'condition_syarikat' => $ss, 'condition_lock' => $l]);
+            }
+            $status = fn (array $d) => $this->withSession(['pegawai' => ['id' => 1, 'role' => 1]])->post('manager/semakan-data/3/status', $d);
+            $baca   = static fn (string $t, string $v): array => $db->table($t)->select('status, StatusSyarikat, Lock')->where('vid', $v)->get()->getRowArray();
+            foreach ([['status' => '6'], ['master' => '1'], ['master' => '1', 'status' => '-1'], ['master' => '1', 'status' => '50'], ['latar' => ['9'], 'status' => '6']] as $d) {
+                $status($d)->assertSessionHas('error');
+            }
+            $this->assertNull($baca('master_pembekal', '1')['status']);
+            $status(['master' => '1', 'latar' => ['2'], 'status' => '6'])->assertSessionHas('success', '2 rekod ditukar kepada status 6 (Aktif).');
+            $this->assertEquals(['status' => 6, 'StatusSyarikat' => 1, 'Lock' => '1'], $baca('master_pembekal', '1'));
+            $this->assertEquals(['status' => 6, 'StatusSyarikat' => 1, 'Lock' => '1'], $baca('maklumat_latar_belakang', '2'));
+            $this->assertNull($baca('maklumat_latar_belakang', '1')['status']);                 // tidak ditanda
+            $status(['master' => '1', 'status' => '6'])->assertSessionHas('warning');
+            $status(['master' => '1', 'status' => '4'])->assertSessionHas('success');
+            $this->assertEquals(['status' => 4, 'StatusSyarikat' => 0, 'Lock' => '0'], $baca('master_pembekal', '1'));
+
+            $status(['master' => '1', 'status' => '13'])->assertSessionHas('success', '1 rekod ditukar kepada status 13 (Dihantar · Aktif).');
+            $this->assertEquals(['status' => 13, 'StatusSyarikat' => 1, 'Lock' => '1'], $baca('master_pembekal', '1'));
+
             $cari = $this->withSession(['pegawai' => ['id' => 1, 'role' => 1]])->get('manager/semakan-data/pengguna?q=U2');
             $this->assertSame([['id' => 20, 'nama' => 'U20', 'emel' => 'u@x.my']], json_decode((string) $cari->getJSON(), true));
         } finally {
@@ -144,17 +166,19 @@ final class ManagerSemakanDataTest extends CIUnitTestCase
         session()->set('pegawai', ['id' => 9, 'nama' => 'ALI', 'username' => 'K1', 'email' => 'a@x.my', 'role' => 1, 'peranan' => 'Super Admin']);
         $this->injectMenu();
         $html = view('manager/semakan_data', [
-            'title' => 'Semakan Data', 'menu' => 'semakan-data', 'pegawai' => session('pegawai'), 'carian' => 'x', 'jumlah' => 60, 'halaman' => 2, 'jumlahMuka' => 3, 'perHalaman' => 25,
+            'title' => 'Semakan Data', 'menu' => 'semakan-data', 'pegawai' => session('pegawai'), 'carian' => 'x', 'jumlah' => 60, 'halaman' => 2, 'jumlahMuka' => 3, 'perHalaman' => 25, 'pilihanStatus' => [13 => ['label' => 'Telah Dihantar · Aktif']],
             'senarai' => [['id' => 1, 'vid' => '1', 'NamaSyarikat' => '<b>X</b>', 'NoROC' => 'R1', 'NoROCBaru' => null, 'NoRujukan' => 'B-1', 'NoSijil' => null,
-                'TarikhMula' => '0000-00-00', 'TarikhTamat' => '2028-01-31', 'status' => null, 'StatusSyarikat' => 0]],
+                'TarikhMula' => '0000-00-00', 'TarikhTamat' => '2028-01-31', 'status' => 13, 'StatusSyarikat' => 0]],
         ]);
         $this->assertStringContainsString('&lt;b&gt;X&lt;/b&gt;', $html);
         $this->assertStringContainsString('31/01/2028', $html);
+        $this->assertStringContainsString('Telah Dihantar · Aktif', $html);
         $this->assertStringNotContainsString('0000-00-00', $html);
         $this->assertStringContainsString('halaman=3', html_entity_decode($html));
         $this->assertStringContainsString('href="' . url_to('manager.semakandata.semak', 1) . '"', $html);
         $rekod = ['id' => '3', 'vid' => '7', 'NamaSyarikat' => '<b>X</b>', 'NoSijil' => null] + array_fill_keys(SemakanDataModel::LAJUR_SEMAK, '');
         $semak = view('manager/semakan_data_semak', ['title' => 'Semakan', 'menu' => 'semakan-data', 'pegawai' => session('pegawai'), 'rekod' => $rekod,
+            'pilihanStatus' => [99 => ['label' => 'Tamat', 'StatusSyarikat' => 0, 'Lock' => '1']],
             'latar' => [['vid' => '9', 'NamaSyarikat' => 'LAMA'] + $rekod, $rekod]]);
         $baris = ['0-0' => $rekod, '1-0' => ['vid' => '9', 'NamaSyarikat' => 'LAMA'] + $rekod, '1-1' => $rekod];
         foreach ($baris as $k => $data) {   // setiap baris membuka JSON baris itu sahaja
@@ -164,7 +188,7 @@ final class ManagerSemakanDataTest extends CIUnitTestCase
             $this->assertSame($data, json_decode(html_entity_decode(strip_tags($m[0]), ENT_QUOTES | ENT_HTML5), true));
         }
         $this->assertSame(3, substr_count($semak, 'type="checkbox" form="borang-user"'));
-        foreach (['Tetapkan Semula User', 'A. Master Pembekal', 'B. Maklumat Latar Belakang', '2 rekod', 'LAMA', 'NULL', ...SemakanDataModel::LAJUR_SEMAK] as $teks) {
+        foreach (['Set Semula Status', '99 – Tamat (StatusSyarikat 0, Lock 1)', 'Tetapkan Semula User', 'A. Master Pembekal', 'B. Maklumat Latar Belakang', '2 rekod', 'LAMA', 'NULL', ...SemakanDataModel::LAJUR_SEMAK] as $teks) {
             $this->assertStringContainsString($teks, $semak);
         }
         $this->assertStringContainsString('&lt;b&gt;X&lt;/b&gt;</h1>', $semak);

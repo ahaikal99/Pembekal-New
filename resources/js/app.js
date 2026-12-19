@@ -630,6 +630,15 @@
             butang.querySelector('[data-bil-tanda]').textContent = n > 0 ? ` (${n})` : '';
         };
         document.addEventListener('change', (e) => { if (e.target.form === borang) kira(); });
+        // Dialog dengan borang lain: salin baris yang ditanda sebagai medan tersembunyi
+        butang.addEventListener('click', () => {
+            const salinan = document.getElementById(butang.dataset.bukaDialog)?.querySelector('[data-salinan-tanda]');
+            salinan?.replaceChildren(...[...borang.elements].filter((el) => el.type === 'checkbox' && el.checked).map((el) => {
+                const i = document.createElement('input');
+                Object.assign(i, { type: 'hidden', name: el.name, value: el.value });
+                return i;
+            }));
+        });
         window.addEventListener('pageshow', kira);
         kira();
     });

@@ -2,15 +2,13 @@
 
 namespace App\Models;
 
+use App\Libraries\StatusPermohonan;
 use CodeIgniter\Model;
 
 /**
  * Data papan pemuka portal pegawai (baca sahaja).
  *
- * Kod status (drop_statuspengesahan, pangkalan data sedia ada):
- *   0 Belum Hantar | 1 Terima Permohonan (Proses Semak) | 2 Semakan Selesai (Proses Kelulusan)
- *   3 Telah Diluluskan | 4 Ditolak | 5 Terima Hardcopy / Selesai | 6 Sudah Bayar
- *   8 Semakan Pembaharuan | 9 Kemaskini Pembaharuan
+ * Kod status: lihat App\Libraries\StatusPermohonan (jadual status_permohonan).
  * Pembekal AKTIF = StatusSyarikat 1 dan TarikhTamat belum lepas (sama seperti portal pemohon).
  */
 class PapanPemukaPegawaiModel extends Model
@@ -19,17 +17,19 @@ class PapanPemukaPegawaiModel extends Model
     protected $primaryKey = 'vid';
     protected $returnType = 'array';
 
-    /** Susunan & label ringkas status bagi carta aliran permohonan. */
-    public const STATUS = [
-        1 => 'Proses semak',
-        2 => 'Proses kelulusan',
-        3 => 'Diluluskan',
-        5 => 'Terima hardcopy / selesai',
-        6 => 'Sudah bayar',
-        4 => 'Ditolak',
-        8 => 'Semakan pembaharuan',
-        9 => 'Kemaskini pembaharuan',
-        0 => 'Draf (belum dihantar)',
+    /** Susunan status bagi carta aliran permohonan (label & warna daripada StatusPermohonan). */
+    public const SUSUNAN = [
+        StatusPermohonan::DIHANTAR, StatusPermohonan::DITERIMA, StatusPermohonan::DISEMAK, StatusPermohonan::DILULUSKAN,
+        StatusPermohonan::AKTIF, StatusPermohonan::AKTIF_DIBUKA, StatusPermohonan::AKTIF_DIHANTAR, StatusPermohonan::DIPULANG, StatusPermohonan::AKTIF_DISEMAK,
+        StatusPermohonan::BAHARU_KEMASKINI, StatusPermohonan::BAHARU_DIHANTAR, StatusPermohonan::BAHARU_DITERIMA,
+        StatusPermohonan::BAHARU_DIPULANG, StatusPermohonan::BAHARU_DILULUSKAN, StatusPermohonan::TAMAT_TEMPOH,
+    ];
+
+    /** Status dalam tindakan pegawai: kod => label ringkas. */
+    public const MENUNGGU = [
+        StatusPermohonan::DIHANTAR => 'Menunggu kaunter',
+        StatusPermohonan::DITERIMA => 'Menunggu penyemak',
+        StatusPermohonan::DISEMAK  => 'Menunggu pelulus',
     ];
 
     /** Kiraan utama (kad KPI). */
@@ -38,8 +38,9 @@ class PapanPemukaPegawaiModel extends Model
         $hariIni = date('Y-m-d');
         $r = $this->db->query(
             'SELECT
-                SUM(status = 1) AS semak,
-                SUM(status = 2) AS kelulusan,
+                SUM(status = 1) AS kaunter,
+                SUM(status = 2) AS semak,
+                SUM(status = 3) AS kelulusan,
                 SUM(StatusSyarikat = 1 AND TarikhTamat >= ?) AS aktif,
                 SUM(StatusSyarikat = 1 AND TarikhTamat BETWEEN ? AND ?) AS tamat30,
                 SUM(TarikhPendaftaran >= ?) AS baharu_bulan_ini
@@ -99,13 +100,13 @@ class PapanPemukaPegawaiModel extends Model
         )->getResultArray());
     }
 
-    /** Permohonan terkini yang sedang diproses (semakan / kelulusan). */
+    /** Permohonan terkini yang sedang diproses (kaunter / penyemak / pelulus). */
     public function permohonanTerkini(int $had = 8): array
     {
         return $this->db->table('maklumat_latar_belakang m')
             ->select('m.vid, m.NoRujukan, m.NamaSyarikat, m.status, m.Hantar, m.TarikhPendaftaran, k.Kategori AS kategori, k.Kod AS kod_kategori')
             ->join('drop_kategori k', 'k.dkid = m.Kategori', 'left')
-            ->whereIn('m.status', [1, 2])
+            ->whereIn('m.status', array_keys(self::MENUNGGU))
             ->orderBy('m.Hantar', 'DESC')
             ->orderBy('m.vid', 'DESC')
             ->get($had)

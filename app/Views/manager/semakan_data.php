@@ -3,13 +3,13 @@
 <?= $this->section('content') ?>
 <?php
 use App\Models\SemakanDataModel;
-use App\Models\SyarikatModel;
 
 /**
  * Semakan Data (menu 26).
  *
  * @var string      $carian
  * @var list<array> $senarai
+ * @var array<int, array{label:string}> $pilihanStatus status_permohonan mengikut kod
  * @var int         $jumlah, $halaman, $jumlahMuka, $perHalaman
  */
 $kad    = 'rounded-3xl bg-white shadow-[0_1px_3px_rgba(15,23,42,.05)] ring-1 ring-slate-200/70';
@@ -74,7 +74,7 @@ $hingga = min($jumlah, $halaman * $perHalaman);
                                 <span class="block"><?= esc($tarikh($r['TarikhMula'])) ?></span>
                                 <span class="block">hingga <?= esc($tarikh($r['TarikhTamat'])) ?></span>
                             </td>
-                            <td class="px-4 py-3.5 text-xs whitespace-nowrap text-slate-700"><?= esc($r['status'] === null ? '—' : (SyarikatModel::STATUS[(int) $r['status']][0] ?? 'Status ' . $r['status'])) ?></td>
+                            <td class="px-4 py-3.5 text-xs whitespace-nowrap text-slate-700"><?= esc($r['status'] === null ? '—' : ($pilihanStatus[(int) $r['status']]['label'] ?? 'Status ' . $r['status'])) ?></td>
                             <td class="w-px py-3.5 pr-5 pl-2 text-right whitespace-nowrap"><a href="<?= url_to('manager.semakandata.semak', (int) $r['id']) ?>" class="btn-lembut px-3! py-1.5! text-xs!" aria-label="<?= esc('Semak ' . $r['NamaSyarikat'], 'attr') ?>">Semak</a></td>
                         </tr>
                     <?php endforeach ?>

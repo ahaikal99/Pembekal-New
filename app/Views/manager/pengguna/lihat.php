@@ -2,7 +2,7 @@
 
 <?= $this->section('content') ?>
 <?php
-use App\Models\PapanPemukaPegawaiModel;
+use App\Libraries\StatusPermohonan;
 
 /**
  * @var array       $pengguna
@@ -21,8 +21,7 @@ $aktif   = (int) $pengguna['status'] === 1;
 $errors  = session('errors') ?? [];
 
 // Warna status permohonan (sama seperti papan pemuka)
-$warnaStatus = [0 => '#94a3b8', 1 => '#257de0', 2 => '#f47230', 3 => '#00b894', 5 => '#f2a600', 6 => '#ee7fac', 8 => '#008a17', 9 => '#6a4ce2', 4 => '#ec4647'];
-$labelStatus = [0 => 'Draf'] + PapanPemukaPegawaiModel::STATUS;
+$warnaStatus = StatusPermohonan::WARNA;
 ?>
 <?php
 $autoDialog = session('buka_dialog') ?: ($buka ?? null);
@@ -139,7 +138,7 @@ if ($autoDialog === 'dialog-nyahaktif' && (int) $pengguna['status'] !== 1) {
                         <div class="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
                                 <span class="size-2 rounded-full" style="background:<?= $warnaStatus[$kod] ?? '#94a3b8' ?>" aria-hidden="true"></span>
-                                <?= esc($labelStatus[$kod] ?? 'Status ' . $kod) ?>
+                                <?= esc(StatusPermohonan::SENARAI[$kod][0] ?? 'Status ' . $kod) ?>
                             </span>
                             <span class="text-xs <?= $sah ? 'text-emerald-700' : 'text-slate-400' ?>">
                                 <?= $sah ? 'Sah hingga ' . $tarikh($s['TarikhTamat']) : ($s['TarikhTamat'] && $s['TarikhTamat'] < date('Y-m-d') && $s['TarikhTamat'] >= '1971-01-01' ? 'Tamat ' . $tarikh($s['TarikhTamat']) : 'Belum berdaftar') ?>

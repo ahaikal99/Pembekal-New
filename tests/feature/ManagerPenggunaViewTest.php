@@ -102,7 +102,8 @@ final class ManagerPenggunaViewTest extends CIUnitTestCase
         $this->assertStringNotContainsString('name="status"', $html);                 // status tidak lagi dalam dialog kemas kini
         $this->assertStringNotContainsString('Akaun ini tidak aktif', $html);
         $this->assertStringContainsString('CIPTA MEGAH', $html);
-        $this->assertStringContainsString('Sudah bayar', $html);
+        $this->assertStringContainsString('#ee7fac', $html);
+        $this->assertStringNotContainsString('Sudah bayar', $html);
         $this->assertStringContainsString('Sah hingga', $html);
         $this->assertStringContainsString('id="dialog-kemaskini"', $html);
         $this->assertStringContainsString('manager/pengguna/7/kata-laluan', $html);

@@ -4,6 +4,7 @@ namespace App\Controllers\Manager;
 
 use App\Libraries\LogSistem;
 use App\Libraries\PenghantarEmel;
+use App\Libraries\StatusPermohonan;
 use App\Models\KaunterModel;
 use App\Models\MenuPegawaiModel;
 use App\Models\PelulusModel;
@@ -133,7 +134,7 @@ class Pelulus extends ManagerController
     {
         $s = (int) $p['status'];
 
-        return in_array($s, [PelulusModel::STATUS_DISEMAK, PelulusModel::STATUS_SEMAKAN_KEMASKINI], true) && (int) ($p['status_master'] ?? -1) === $s;
+        return in_array($s, PelulusModel::STATUS_MENUNGGU, true) && (int) ($p['status_master'] ?? -1) === $s;
     }
 
     /**
@@ -154,7 +155,7 @@ class Pelulus extends ManagerController
         if ($p === null) {
             throw new RedirectException(redirect()->to(self::laluanTab(in_array(self::MENU_TINDAKAN, $akses, true) ? 'tindakan' : 'diluluskan'))->with('warning', 'Permohonan tidak ditemui.'));
         }
-        if (in_array((int) $p['status'], [PelulusModel::STATUS_DISEMAK, PelulusModel::STATUS_SEMAKAN_KEMASKINI], true) && ! in_array(self::MENU_TINDAKAN, $akses, true)) {
+        if (in_array((int) $p['status'], PelulusModel::STATUS_MENUNGGU, true) && ! in_array(self::MENU_TINDAKAN, $akses, true)) {
             self::tolak();
         }
 
@@ -167,7 +168,8 @@ class Pelulus extends ManagerController
         $tab = match ((int) $p['status']) {
             PelulusModel::STATUS_DISEMAK           => 'tindakan',
             PelulusModel::STATUS_DIBUKA_KEMASKINI  => 'kemaskini',
-            PelulusModel::STATUS_SEMAKAN_KEMASKINI => 'semakan',
+            StatusPermohonan::AKTIF_DIHANTAR,
+            StatusPermohonan::AKTIF_DISEMAK        => 'semakan',
             default                                => 'diluluskan',
         };
         if (! in_array(PelulusModel::TAB[$tab][3], $akses, true)) {
@@ -242,18 +244,18 @@ class Pelulus extends ManagerController
             PelulusModel::STATUS_DILULUSKAN => $dibayar
                 ? 'Pembaharuan ' . $nama . ' diluluskan dan telah dibayar. Pengaktifan sijil perlu diselesaikan melalui modul Sijil.'
                 : 'Permohonan ' . $nama . ' telah diluluskan. Pemohon perlu membuat bayaran yuran untuk diaktifkan.',
-            PelulusModel::STATUS_DITOLAK          => 'Permohonan ' . $nama . ' telah ditolak.',
+            PelulusModel::STATUS_DIPULANGKAN      => 'Permohonan ' . $nama . ' telah dipulangkan kepada pemohon untuk dikemas kini.',
             PelulusModel::STATUS_AKTIF            => 'Kemas kini ' . $nama . ' telah diluluskan. Syarikat kekal aktif.',
             PelulusModel::STATUS_DIBUKA_KEMASKINI => 'Kemas kini ' . $nama . ' telah dipulangkan kepada syarikat untuk dibetulkan.',
             default                               => 'Keputusan telah disimpan.',
         };
-        $hasil = redirect()->to(self::laluanTab($semasa === PelulusModel::STATUS_SEMAKAN_KEMASKINI ? 'semakan' : 'tindakan'))->with('success', $mesej);
+        $hasil = redirect()->to(self::laluanTab($semasa !== PelulusModel::STATUS_DISEMAK ? 'semakan' : 'tindakan'))->with('success', $mesej);
 
-        // Emel makluman: lulus (templat Permohonan Diluluskan) / kemas kini dipulangkan (Perlu Dikemas Kini)
+        // Emel makluman: lulus (templat Permohonan Diluluskan) / dipulangkan (Perlu Dikemas Kini)
         $templat = match ($status) {
-            PelulusModel::STATUS_DILULUSKAN, PelulusModel::STATUS_AKTIF => 'application_approved',
-            PelulusModel::STATUS_DIBUKA_KEMASKINI                       => 'application_update_required',
-            default                                                     => null,
+            PelulusModel::STATUS_DILULUSKAN, PelulusModel::STATUS_AKTIF              => 'application_approved',
+            PelulusModel::STATUS_DIPULANGKAN, PelulusModel::STATUS_DIBUKA_KEMASKINI => 'application_update_required',
+            default                                                                 => null,
         };
 
         return $templat === null ? $hasil : $this->maklumPemohon($p, $templat, $ulasan, $hasil);

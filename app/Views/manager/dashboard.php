@@ -6,7 +6,7 @@
  * Papan pemuka pegawai — susun atur bento.
  *
  * @var array $pegawai
- * @var array $ringkasan  semak, kelulusan, aktif, tamat30, baharu_bulan_ini
+ * @var array $ringkasan  kaunter, semak, kelulusan, aktif, tamat30, baharu_bulan_ini
  * @var array<int,int> $status
  * @var list<array{bulan:string, bil:int}> $bulanan
  * @var list<array{kategori:string, bil:int}> $kategori
@@ -15,6 +15,7 @@
  * @var int   $aduan
  * @var array $bayaran    bil, amaun
  */
+use App\Libraries\StatusPermohonan;
 use App\Models\PapanPemukaPegawaiModel;
 
 $bulanP = ['', 'Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
@@ -25,8 +26,12 @@ $tarikh = static fn (?string $t): string => ($t && ! str_starts_with($t, '0000')
 $jam    = (int) date('G');
 $salam  = match (true) { $jam < 12 => 'Selamat pagi', $jam < 15 => 'Selamat tengah hari', $jam < 19 => 'Selamat petang', default => 'Selamat malam' };
 
-$semak     = (int) ($ringkasan['semak'] ?? 0);
-$kelulusan = (int) ($ringkasan['kelulusan'] ?? 0);
+// Permohonan menunggu tindakan pegawai mengikut status
+$menunggu = [
+    StatusPermohonan::DIHANTAR => (int) ($ringkasan['kaunter'] ?? 0),
+    StatusPermohonan::DITERIMA => (int) ($ringkasan['semak'] ?? 0),
+    StatusPermohonan::DISEMAK  => (int) ($ringkasan['kelulusan'] ?? 0),
+];
 
 // Perbandingan bulan ini dengan bulan lepas (permohonan baharu)
 $bilKini  = (int) ($bulanan[count($bulanan) - 1]['bil'] ?? 0);
@@ -78,11 +83,11 @@ $kawasan = $laluan . ' L100,100 L0,100 Z';
 
 // ---- Taburan status (permohonan yang telah dihantar; draf dipaparkan berasingan) ----
 // Warna tetap mengikut status — palet rujukan, disahkan (bersebelahan, CVD) dengan validate_palette.js
-$warnaStatus = [1 => '#257de0', 2 => '#f47230', 3 => '#00b894', 5 => '#f2a600', 6 => '#ee7fac', 8 => '#008a17', 9 => '#6a4ce2', 4 => '#ec4647'];
+$warnaStatus = StatusPermohonan::WARNA;
 $segmen = [];
-foreach (PapanPemukaPegawaiModel::STATUS as $kod => $label) {
-    if ($kod !== 0 && ($status[$kod] ?? 0) > 0) {
-        $segmen[] = ['label' => $label, 'bil' => $status[$kod], 'warna' => $warnaStatus[$kod] ?? '#257de0'];
+foreach (PapanPemukaPegawaiModel::SUSUNAN as $kod) {
+    if (($status[$kod] ?? 0) > 0) {
+        $segmen[] = ['label' => StatusPermohonan::SENARAI[$kod][0], 'bil' => $status[$kod], 'warna' => $warnaStatus[$kod]];
     }
 }
 $jumlahDihantar = array_sum(array_column($segmen, 'bil'));
@@ -121,14 +126,13 @@ $kad = 'rounded-3xl bg-white shadow-[0_1px_3px_rgba(15,23,42,.05)] ring-1 ring-s
     <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-center">
         <div>
             <p class="text-sm font-medium text-slate-400">Permohonan perlu tindakan</p>
-            <p class="mt-2 text-5xl font-bold tracking-tight text-white tabular-nums sm:text-6xl"><?= $nombor($semak + $kelulusan) ?></p>
+            <p class="mt-2 text-5xl font-bold tracking-tight text-white tabular-nums sm:text-6xl"><?= $nombor(array_sum($menunggu)) ?></p>
             <div class="mt-4 flex flex-wrap gap-2">
-                <span class="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-xs font-medium text-slate-200 ring-1 ring-white/10">
-                    <span class="size-2 rounded-full" style="background:<?= $warnaStatus[1] ?>" aria-hidden="true"></span><?= $nombor($semak) ?> proses semak
-                </span>
-                <span class="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-xs font-medium text-slate-200 ring-1 ring-white/10">
-                    <span class="size-2 rounded-full" style="background:<?= $warnaStatus[2] ?>" aria-hidden="true"></span><?= $nombor($kelulusan) ?> proses kelulusan
-                </span>
+                <?php foreach ($menunggu as $kod => $bil): ?>
+                    <span class="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-xs font-medium text-slate-200 ring-1 ring-white/10">
+                        <span class="size-2 rounded-full" style="background:<?= $warnaStatus[$kod] ?>" aria-hidden="true"></span><?= $nombor($bil) ?> <?= lcfirst(PapanPemukaPegawaiModel::MENUNGGU[$kod]) ?>
+                    </span>
+                <?php endforeach ?>
             </div>
         </div>
 
@@ -267,7 +271,7 @@ $kad = 'rounded-3xl bg-white shadow-[0_1px_3px_rgba(15,23,42,.05)] ring-1 ring-s
         <header class="flex items-center justify-between gap-3 px-6 pt-6 pb-4">
             <div>
                 <h2 id="tajuk-terkini" class="text-base font-semibold text-slate-900">Permohonan terkini</h2>
-                <p class="text-xs text-slate-500">Dalam proses semakan dan kelulusan</p>
+                <p class="text-xs text-slate-500">Menunggu tindakan kaunter, penyemak atau pelulus</p>
             </div>
             <a href="#" data-swal="coming-soon" data-feature="Senarai permohonan" class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-sky-700 transition hover:bg-sky-50">
                 Lihat semua
@@ -280,7 +284,7 @@ $kad = 'rounded-3xl bg-white shadow-[0_1px_3px_rgba(15,23,42,.05)] ring-1 ring-s
             <ul class="divide-y divide-slate-100 border-t border-slate-100" role="list">
                 <?php foreach ($terkini as $r): ?>
                     <?php
-                    $semakR = (int) $r['status'] === 1;
+                    $kodR   = (int) $r['status'];
                     $nama   = trim((string) $r['NamaSyarikat']) ?: 'Tanpa nama';
                     ?>
                     <li class="flex items-center gap-4 px-6 py-3.5 transition hover:bg-slate-50/70">
@@ -291,8 +295,8 @@ $kad = 'rounded-3xl bg-white shadow-[0_1px_3px_rgba(15,23,42,.05)] ring-1 ring-s
                         </div>
                         <span class="hidden text-xs whitespace-nowrap text-slate-500 sm:block"><?= esc($tarikh($r['Hantar'] ?: $r['TarikhPendaftaran'])) ?></span>
                         <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
-                            <span class="size-2 rounded-full" style="background: <?= $warnaStatus[$semakR ? 1 : 2] ?>" aria-hidden="true"></span>
-                            <?= $semakR ? 'Proses semak' : 'Proses kelulusan' ?>
+                            <span class="size-2 rounded-full" style="background: <?= $warnaStatus[$kodR] ?? '#94a3b8' ?>" aria-hidden="true"></span>
+                            <?= esc(PapanPemukaPegawaiModel::MENUNGGU[$kodR] ?? 'Dalam proses') ?>
                         </span>
                     </li>
                 <?php endforeach ?>

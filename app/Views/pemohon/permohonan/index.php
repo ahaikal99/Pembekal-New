@@ -11,7 +11,7 @@
  * @var array               $bahagian  slug => [tajuk, keterangan, fail]
  * @var array<string,bool>  $status
  * @var bool                $bolehUbah
- * @var array|null          $dipulangkan ulasan Penyemak (ulasan, tarikhmasa) jika permohonan dipulangkan
+ * @var array|null          $dipulangkan ulasan Penyemak / Pelulus (jenis, ulasan, tarikhmasa) jika permohonan dipulangkan
  * @var string              $kandungan  HTML bahagian semasa (dijana oleh pengawal)
  */
 $dipulangkan ??= null;
@@ -72,13 +72,13 @@ ob_start();
 <?php endif ?>
 
 <?php if ($dipulangkan !== null): ?>
-    <!-- Dipulangkan oleh Penyemak -->
+    <!-- Dipulangkan oleh Penyemak / Pelulus -->
     <?php $masaPulang = strtotime((string) $dipulangkan['tarikhmasa']) ?>
     <div class="dash-masuk mt-6 rounded-2xl bg-amber-50 px-4 py-3.5 ring-1 ring-amber-200/70" style="--d:80ms" role="status">
         <div class="flex flex-wrap items-baseline justify-between gap-x-3">
             <p class="flex items-center gap-2 text-sm font-semibold text-amber-900">
                 <svg class="size-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                Permohonan perlu dikemas kini — ulasan penyemak
+                Permohonan perlu dikemas kini — ulasan <?= ($dipulangkan['jenis'] ?? '') === 'TOLAK' ? 'pelulus' : 'penyemak' ?>
             </p>
             <?php if ($masaPulang): ?>
                 <span class="text-xs text-amber-700/70"><?= date('d/m/Y', $masaPulang) ?></span>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\StatusPermohonan;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 
@@ -13,7 +14,7 @@ use CodeIgniter\Model;
  * Keputusan penyemak bagi permohonan status 2 (Telah Diterima) — sama seperti sistem lama:
  *   LENGKAP       -> 3 Telah Disemak (ke pelulus, kekal dikunci)
  *                    pembaharuan yang telah dibayar -> 5 Telah Diluluskan (pengaktifan sijil)
- *   TIDAK LENGKAP -> 4 Perlu Kemaskini Semula, Lock 0 (dipulangkan kepada pemohon)
+ *   TIDAK LENGKAP -> 4 Dibuka Untuk Kemaskini, Lock 0 (dipulangkan kepada pemohon)
  * Direkod dalam hantar_permohonan (jenis LENGKAP / TIDAK LENGKAP, status 3).
  *
  * Jadual maklumat_* & master_pembekal MyISAM (tiada transaksi): kemas kini status pertama
@@ -26,16 +27,16 @@ class PenyemakModel extends Model
     protected $returnType    = 'array';
     protected $allowedFields = [];
 
-    public const STATUS_DITERIMA          = 2;
-    public const STATUS_DISEMAK           = 3;
-    public const STATUS_KEMASKINI_SEMULA  = 4;
-    public const STATUS_DILULUSKAN        = 5;
-    public const STATUS_DIBUKA_KEMASKINI  = 9;
-    public const STATUS_SEMAKAN_KEMASKINI = 10;
+    public const STATUS_DITERIMA          = StatusPermohonan::DITERIMA;
+    public const STATUS_DISEMAK           = StatusPermohonan::DISEMAK;
+    public const STATUS_KEMASKINI_SEMULA  = StatusPermohonan::DIPULANG;
+    public const STATUS_DILULUSKAN        = StatusPermohonan::DILULUSKAN;
+    public const STATUS_DIBUKA_KEMASKINI  = StatusPermohonan::AKTIF_DIBUKA;
+    public const STATUS_SEMAKAN_KEMASKINI = StatusPermohonan::SEMAKAN_KEMASKINI; // senarai kod
 
     public const KEPUTUSAN = ['LENGKAP', 'TIDAK LENGKAP'];
 
-    /** tab => [label, keterangan, status, menu] */
+    /** tab => [label, keterangan, status (kod atau senarai kod), menu] */
     public const TAB = [
         'tindakan'  => ['Tindakan Penyemak', 'Diterima kaunter, menunggu semakan', self::STATUS_DITERIMA, 4],
         'disemak'   => ['Telah Disemak', 'Lengkap, dihantar kepada pelulus', self::STATUS_DISEMAK, 5],
@@ -66,14 +67,14 @@ class PenyemakModel extends Model
         'LENGKAP'            => 'Semak permohonan: Lengkap',
         'TIDAK LENGKAP'      => 'Semak permohonan: Tidak Lengkap',
         'LULUS'              => 'Lulus permohonan',
-        'TOLAK'              => 'Tolak permohonan',
+        'TOLAK'              => 'Tolak: dipulangkan kepada pemohon',
         'BAYARAN'            => 'Bayaran yuran pendaftaran',
     ];
 
     private function asas(string $tab, string $carian = '', int $kategori = 0): BaseBuilder
     {
         $status = self::TAB[$tab][2];
-        $b      = $this->db->table('maklumat_latar_belakang m')->where('m.status', $status);
+        $b      = $this->db->table('maklumat_latar_belakang m')->whereIn('m.status', (array) $status);
 
         if ($status === self::STATUS_DITERIMA || $status === self::STATUS_DISEMAK) {
             // Seperti sistem lama: kedua-dua jadual mesti pada status yang sama

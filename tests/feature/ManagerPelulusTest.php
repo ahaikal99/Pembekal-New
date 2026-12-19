@@ -118,7 +118,7 @@ final class ManagerPelulusTest extends CIUnitTestCase
             public function cari(int $vid): ?array
             {
                 return $vid !== 4085 ? null : [
-                    'vid' => 4085, 'NamaSyarikat' => 'ALFA SDN BHD', 'NoROC' => '1-K', 'NoROCBaru' => '', 'NoSijil' => ManagerPelulusTest::$status === 10 ? '2020-0001-A' : '', 'NoRujukan' => 'B-1', 'NoTIN' => '', 'TarikhPenubuhan' => '',
+                    'vid' => 4085, 'NamaSyarikat' => 'ALFA SDN BHD', 'NoROC' => '1-K', 'NoROCBaru' => '', 'NoSijil' => ManagerPelulusTest::$status === 13 ? '2020-0001-A' : '', 'NoRujukan' => 'B-1', 'NoTIN' => '', 'TarikhPenubuhan' => '',
                     'Keterangan' => '', 'AlamatSyarikat' => '', 'Poskod' => '', 'AlamatPerniagaan' => '', 'Poskod1' => '', 'Email' => 'info@alfa.my', 'NoTel' => '', 'NoFax' => '',
                     'NamaPegawai' => 'ABU', 'Jawatan' => '', 'NoTelBimbit' => '', 'status' => ManagerPelulusTest::$status, 'status_master' => ManagerPelulusTest::$status,
                     'nama_bandar' => '', 'nama_bandar1' => '', 'nama_pemohon' => 'ABU BAKAR', 'emel_pemohon' => 'abu@contoh.my',
@@ -220,8 +220,13 @@ final class ManagerPelulusTest extends CIUnitTestCase
         $this->assertStringNotContainsString(url_to('manager.penyemak.semak', 4085), $html);
         $this->assertSame(2, substr_count($html, 'type="radio"'));
 
-        self::$status = 10;
+        self::$status = 13;
         $this->assertStringContainsString('Lulus: terima kemas kini', $this->pegawai()->get('manager/pelulus/4085')->getBody());
+
+        foreach (\App\Libraries\StatusPermohonan::SENARAI as $kod => [$label]) {
+            self::$status = $kod;
+            $this->assertStringContainsString(esc($label), $this->pegawai()->get('manager/pelulus/4085')->getBody());
+        }
 
         self::$status = 5;
         $html = $this->pegawai()->get('manager/pelulus/4085')->getBody();
@@ -260,11 +265,11 @@ final class ManagerPelulusTest extends CIUnitTestCase
         $this->assertSame([4085, 3, 'LULUS', 'Lulus mesyuarat', ['loid' => 1, 'nama_penuh' => 'Khalid bin Omar', 'jawatan' => '15', 'bahagian' => 'B1', 'role' => 1]], array_slice($this->keputusan()[0], 1));
         $this->assertSame(['application_approved', 'abu@contoh.my'], array_slice(self::$emel[0], 0, 2));
 
-        // Tolak -> tiada emel
-        self::$hasil = 8;
+        // Tolak -> dipulangkan kepada pemohon (4), emel perlu dikemas kini
+        self::$hasil = 4;
         $this->pegawai()->post('manager/pelulus/4085/keputusan', ['keputusan_lulus' => 'TOLAK', 'ulasan_lulus' => 'Tidak layak', 'akuan_lulus' => '1']);
-        $this->assertStringContainsString('ditolak', session('success'));
-        $this->assertCount(1, self::$emel);
+        $this->assertStringContainsString('dipulangkan kepada pemohon', session('success'));
+        $this->assertSame('application_update_required', self::$emel[1][0]);
 
         // Pembaharuan dibayar
         self::$hasil   = 5;
@@ -273,12 +278,12 @@ final class ManagerPelulusTest extends CIUnitTestCase
         $this->assertStringContainsString('modul Sijil', session('success'));
 
         // Semakan kemas kini ditolak -> dipulangkan, emel perlu dikemas kini
-        self::$status = 10;
-        self::$hasil  = 9;
+        self::$status = 13;
+        self::$hasil  = 12;
         $r = $this->pegawai()->post('manager/pelulus/4085/keputusan', ['keputusan_lulus' => 'TOLAK', 'ulasan_lulus' => 'Betulkan alamat', 'akuan_lulus' => '1']);
         $r->assertRedirectTo(url_to('manager.pelulus.semakan'));
-        $this->assertSame(10, $this->keputusan()[3][2]);
-        $this->assertSame(['application_update_required', 'abu@contoh.my', ['nama' => 'ABU BAKAR', 'email' => 'abu@contoh.my', 'no_permohonan' => 'B-1', 'catatan' => 'Betulkan alamat']], self::$emel[2]);
+        $this->assertSame(13, $this->keputusan()[3][2]);
+        $this->assertSame(['application_update_required', 'abu@contoh.my', ['nama' => 'ABU BAKAR', 'email' => 'abu@contoh.my', 'no_permohonan' => 'B-1', 'catatan' => 'Betulkan alamat']], self::$emel[3]);
 
         // Telah diproses
         self::$hasil = false;

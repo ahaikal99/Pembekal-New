@@ -77,7 +77,7 @@ class Permohonan extends PemohonController
             'dipulangkan' => null,
         ];
         if ($data['bolehUbah'] && (int) $lb['status'] === PenyemakModel::STATUS_KEMASKINI_SEMULA) {
-            $data['dipulangkan'] = $m->ulasanPenyemak([$vid])[$vid] ?? ['ulasan' => '', 'tarikhmasa' => ''];
+            $data['dipulangkan'] = $m->ulasanDipulangkan([$vid])[$vid] ?? ['jenis' => '', 'ulasan' => '', 'tarikhmasa' => ''];
         }
 
         switch ($slug) {
