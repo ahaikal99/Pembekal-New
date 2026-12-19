@@ -2,7 +2,9 @@
 
 namespace App\Libraries;
 
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\Files\UploadedFile;
+use CodeIgniter\HTTP\ResponseInterface;
 use RuntimeException;
 
 /**
@@ -129,5 +131,27 @@ class LampiranAduan
         $asas = preg_replace('/[^\p{L}\p{N}\s._\-()]/u', '', $asas) ?: 'lampiran';
 
         return mb_substr(trim($asas), 0, 120) . '.' . $sambungan;
+    }
+
+    /** Hantar fail lampiran (baris dengan attachment & attachment_name) secara selamat. */
+    public function respons(array $l, ResponseInterface $respons): ResponseInterface
+    {
+        $laluan = self::folder() . basename((string) $l['attachment']);
+        if (! is_file($laluan)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $jenis = $this->jenisSebenar($laluan);
+        if (! isset(self::JENIS_SAH[$jenis])) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $respons
+            ->setHeader('Content-Type', $jenis)
+            ->setHeader('Content-Disposition', 'inline; filename="' . rawurlencode((string) $l['attachment_name']) . '"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox")
+            ->setHeader('Cache-Control', 'private, max-age=600')
+            ->setBody((string) file_get_contents($laluan));
     }
 }

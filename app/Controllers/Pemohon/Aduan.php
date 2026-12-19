@@ -260,23 +260,7 @@ class Aduan extends PemohonController
 
     private function hantarFail(array $l): ResponseInterface
     {
-        $laluan = LampiranAduan::folder() . basename((string) $l['attachment']);
-        if (! is_file($laluan)) {
-            throw PageNotFoundException::forPageNotFound();
-        }
-
-        $jenis = (new LampiranAduan())->jenisSebenar($laluan);
-        if (! isset(LampiranAduan::JENIS_SAH[$jenis])) {
-            throw PageNotFoundException::forPageNotFound();
-        }
-
-        return $this->response
-            ->setHeader('Content-Type', $jenis)
-            ->setHeader('Content-Disposition', 'inline; filename="' . rawurlencode((string) $l['attachment_name']) . '"')
-            ->setHeader('X-Content-Type-Options', 'nosniff')
-            ->setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox")
-            ->setHeader('Cache-Control', 'private, max-age=600')
-            ->setBody((string) file_get_contents($laluan));
+        return (new LampiranAduan())->respons($l, $this->response);
     }
 
     /** Laluan halaman asal (dari pautan "Hantar Aduan") untuk membantu pegawai menyiasat. */

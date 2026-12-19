@@ -26,9 +26,15 @@
     $aksesMenu = model(\App\Models\MenuPegawaiModel::class)->berkesan((int) ($pegawai['role'] ?? 0), (int) ($pegawai['id'] ?? 0));
     $katalog   = \App\Models\MenuPegawaiModel::katalog();
 
+    // Bil pada menu (cth. tiket menunggu tindakan), hanya bagi menu yang boleh diakses
+    $bilMenu = [];
+    if (in_array(\App\Controllers\Manager\TiketBantuan::MENU, $aksesMenu, true)) {
+        $bilMenu[\App\Controllers\Manager\TiketBantuan::MENU] = model(\App\Models\TiketModel::class)->bilMenungguPegawai();
+    }
+
     $ikonSvg = static fn (string $d, string $kelas): string => '<svg class="size-[18px] shrink-0 ' . $kelas . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $d . '"/></svg>';
 
-    $pautanMenu = static function (array $i, bool $sub) use ($menuAktif, $ikonSvg): string {
+    $pautanMenu = static function (array $i, bool $sub) use ($menuAktif, $ikonSvg, $bilMenu): string {
         $dibina = isset($i['laluan']);
         $aktif  = $dibina && ($i['kunci'] ?? '') === $menuAktif;
         $attr   = $dibina
@@ -41,6 +47,9 @@
 
         return '<li><a ' . $attr . ' class="group flex items-center gap-3 rounded-xl px-3 ' . ($sub ? 'py-1.5 text-[13px]' : 'py-2 text-sm') . ' font-medium transition ' . $warna . '">'
             . $depan . '<span class="flex-1 truncate">' . esc($i['label']) . '</span>'
+            . (($bil = $bilMenu[$i['id']] ?? 0) > 0
+                ? '<span class="ml-auto min-w-5 rounded-full bg-rose-500 px-1.5 py-0.5 text-center text-[11px] leading-4 font-semibold text-white tabular-nums">' . ($bil > 99 ? '99+' : $bil) . '</span><span class="sr-only">(' . $bil . ' menunggu tindakan)</span>'
+                : '')
             . ($dibina ? '' : '<span class="sr-only">(akan datang)</span>') . '</a></li>';
     };
 
