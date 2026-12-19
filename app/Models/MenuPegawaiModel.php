@@ -69,7 +69,7 @@ class MenuPegawaiModel extends Model
                 ]],
             ],
             'Pembekal' => [
-                ['id' => 8, 'label' => 'Senarai Syarikat', 'ikon' => 'M4 21V7l8-4 8 4v14M9 21v-5h6v5'],
+                ['id' => 8, 'label' => 'Senarai Syarikat', 'laluan' => 'manager.syarikat', 'kunci' => 'syarikat', 'nota' => 'Direktori pembekal berdaftar', 'ikon' => 'M4 21V7l8-4 8 4v14M9 21v-5h6v5'],
                 ['id' => 9, 'label' => 'Carian', 'ikon' => 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.35-4.35', 'nota' => 'SSM, CIDB, KKM, SPAN'],
             ],
             'Pengguna & Sokongan' => [
@@ -78,8 +78,8 @@ class MenuPegawaiModel extends Model
                 ['id' => 19, 'label' => 'Tiket Bantuan', 'laluan' => 'manager.tiket', 'kunci' => 'tiket', 'nota' => 'Aduan & pertanyaan pemohon', 'ikon' => 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
             ],
             'Konfigurasi' => [
-                ['id' => 14, 'label' => 'Tetapan Kod Bidang', 'ikon' => 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 7.5h.01', 'nota' => 'KKM, CIDB, SPAN'],
-                ['id' => 25, 'label' => 'Tetapan Negeri & Bandar', 'ikon' => 'M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', 'nota' => 'Senarai untuk borang alamat'],
+                ['id' => 14, 'label' => 'Tetapan Kod Bidang', 'laluan' => 'manager.kodbidang', 'kunci' => 'kod-bidang', 'ikon' => 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 7.5h.01', 'nota' => 'KKM, CIDB, SPAN'],
+                ['id' => 25, 'label' => 'Tetapan Negeri & Bandar', 'laluan' => 'manager.lokasi', 'kunci' => 'lokasi', 'ikon' => 'M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', 'nota' => 'Senarai untuk borang alamat'],
                 ['id' => 15, 'label' => 'Notis Pengumuman', 'laluan' => 'manager.notis', 'kunci' => 'notis', 'ikon' => 'M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1ZM16 9a4 4 0 0 1 0 6'],
                 ['id' => 17, 'label' => 'Log Sistem', 'laluan' => 'manager.logsistem', 'kunci' => 'log-sistem', 'ikon' => 'M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4', 'nota' => 'Audit trail'],
                 ['id' => 18, 'label' => 'Log Emel', 'ikon' => 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z'],

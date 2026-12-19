@@ -74,15 +74,28 @@ class RujukanModel extends Model
         return $this->pasangan('drop_jeniskerja', 'djkid', 'jenisKerja', 'jenisKerja');
     }
 
-    /** @return array<string,string> kod bidang (6 digit) => keterangan */
+    /**
+     * @return array<string,string> kod bidang (6 digit) => keterangan
+     *
+     * Daripada drop_kewangan_pecahan_sub_bidang, jadual yang sama dengan borang sistem lama
+     * dan yang diurus melalui menu Tetapan Kod Bidang.
+     */
     public function kodKkm(): array
     {
-        $rows = $this->db->table('drop_kewangan_kod')->orderBy('kodBidang')->get()->getResultArray();
+        $rows = $this->db->table('drop_kewangan_pecahan_sub_bidang')
+            ->select("CONCAT(bidang, subBidang, pecahanSubBidang) AS kod, keterangan", false)
+            ->orderBy('bidang')->orderBy('subBidang')->orderBy('pecahanSubBidang')
+            ->get()->getResultArray();
 
-        return array_column(array_map(static fn (array $r): array => [
-            'kod' => trim((string) $r['kodBidang']),
-            'ket' => trim((string) $r['keterangan']),
-        ], $rows), 'ket', 'kod');
+        $hasil = [];
+        foreach ($rows as $r) {
+            $kod = trim((string) $r['kod']);
+            if (preg_match('/^\d{6}$/', $kod) === 1) {
+                $hasil[$kod] = trim(preg_replace('/\s+/', ' ', (string) $r['keterangan']));
+            }
+        }
+
+        return $hasil;
     }
 
     /** @return array<string,string> kategori bidang KKM (2 digit pertama kod) => keterangan */

@@ -210,6 +210,56 @@
         kemaskini();
     });
 
+    /* ---------- Carian langsung (form[data-carian-langsung]) ----------
+     * Menaip (selepas jeda) atau menukar pilihan memuat semula kawasan [data-kemas-langsung]
+     * (mengikut id) tanpa memuat semula halaman; URL dikemas kini supaya boleh dikongsi / dimuat semula. */
+    document.querySelectorAll('form[data-carian-langsung]').forEach((borang) => {
+        let pemasa;
+        let pengawal;
+        const muat = async () => {
+            const url = new URL(borang.action, location.href);
+            url.search = new URLSearchParams(new FormData(borang)).toString();
+            pengawal?.abort();
+            pengawal = new AbortController();
+            const kawasan = document.querySelectorAll('[data-kemas-langsung][id]');
+            kawasan.forEach((k) => k.setAttribute('aria-busy', 'true'));
+            try {
+                const res = await fetch(url, { signal: pengawal.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!res.ok || res.redirected) {
+                    location.href = url;
+                    return;
+                }
+                const dok = new DOMParser().parseFromString(await res.text(), 'text/html');
+                kawasan.forEach((k) => {
+                    const baru = dok.getElementById(k.id);
+                    if (baru) k.replaceWith(baru);
+                });
+                history.replaceState(null, '', url);
+            } catch (e) {
+                if (e.name !== 'AbortError') location.href = url;
+            } finally {
+                document.querySelectorAll('[data-kemas-langsung][aria-busy]').forEach((k) => k.removeAttribute('aria-busy'));
+            }
+        };
+        borang.addEventListener('input', (e) => {
+            if (e.target.matches('input[type="search"], input[type="text"]')) {
+                clearTimeout(pemasa);
+                pemasa = setTimeout(muat, 350);
+            }
+        });
+        borang.addEventListener('change', (e) => {
+            if (e.target.matches('select')) {
+                clearTimeout(pemasa);
+                muat();
+            }
+        });
+        borang.addEventListener('submit', (e) => {
+            e.preventDefault();
+            clearTimeout(pemasa);
+            muat();
+        });
+    });
+
     /* ---------- Pengira aksara (data-kiraan-untuk="id-medan") ---------- */
     document.querySelectorAll('[data-kiraan-untuk]').forEach((label) => {
         const medan = document.getElementById(label.dataset.kiraanUntuk);
@@ -528,6 +578,8 @@
             const adaId = borang.querySelector('[data-id-rekod]')?.value !== '';
             dialog.querySelectorAll('[data-tajuk-tambah]').forEach((t) => { t.hidden = kemaskini || adaId; });
             dialog.querySelectorAll('[data-tajuk-kemaskini]').forEach((t) => { t.hidden = !(kemaskini || adaId); });
+            // Medan kunci (cth. kod negeri) tidak boleh diubah semasa kemas kini
+            borang.querySelectorAll('[data-kunci-kemaskini]').forEach((m) => { m.readOnly = kemaskini || adaId; });
         }
         dialog.showModal();
         dialog.querySelector('input:not([type=hidden]), select, textarea')?.focus();
