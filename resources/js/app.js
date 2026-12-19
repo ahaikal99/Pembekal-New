@@ -1043,6 +1043,7 @@
         set('[data-kiraan-tidak]', tidak);
         set('[data-kiraan-belum]', jumlah - ditanda);
         set('[data-kiraan-ditanda]', ditanda);
+        document.querySelectorAll('[data-kiraan-tab-semak]').forEach((el) => { el.textContent = ditanda; });
         set('[data-kiraan-beza]', beza);
         borang.querySelectorAll('[data-ringkasan-beza]').forEach((el) => { el.hidden = beza === 0; });
         borang.toggleAttribute('data-siap', jumlah > 0 && ditanda === jumlah);
@@ -1070,4 +1071,73 @@
     });
 
     document.querySelector('[data-ralat-semak]')?.scrollIntoView({ block: 'center' });
+})();
+
+/* ---------- Tab halaman (semakan permohonan): #hash, Sebelumnya/Seterusnya, kekunci anak panah ---------- */
+(() => {
+    const kumpulan = document.querySelector('[data-tab-kumpulan]');
+    if (!kumpulan) return;
+    const tabs = [...kumpulan.querySelectorAll('[role="tab"][data-tab]')];
+    const panel = (k) => document.getElementById(`panel-${k}`);
+    const mula = document.getElementById('mula-tab');
+
+    const aktifkan = (kunci, sasaran = null) => {
+        if (!panel(kunci)) return;
+        tabs.forEach((t) => {
+            const ya = t.dataset.tab === kunci;
+            t.setAttribute('aria-selected', ya ? 'true' : 'false');
+            t.tabIndex = ya ? 0 : -1;
+            panel(t.dataset.tab).hidden = !ya;
+        });
+        tabs.find((t) => t.dataset.tab === kunci)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (sasaran) {
+            sasaran.scrollIntoView({ block: 'start' });
+        } else if (mula && mula.getBoundingClientRect().top < 0) {
+            mula.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
+    };
+    const pergi = (kunci) => {
+        aktifkan(kunci);
+        history.replaceState(null, '', `#${kunci}`);
+    };
+    const dariHash = () => {
+        const id = decodeURIComponent(location.hash.slice(1));
+        if (!id) return null;
+        if (panel(id)) return { kunci: id, el: null };
+        const el = document.getElementById(id);
+        const p = el?.closest('[data-tab-panel]');
+        return p ? { kunci: p.dataset.tabPanel, el } : null;
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => pergi(t.dataset.tab)));
+    kumpulan.addEventListener('keydown', (e) => {
+        const i = tabs.indexOf(document.activeElement);
+        if (i < 0) return;
+        const baru = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (baru === undefined) return;
+        e.preventDefault();
+        const t = tabs[(baru + tabs.length) % tabs.length];
+        pergi(t.dataset.tab);
+        t.focus();
+    });
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-tab-pergi]');
+        if (b) pergi(b.dataset.tabPergi);
+    });
+    // Tatal ke sasaran #hash kecuali ia bahagian pertama panel (cukup tunjuk tab dari atas)
+    const tatalKe = (h) => (h.el && h.el !== panel(h.kunci).querySelector('section') ? h.el : null);
+    window.addEventListener('hashchange', () => {
+        const h = dariHash();
+        if (h) aktifkan(h.kunci, tatalKe(h));
+    });
+
+    // Awal: ralat senarai semak > #hash > tab lalai pelayan
+    const ralat = document.querySelector('[data-ralat-semak]');
+    const h = dariHash();
+    if (ralat) {
+        aktifkan(ralat.closest('[data-tab-panel]')?.dataset.tabPanel);
+        ralat.scrollIntoView({ block: 'center' });
+    } else if (h) {
+        aktifkan(h.kunci, tatalKe(h));
+    }
 })();
