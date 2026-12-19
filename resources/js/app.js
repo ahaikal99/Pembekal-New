@@ -989,3 +989,15 @@
         fokus((dialogAuto || document).querySelector('[aria-invalid="true"]'));
     })();
 })();
+
+/* ---------- Senarai semak kaunter: "Tandakan semua Ya" & tunjuk baris belum ditanda ---------- */
+(() => {
+    document.addEventListener('click', (e) => {
+        const butang = e.target.closest('[data-tanda-semua]');
+        if (!butang) return;
+        const borang = butang.closest('form');
+        borang?.querySelectorAll(`input[type="radio"][value="${butang.dataset.tandaSemua}"]`).forEach((r) => { r.checked = true; });
+        borang?.querySelectorAll('[data-ralat-semak]').forEach((b) => b.removeAttribute('data-ralat-semak'));
+    });
+    document.querySelector('[data-ralat-semak]')?.scrollIntoView({ block: 'center' });
+})();
