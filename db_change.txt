@@ -217,3 +217,17 @@ Sebab : Tempoh luput kata laluan & "Wajibkan tukar kata laluan" (Tetapan
 
 ALTER TABLE users
   ADD COLUMN IF NOT EXISTS password_changed_at INT(11) UNSIGNED NOT NULL DEFAULT 0 AFTER password;
+
+--------------------------------------------------------------------------------
+[11] 2026-12-20 - Akses menu Semakan Data (ID 26) untuk Super Admin
+--------------------------------------------------------------------------------
+Sebab : Menu baharu "Semakan Data" (seksyen Data) menggunakan ID menu 26.
+        Tiada perubahan struktur; hanya satu baris akses ditambah untuk
+        Super Admin (role 1). Peranan lain diberi melalui Tetapan Menu.
+
+        Nota: ID 26 tiada dalam katalog sistem Pembekal-main. Jika Tetapan
+        Menu disimpan melalui sistem LAMA, akses menu ini akan terbuang.
+
+INSERT INTO menu_permissions (menu_id, role_id)
+SELECT 26, '1' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu_permissions WHERE menu_id = 26 AND role_id = '1');

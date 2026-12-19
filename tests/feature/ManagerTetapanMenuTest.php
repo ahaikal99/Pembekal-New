@@ -31,7 +31,7 @@ final class ManagerTetapanMenuTest extends CIUnitTestCase
     {
         $ids = MenuPegawaiModel::idSah();
         $this->assertSame(count($ids), count(array_unique($ids)));
-        $this->assertEqualsCanonicalizing([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], $ids);
+        $this->assertEqualsCanonicalizing([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26], $ids);
     }
 
     public function testTapisBuangIdTidakSahDanMenuDikunci(): void

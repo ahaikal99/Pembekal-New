@@ -63,6 +63,7 @@ class LogAktiviti implements FilterInterface
         'manager.notis.kemaskini'     => ['Kemas Kini Notis', 'Notis Pengumuman'],
         'manager.notis.status'        => ['Tukar Status Notis', 'Notis Pengumuman'],
         'manager.notis.padam'         => ['Padam Notis', 'Notis Pengumuman'],
+        'manager.semakandata.tetapkan' => ['Tetapkan Semula Pengguna', 'Semakan Data'],
         'manager.kodbidang.simpan'    => ['Simpan Kod Bidang', 'Kod Bidang'],
         'manager.kodbidang.padam'     => ['Padam Kod Bidang', 'Kod Bidang'],
         'manager.lokasi.simpan'       => ['Simpan Negeri / Bandar', 'Negeri & Bandar'],

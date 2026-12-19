@@ -62,11 +62,12 @@
         if (!btn) return;
         const sumber = document.querySelector(btn.dataset.salin);
         if (!sumber) return;
+        const target = btn.closest('dialog[open]') || 'body'; // jika tidak, mesej terlindung di belakang dialog
         try {
             await navigator.clipboard.writeText(sumber.innerText);
-            Toast().fire({ icon: 'success', title: btn.dataset.salinMesej || 'Disalin.' });
+            Toast().fire({ target, icon: 'success', title: btn.dataset.salinMesej || 'Disalin.' });
         } catch {
-            Toast().fire({ icon: 'error', title: 'Gagal menyalin. Sila salin secara manual.' });
+            Toast().fire({ target, icon: 'error', title: 'Gagal menyalin. Sila salin secara manual.' });
         }
     });
 
@@ -588,7 +589,8 @@
         const buka = e.target.closest('[data-buka-dialog]');
         if (buka) {
             const dialog = document.getElementById(buka.dataset.bukaDialog);
-            if (dialog) bukaDialog(dialog, buka.dataset.isi ? JSON.parse(buka.dataset.isi) : null);
+            // data-perlu-tanda: kekalkan baris yang telah ditanda (borang tidak dikosongkan)
+            if (dialog) bukaDialog(dialog, buka.dataset.isi ? JSON.parse(buka.dataset.isi) : (buka.dataset.perluTanda ? undefined : null));
             return;
         }
         if (e.target.closest('[data-tutup-dialog]')) e.target.closest('dialog')?.close();
@@ -618,6 +620,51 @@
         el.scrollIntoView({ block: 'center', behavior: 'smooth' });
         el.focus({ preventScroll: true });
     };
+
+    /* ---------- Butang yang memerlukan baris ditanda (data-perlu-tanda="id borang") ---------- */
+    document.querySelectorAll('[data-perlu-tanda]').forEach((butang) => {
+        const borang = document.getElementById(butang.dataset.perluTanda);
+        const kira = () => {
+            const n = [...borang.elements].filter((el) => el.type === 'checkbox' && el.checked).length;
+            butang.disabled = n === 0;
+            butang.querySelector('[data-bil-tanda]').textContent = n > 0 ? ` (${n})` : '';
+        };
+        document.addEventListener('change', (e) => { if (e.target.form === borang) kira(); });
+        window.addEventListener('pageshow', kira);
+        kira();
+    });
+
+    /* ---------- Cari & pilih akaun pemohon (input[data-cari-pengguna="url"]) ---------- */
+    document.querySelectorAll('[data-cari-pengguna]').forEach((input) => {
+        const borang = input.form;
+        const hasil = borang.querySelector('[data-hasil-pengguna]');
+        const hantar = borang.querySelector('[data-hantar-pengguna]');
+        const mesej = (t) => { hasil.innerHTML = `<p class="py-6 text-center text-xs text-slate-500">${escHtml(t)}</p>`; };
+        let pemasa;
+        let pengawal;
+        const cari = async () => {
+            const q = input.value.trim();
+            pengawal?.abort();
+            hantar.disabled = true;
+            if (q === '') return mesej('Taip untuk mencari akaun pemohon yang aktif.');
+            pengawal = new AbortController();
+            try {
+                const res = await fetch(`${input.dataset.cariPengguna}?q=${encodeURIComponent(q)}`, { signal: pengawal.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!res.ok || res.redirected) throw new Error();
+                const senarai = await res.json();
+                if (senarai.length === 0) return mesej('Tiada akaun pemohon aktif ditemui.');
+                hasil.innerHTML = senarai.map((u) => `<label class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 ring-1 ring-slate-200 ring-inset hover:bg-slate-50 has-checked:bg-sky-50 has-checked:ring-sky-500">
+                    <input type="radio" name="loid" value="${Number(u.id)}" class="size-4 accent-sky-600">
+                    <span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-slate-900">${escHtml(u.nama || '—')}</span><span class="block truncate text-xs text-slate-500">${escHtml(u.emel)}</span></span>
+                    <span class="text-xs text-slate-500 tabular-nums">ID ${Number(u.id)}</span></label>`).join('');
+            } catch (e) {
+                if (e.name !== 'AbortError') mesej('Carian gagal. Sila muat semula halaman dan cuba lagi.');
+            }
+        };
+        input.addEventListener('input', () => { clearTimeout(pemasa); hantar.disabled = true; pemasa = setTimeout(cari, 350); });
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(pemasa); cari(); } });
+        hasil.addEventListener('change', () => { hantar.disabled = !hasil.querySelector('input:checked'); });
+    });
 
     /* ---------- Ruangan wajib yang masih kosong ---------- */
     const labelMedan = (el) => {

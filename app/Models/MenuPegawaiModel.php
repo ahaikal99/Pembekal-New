@@ -72,6 +72,9 @@ class MenuPegawaiModel extends Model
                 ['id' => 8, 'label' => 'Senarai Syarikat', 'laluan' => 'manager.syarikat', 'kunci' => 'syarikat', 'nota' => 'Direktori pembekal berdaftar', 'ikon' => 'M4 21V7l8-4 8 4v14M9 21v-5h6v5'],
                 ['id' => 9, 'label' => 'Carian', 'laluan' => 'manager.carian', 'kunci' => 'carian', 'ikon' => 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.35-4.35', 'nota' => 'SSM, CIDB, KKM, SPAN'],
             ],
+            'Data' => [
+                ['id' => 26, 'label' => 'Semakan Data', 'laluan' => 'manager.semakandata', 'kunci' => 'semakan-data', 'nota' => 'Senarai data master pembekal', 'ikon' => 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3ZM4 6v12c0 1.7 3.6 3 8 3M4 12c0 1.7 3.6 3 8 3M20 6v5M15 18l2 2 4-4'],
+            ],
             'Pengguna & Sokongan' => [
                 ['id' => 11, 'label' => 'Pengguna', 'laluan' => 'manager.pengguna', 'kunci' => 'pengguna', 'ikon' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', 'nota' => 'Akaun pemohon'],
                 ['id' => 12, 'label' => 'Pegawai', 'laluan' => 'manager.pegawai', 'kunci' => 'pegawai', 'ikon' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0M12 16v5', 'nota' => 'Akaun pegawai'],
