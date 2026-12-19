@@ -131,22 +131,25 @@ if (in_array($status, [PenyemakModel::STATUS_DIBUKA_KEMASKINI, PenyemakModel::ST
 $bilSemakTab  = count(array_filter(KaunterModel::medanSemak(), static fn ($m) => in_array((string) ($lama[$m] ?? ($semak[$m . '_Penyemak'] ?? '')), ['0', '1'], true)));
 $jumlahSemakTab = count(KaunterModel::medanSemak());
 $bilFail      = count(array_filter(PermohonanModel::DOKUMEN, static fn ($d) => trim((string) ($daftar[$d[2]] ?? '')) !== ''));
-$keputusanSaya = $peranan === 'pelulus' ? $keputusanPelulus : $keputusan;
-$tindakanSaya = $boleh || $bolehLulus;
 $semakSiap    = $belumSemak === [] && $bilSemakTab === $jumlahSemakTab;
 // kunci => [tajuk, ikon, keterangan, status (HTML), siap]
+$amaran = '<span class="font-semibold text-amber-600">Menunggu tindakan anda</span>';
 $tabs = [
-    'maklumat'  => ['Maklumat Syarikat', 'M4 21V7l8-4 8 4v14M9 21v-5h6v5M9 10h.01M15 10h.01', 'Latar belakang syarikat, alamat, pemilikan dan rekod projek.', 'Untuk disemak', false],
-    'dokumen'   => ['Dokumen & Pendaftaran', 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5', 'Sijil yang dimuat naik serta pendaftaran KKM, CIDB, SPAN dan Suruhanjaya Tenaga.', $bilFail . ' fail dimuat naik', false],
-    'semak'     => ['Senarai Semak', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11', $boleh ? 'Bandingkan jawapan pemohon dan kaunter, kemudian tandakan semakan penyemak.' : 'Jawapan pemohon, kaunter dan penyemak bagi setiap dokumen sokongan.',
+    'latar'       => ['Maklumat Latar Belakang', 'M4 21V7l8-4 8 4v14M9 21v-5h6v5M9 10h.01M15 10h.01', 'Butiran pendaftaran, alamat dan perhubungan syarikat seperti yang diisi oleh pemohon.', esc((string) ($p['nama_organisasi'] ?? '') ?: 'Untuk disemak'), false],
+    'perniagaan'  => ['Maklumat Perniagaan', 'M3 3v18h18M7 15l4-4 3 3 5-6', 'Kewangan syarikat, pemilik saham, pengarah, projek dan pelanggan utama.', count($senarai['projek']) . ' projek · ' . count($senarai['pengarah']) . ' pengarah', false],
+    'dokumen'     => ['Dokumen', 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5', 'Sijil yang dimuat naik oleh pemohon beserta tarikh sah.', $bilFail . ' fail dimuat naik', false],
+    'pendaftaran' => ['Maklumat Pendaftaran', 'M9 12l2 2 4-4M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', 'Kod bidang KKM, gred CIDB, permit SPAN dan lesen Suruhanjaya Tenaga.', 'KKM ' . count($kkm) . ' · CIDB ' . count($cidb) . ' · SPAN ' . count($span), false],
+    'senarai-semak' => ['Senarai Semak', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11', $boleh ? 'Bandingkan jawapan pemohon dan kaunter, kemudian tandakan semakan penyemak.' : 'Jawapan pemohon, kaunter dan penyemak bagi setiap dokumen sokongan.',
         $semakSiap ? ($boleh ? 'Telah disimpan' : 'Telah disemak') : '<span data-kiraan-tab-semak>' . $bilSemakTab . '</span>/' . $jumlahSemakTab . ' ditanda', $semakSiap],
-    'pihak'     => ['Pihak Ketiga', 'M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'Hasil semakan dengan agensi berkaitan (SSM, KKM, CIDB, SPAN, SPRM).', $pihakKetiga !== [] ? count($pihakKetiga) . ' semakan' : 'Tiada semakan', $pihakKetiga !== []],
-    'keputusan' => ['Keputusan', 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4', $peranan === 'pelulus' ? 'Keputusan penyemak dan keputusan pelulus.' : 'Keputusan semakan: lengkap atau tidak lengkap.',
-        $tindakanSaya ? '<span class="font-semibold text-amber-600">Menunggu tindakan anda</span>' : ($keputusanSaya !== null ? 'Telah dibuat' : 'Belum ada keputusan'), ! $tindakanSaya && $keputusanSaya !== null],
-    'rekod'     => ['Rekod Urusan', 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 6v6l4 2', 'Sejarah tindakan ke atas permohonan ini.', $rekod !== [] ? count($rekod) . ' rekod' : 'Tiada rekod', false],
-];
+    'pihak-ketiga'  => ['Pihak Ketiga', 'M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'Hasil semakan dengan agensi berkaitan (SSM, KKM, CIDB, SPAN, SPRM).', $pihakKetiga !== [] ? count($pihakKetiga) . ' semakan' : 'Tiada semakan', $pihakKetiga !== []],
+    'keputusan'   => ['Keputusan Penyemak', 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4', 'Lengkap: dihantar kepada pelulus. Tidak lengkap: dipulangkan kepada pemohon.',
+        $boleh ? $amaran : ($keputusan !== null ? esc(ucwords(strtolower((string) $keputusan['jenis']))) : 'Belum ada keputusan'), ! $boleh && $keputusan !== null],
+] + (isset($navigasi['pelulus']) ? [
+    'pelulus'     => ['Keputusan Pelulus', 'M9 12l2 2 4-4M12 2l2.4 2.1 3.2-.3.8 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.8 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.8-3.1L2.8 15.5 4 12.5l-1.2-3 2.8-1.6.8-3.1 3.2.3z', $semakanKemaskini ? 'Kemas kini maklumat syarikat berdaftar.' : 'Lulus: pemohon membuat bayaran. Tolak: permohonan ditolak.',
+        $bolehLulus ? $amaran : ($keputusanPelulus !== null ? ($keputusanPelulus['jenis'] === 'LULUS' ? 'Lulus' : 'Tolak') : 'Belum ada keputusan'), ! $bolehLulus && $keputusanPelulus !== null],
+] : []);
 $kunciTab = array_keys($tabs);
-$tabAwal  = $kosong !== [] ? 'semak' : 'maklumat';
+$tabAwal  = $kosong !== [] ? 'senarai-semak' : 'latar';
 $anak = '<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.64l-4.22-4.22a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>';
 $bukaPanel = static function (string $k) use ($tabs, $kunciTab, $tabAwal, $svg): string {
     [$tajukTab, $ikon, $ket] = $tabs[$k];
@@ -247,8 +250,8 @@ $info = [
 
 <!-- ============ Bahagian semakan (navigasi langkah seperti akaun pemohon) ============ -->
 <div id="mula-tab" class="scroll-mt-20"></div>
-<div class="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
-    <aside class="dash-masuk min-w-0 lg:sticky lg:top-24 lg:self-start" style="--d:120ms">
+<div class="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+    <aside class="dash-masuk min-w-0 lg:col-start-1 lg:row-start-1" style="--d:120ms">
         <nav aria-label="Bahagian semakan permohonan" data-tab-kumpulan>
             <div role="tablist" aria-orientation="vertical" class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:rounded-3xl lg:border lg:border-slate-200/80 lg:bg-white lg:p-2.5 lg:shadow-[0_1px_2px_rgba(15,23,42,.04)]">
                 <?php $no = 0; foreach ($tabs as $k => [$lbl, , , $statusTab, $siapTab]): $no++; $aktif = $k === $tabAwal; ?>
@@ -268,11 +271,11 @@ $info = [
         </nav>
     </aside>
 
-    <div class="min-w-0">
-<?= $bukaPanel('maklumat') ?>
+    <div class="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+<?= $bukaPanel('latar') ?>
 <!-- ============ A. Latar belakang ============ -->
-<section id="latar" class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:60ms" aria-labelledby="tajuk-latar">
-    <?= $tajuk('tajuk-latar', 'A', 'Maklumat Latar Belakang', 'Butiran syarikat seperti yang diisi oleh pemohon.') ?>
+<section class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:60ms" aria-labelledby="tajuk-latar">
+    <?= $tajuk('tajuk-latar', 'A', 'Butiran Syarikat') ?>
     <dl class="grid grid-cols-1 gap-x-6 gap-y-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
         <?= $baris('Jenis no. pendaftaran', $teks($p['nama_jenis_pendaftaran'] ?? '')) ?>
         <?= $baris('No. pendaftaran', $teks($roc)) ?>
@@ -302,10 +305,12 @@ $info = [
         <?= $baris('Akaun pemohon', $teks(implode(' · ', array_filter([trim((string) ($p['nama_pemohon'] ?? '')), trim((string) ($p['emel_pemohon'] ?? ''))]))), 'sm:col-span-2') ?>
     </dl>
 </section>
+<?= $tutupPanel('latar') ?>
 
+<?= $bukaPanel('perniagaan') ?>
 <!-- ============ B. Perniagaan ============ -->
-<section id="perniagaan" class="dash-masuk <?= $kad ?> mt-6 scroll-mt-32 overflow-hidden" style="--d:70ms" aria-labelledby="tajuk-perniagaan">
-    <?= $tajuk('tajuk-perniagaan', 'B', 'Maklumat Perniagaan', 'Kewangan, pemilikan dan rekod projek syarikat.') ?>
+<section class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:70ms" aria-labelledby="tajuk-perniagaan">
+    <?= $tajuk('tajuk-perniagaan', 'B', 'Kewangan & Pemilikan') ?>
     <div class="grid grid-cols-2 gap-3 p-5 sm:p-6 lg:grid-cols-4">
         <?php foreach ([
             ['Dagangan tahunan', $wang($perniagaan['DaganganTahunanSyarikat'] ?? ''), 'M3 17l6-6 4 4 8-8M14 7h7v7', 'bg-emerald-50 text-emerald-600'],
@@ -341,12 +346,12 @@ $info = [
     <?php endforeach ?>
 </section>
 
-<?= $tutupPanel('maklumat') ?>
+<?= $tutupPanel('perniagaan') ?>
 
 <?= $bukaPanel('dokumen') ?>
 <!-- ============ C. Dokumen ============ -->
-<section id="dokumen" class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:80ms" aria-labelledby="tajuk-dokumen">
-    <?= $tajuk('tajuk-dokumen', 'C', 'Dokumen Sijil', 'Sijil yang dimuat naik oleh pemohon.') ?>
+<section class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:80ms" aria-labelledby="tajuk-dokumen">
+    <?= $tajuk('tajuk-dokumen', 'C', 'Sijil Dimuat Naik') ?>
     <ul class="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 sm:p-6" role="list">
         <?php foreach (PermohonanModel::DOKUMEN as $j => [$nama, $singkat, $medanFail, $medanTarikh]):
             $fail  = trim((string) ($daftar[$medanFail] ?? ''));
@@ -382,10 +387,12 @@ $info = [
         <?php endforeach ?>
     </ul>
 </section>
+<?= $tutupPanel('dokumen') ?>
 
+<?= $bukaPanel('pendaftaran') ?>
 <!-- ============ D. Pendaftaran ============ -->
-<section id="pendaftaran" class="dash-masuk <?= $kad ?> mt-6 scroll-mt-32 overflow-hidden" style="--d:90ms" aria-labelledby="tajuk-pendaftaran">
-    <?= $tajuk('tajuk-pendaftaran', 'D', 'Maklumat Pendaftaran', 'Kod bidang KKM, CIDB, permit SPAN dan lesen Suruhanjaya Tenaga.') ?>
+<section class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:90ms" aria-labelledby="tajuk-pendaftaran">
+    <?= $tajuk('tajuk-pendaftaran', 'D', 'Pendaftaran Agensi') ?>
     <div>
         <?= $subtajuk('Kod bidang KKM', count($kkm)) ?>
         <?= $jadual(['Kod', 'Bidang'], array_map(static fn (array $r) => ['<span class="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700">' . esc((string) $r['Kod']) . '</span>', esc((string) $r['Bidang'])], $kkm), 'Tiada kod bidang KKM.') ?>
@@ -411,9 +418,9 @@ $info = [
     </div>
 </section>
 
-<?= $tutupPanel('dokumen') ?>
+<?= $tutupPanel('pendaftaran') ?>
 
-<?= $bukaPanel('semak') ?>
+<?= $bukaPanel('senarai-semak') ?>
 <!-- ============ E. Senarai semak ============ -->
 <?php
 $jumlahMedan = count(KaunterModel::medanSemak());
@@ -433,7 +440,7 @@ $warnaBhg   = ['a' => 'bg-sky-500', 'b' => 'bg-violet-500', 'c' => 'bg-amber-500
 <form method="post" action="<?= url_to('manager.penyemak.semak', (int) $p['vid']) ?>" data-semak-kaunter <?= $siap ? 'data-siap' : '' ?> data-simpan="Simpan senarai semak penyemak?" data-sahkan-teks="Semakan boleh dikemas kini semula sebelum keputusan dibuat.">
     <?= csrf_field() ?>
 <?php endif ?>
-    <section id="senarai-semak" class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:100ms" aria-labelledby="tajuk-semak">
+    <section class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:100ms" aria-labelledby="tajuk-semak">
         <?= $tajuk('tajuk-semak', 'E', 'Senarai Semak Dokumen', '', '
             <div class="hidden w-40 shrink-0 sm:block">
                 <p class="text-right text-xs text-slate-500 tabular-nums" aria-live="polite"><span class="font-semibold text-slate-900" data-kiraan-ditanda>' . $bilDitanda . '</span> / ' . $jumlahMedan . ' ditanda</p>
@@ -518,11 +525,11 @@ $warnaBhg   = ['a' => 'bg-sky-500', 'b' => 'bg-violet-500', 'c' => 'bg-amber-500
     </section>
 <?php if ($boleh): ?></form><?php endif ?>
 
-<?= $tutupPanel('semak') ?>
+<?= $tutupPanel('senarai-semak') ?>
 
-<?= $bukaPanel('pihak') ?>
+<?= $bukaPanel('pihak-ketiga') ?>
 <!-- ============ F. Semakan pihak ketiga ============ -->
-<section id="pihak-ketiga" class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:110ms" aria-labelledby="tajuk-pihak">
+<section class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:110ms" aria-labelledby="tajuk-pihak">
     <?= $tajuk('tajuk-pihak', 'F', 'Semakan Pihak Ketiga', '', $boleh ? '<button type="button" data-buka-dialog="dialog-pihak-ketiga" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700">' . $svg('M12 5v14M5 12h14', 'size-3.5', '2.5') . 'Tambah</button>' : '') ?>
     <?php if ($pihakKetiga === []): ?>
         <div class="px-5 py-8 text-center sm:px-6">
@@ -546,7 +553,7 @@ $warnaBhg   = ['a' => 'bg-sky-500', 'b' => 'bg-violet-500', 'c' => 'bg-amber-500
     <?php endif ?>
 </section>
 
-<?= $tutupPanel('pihak') ?>
+<?= $tutupPanel('pihak-ketiga') ?>
 
 <?= $bukaPanel('keputusan') ?>
 <?php
@@ -568,14 +575,14 @@ $butangSimpan = '<button type="submit" class="inline-flex items-center justify-c
 ?>
 
 <!-- ============ G. Keputusan ============ -->
-<section id="keputusan" class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:120ms" aria-labelledby="tajuk-keputusan">
-    <?= $tajuk('tajuk-keputusan', 'G', 'Keputusan Penyemak', $boleh ? 'Lengkap: dihantar kepada pelulus. Tidak lengkap: dipulangkan kepada pemohon.' : '') ?>
+<section class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:120ms" aria-labelledby="tajuk-keputusan">
+    <?= $tajuk('tajuk-keputusan', 'G', $boleh ? 'Buat Keputusan' : 'Keputusan') ?>
     <?php if ($boleh): ?>
         <form method="post" action="<?= url_to('manager.penyemak.keputusan', (int) $p['vid']) ?>" class="grid gap-5 p-5 sm:p-6"
               data-sahkan="Simpan keputusan semakan?" data-sahkan-teks="LENGKAP: dihantar kepada pelulus. TIDAK LENGKAP: dipulangkan kepada pemohon untuk dikemas kini. Keputusan tidak boleh diubah." data-sahkan-butang="Ya, simpan keputusan">
             <?= csrf_field() ?>
             <?php if ($belumSemak !== []): ?>
-                <p class="flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-900 ring-1 ring-amber-200/70"><?= $svg('M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z', 'size-4 shrink-0', '2') ?><span>Simpan senarai semak penyemak (tab <button type="button" data-tab-pergi="semak" class="font-semibold underline underline-offset-2">Senarai Semak</button>) dahulu sebelum membuat keputusan.</span></p>
+                <p class="flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-900 ring-1 ring-amber-200/70"><?= $svg('M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z', 'size-4 shrink-0', '2') ?><span>Simpan senarai semak penyemak (tab <button type="button" data-tab-pergi="senarai-semak" class="font-semibold underline underline-offset-2">Senarai Semak</button>) dahulu sebelum membuat keputusan.</span></p>
             <?php endif ?>
             <?= medan_radio('keputusan', 'Keputusan semakan', ['LENGKAP' => 'Lengkap: hantar kepada pelulus', 'TIDAK LENGKAP' => 'Tidak lengkap: pulangkan kepada pemohon'], '', ['wajib' => true]) ?>
             <?= medan('textarea', 'ulasan', 'Ulasan', '', ['wajib' => true, 'baris' => 3, 'petunjuk' => 'Bagi Tidak Lengkap, nyatakan perkara yang perlu dikemas kini. Ulasan dihantar kepada pemohon melalui emel.', 'attrs' => ['maxlength' => 255]]) ?>
@@ -594,11 +601,13 @@ $butangSimpan = '<button type="submit" class="inline-flex items-center justify-c
         <?= $kosongKad('Tiada keputusan penyemak bagi permohonan ini' . ($status === PenyemakModel::STATUS_DITERIMA ? ' (anda tiada akses Tindakan Penyemak)' : '') . '.', $jam) ?>
     <?php endif ?>
 </section>
+<?= $tutupPanel('keputusan') ?>
 
 <?php if (isset($navigasi['pelulus'])): ?>
+<?= $bukaPanel('pelulus') ?>
 <!-- ============ H. Keputusan pelulus ============ -->
-<section id="pelulus" class="dash-masuk <?= $kad ?> mt-6 scroll-mt-32 overflow-hidden" style="--d:125ms" aria-labelledby="tajuk-pelulus">
-    <?= $tajuk('tajuk-pelulus', 'H', 'Keputusan Pelulus', $semakanKemaskini ? 'Kemas kini maklumat syarikat berdaftar.' : '') ?>
+<section class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:125ms" aria-labelledby="tajuk-pelulus">
+    <?= $tajuk('tajuk-pelulus', 'H', $bolehLulus ? 'Buat Keputusan' : 'Keputusan') ?>
     <?php if ($bolehLulus): ?>
         <form method="post" action="<?= url_to('manager.pelulus.keputusan', (int) $p['vid']) ?>" class="grid gap-5 p-5 sm:p-6"
               data-sahkan="Simpan keputusan pelulus?" data-sahkan-teks="<?= esc($semakanKemaskini ? 'LULUS: kemas kini diterima dan syarikat kekal aktif. TOLAK: dipulangkan kepada syarikat untuk dibetulkan.' : 'LULUS: pemohon perlu membuat bayaran yuran untuk diaktifkan. TOLAK: permohonan ditolak.', 'attr') ?> Keputusan tidak boleh diubah." data-sahkan-butang="Ya, simpan keputusan">
@@ -622,30 +631,34 @@ $butangSimpan = '<button type="submit" class="inline-flex items-center justify-c
         <?= $kosongKad(in_array($status, [PenyemakModel::STATUS_DISEMAK, PenyemakModel::STATUS_SEMAKAN_KEMASKINI], true) ? 'Menunggu keputusan pelulus.' : 'Tiada keputusan pelulus bagi permohonan ini.', $jam) ?>
     <?php endif ?>
 </section>
+<?= $tutupPanel('pelulus') ?>
 <?php endif ?>
 
-<?= $tutupPanel('keputusan') ?>
+    </div>
 
-<?= $bukaPanel('rekod') ?>
-<!-- ============ Rekod urusan ============ -->
-<section id="rekod" class="dash-masuk <?= $kad ?> scroll-mt-32 overflow-hidden" style="--d:130ms" aria-labelledby="tajuk-rekod">
-    <?= $tajuk('tajuk-rekod', isset($navigasi['pelulus']) ? 'I' : 'H', 'Rekod Urusan') ?>
-    <?php if ($rekod === []): ?>
-        <?= $kosongKad('Tiada rekod urusan.', $jam) ?>
+    <!-- ============ Rekod urusan (di bawah navigasi; di bawah kandungan pada skrin kecil) ============ -->
+    <section class="dash-masuk min-w-0 self-start overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,.04)] lg:col-start-1 lg:row-start-2" style="--d:160ms" aria-labelledby="tajuk-rekod">
+        <div class="flex items-center gap-2.5 border-b border-slate-100 px-4 py-3">
+            <span class="grid size-7 place-items-center rounded-lg bg-slate-100 text-slate-500"><?= $svg($jam, 'size-3.5', '2') ?></span>
+            <h2 id="tajuk-rekod" class="flex-1 text-sm font-semibold text-slate-900">Rekod Urusan</h2>
+            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500"><?= count($rekod) ?></span>
+        </div>
+        <?php if ($rekod === []): ?>
+        <p class="px-4 py-6 text-center text-xs text-slate-400">Tiada rekod urusan.</p>
     <?php else: ?>
-        <ol class="relative p-5 sm:p-6">
+        <ol class="relative max-h-[28rem] overflow-y-auto p-4">
             <?php foreach ($rekod as $i => $r):
                 $negatif = in_array($r['jenis'], ['TIDAK LENGKAP', 'TOLAK'], true);
                 $positif = in_array($r['jenis'], ['LENGKAP', 'LULUS', 'SAH TERIMA DOKUMEN'], true);
             ?>
-                <li class="relative flex gap-4 pb-5 last:pb-0">
+                <li class="relative flex gap-3 pb-4 last:pb-0">
                     <?php if ($i < count($rekod) - 1): ?><span class="absolute top-8 bottom-0 left-4 w-px bg-slate-200" aria-hidden="true"></span><?php endif ?>
                     <span class="relative grid size-8 shrink-0 place-items-center rounded-full ring-4 ring-white <?= $negatif ? 'bg-rose-100 text-rose-600' : ($positif ? 'bg-emerald-100 text-emerald-600' : 'bg-sky-100 text-sky-600') ?>">
                         <?= $svg($negatif ? $D['tidak'] : ($positif ? $D['ya'] : 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z'), 'size-3.5', '2.5') ?>
                     </span>
                     <div class="min-w-0 flex-1 pt-1">
                         <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-                            <p class="text-sm font-semibold text-slate-900"><?= esc(PenyemakModel::AKTIVITI[$r['jenis']] ?? ucwords(strtolower((string) $r['jenis']))) ?></p>
+                            <p class="text-[13px] font-semibold text-slate-900"><?= esc(PenyemakModel::AKTIVITI[$r['jenis']] ?? ucwords(strtolower((string) $r['jenis']))) ?></p>
                             <p class="text-[11px] text-slate-400 tabular-nums"><?= esc($tarikh($r['tarikhmasa'], true) ?: '—') ?></p>
                         </div>
                         <p class="text-xs text-slate-500"><?= esc(trim((string) $r['nama_penuh']) ?: '—') ?></p>
@@ -655,10 +668,7 @@ $butangSimpan = '<button type="submit" class="inline-flex items-center justify-c
             <?php endforeach ?>
         </ol>
     <?php endif ?>
-</section>
-
-<?= $tutupPanel('rekod') ?>
-    </div>
+    </section>
 </div>
 
 <?php if ($boleh): ?>
