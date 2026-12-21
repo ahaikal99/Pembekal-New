@@ -140,6 +140,23 @@ final class ManagerSemakanDataTest extends CIUnitTestCase
             $status(['master' => '1', 'status' => '13'])->assertSessionHas('success', '1 rekod ditukar kepada status 13 (Dihantar · Aktif).');
             $this->assertEquals(['status' => 13, 'StatusSyarikat' => 1, 'Lock' => '1'], $baca('master_pembekal', '1'));
 
+            // Tamat tempoh: 99 / 0 / Lock 1 / semalam, bagi baris yang ditanda sahaja
+            $semalam = date('Y-m-d', strtotime('-1 day'));
+            $tamat   = fn (array $d) => $this->withSession(['pegawai' => ['id' => 1, 'role' => 1]])->post('manager/semakan-data/3/tamat-tempoh', $d);
+            $tarikh  = static fn (string $t, string $v): ?string => $db->table($t)->where('vid', $v)->get()->getRow()->TarikhTamat;
+            $tamat([])->assertSessionHas('error');
+            $tamat(['latar' => ['9']])->assertSessionHas('error');
+            $tamat(['master' => '1', 'latar' => ['2']])->assertSessionHas('success', '2 rekod ditamatkan tempoh (tarikh tamat ' . date('d/m/Y', strtotime($semalam)) . ').');
+            foreach ([['master_pembekal', '1'], ['maklumat_latar_belakang', '2']] as [$t, $v]) {
+                $this->assertEquals(['status' => 99, 'StatusSyarikat' => 0, 'Lock' => '1'], $baca($t, $v));
+                $this->assertSame($semalam, $tarikh($t, $v));
+            }
+            $this->assertNull($baca('maklumat_latar_belakang', '1')['status']);
+            $this->assertNull($tarikh('maklumat_latar_belakang', '1'));
+            $db->table('master_pembekal')->where('vid', '1')->update(['TarikhTamat' => '2020-01-31']);
+            $tamat(['master' => '1'])->assertSessionHas('warning');
+            $this->assertSame('2020-01-31', $tarikh('master_pembekal', '1'));   // tarikh asal kekal
+
             $cari = $this->withSession(['pegawai' => ['id' => 1, 'role' => 1]])->get('manager/semakan-data/pengguna?q=U2');
             $this->assertSame([['id' => 20, 'nama' => 'U20', 'emel' => 'u@x.my']], json_decode((string) $cari->getJSON(), true));
         } finally {
@@ -188,7 +205,7 @@ final class ManagerSemakanDataTest extends CIUnitTestCase
             $this->assertSame($data, json_decode(html_entity_decode(strip_tags($m[0]), ENT_QUOTES | ENT_HTML5), true));
         }
         $this->assertSame(3, substr_count($semak, 'type="checkbox" form="borang-user"'));
-        foreach (['Set Semula Status', '99 – Tamat (StatusSyarikat 0, Lock 1)', 'Tetapkan Semula User', 'A. Master Pembekal', 'B. Maklumat Latar Belakang', '2 rekod', 'LAMA', 'NULL', ...SemakanDataModel::LAJUR_SEMAK] as $teks) {
+        foreach (['Tamat Tempoh<span', 'semakan-data/3/tamat-tempoh', 'Set Semula Status', '99 – Tamat (StatusSyarikat 0, Lock 1)', 'Tetapkan Semula User', 'A. Master Pembekal', 'B. Maklumat Latar Belakang', '2 rekod', 'LAMA', 'NULL', ...SemakanDataModel::LAJUR_SEMAK] as $teks) {
             $this->assertStringContainsString($teks, $semak);
         }
         $this->assertStringContainsString('&lt;b&gt;X&lt;/b&gt;</h1>', $semak);

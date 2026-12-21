@@ -12,15 +12,18 @@
  * @var array<string,bool>  $status
  * @var bool                $bolehUbah
  * @var array|null          $dipulangkan ulasan Penyemak / Pelulus (jenis, ulasan, tarikhmasa) jika permohonan dipulangkan
+ * @var bool                $perluBaharui pendaftaran tamat tempoh, menunggu bayaran pembaharuan
  * @var string              $kandungan  HTML bahagian semasa (dijana oleh pengawal)
  */
 $dipulangkan ??= null;
+$perluBaharui ??= false;
 $slugs     = array_keys($bahagian);
 $kedudukan = (int) array_search($slug, $slugs, true);
 $lengkap   = count(array_filter($status));
 $jumlah    = count($bahagian);
 $peratus   = (int) round($lengkap / $jumlah * 100);
 $ikon      = [
+    'pembaharuan'    => 'M4 4v6h6M20 20v-6h-6M5.6 15a7 7 0 0 0 12.7 2M18.4 9A7 7 0 0 0 5.7 7',
     'latar-belakang' => 'M4 21V7l8-4 8 4v14M9 21v-5h6v5M9 10h.01M15 10h.01',
     'perniagaan'     => 'M3 3v18h18M7 15l4-4 3 3 5-6',
     'dokumen'        => 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M12 18v-6m0 0-2.5 2.5M12 12l2.5 2.5',
@@ -40,8 +43,8 @@ ob_start();
         <div class="dash-isi h-full rounded-full <?= $lengkap === $jumlah ? 'bg-emerald-500' : 'bg-sky-500' ?>" style="width: <?= $peratus ?>%; --d: 300ms"></div>
     </div>
     <p class="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500">
-        <span class="size-1.5 rounded-full <?= $dipulangkan !== null ? 'bg-amber-400' : ($bolehUbah ? 'bg-violet-400' : 'bg-sky-500') ?>" aria-hidden="true"></span>
-        <?= esc($dipulangkan !== null ? 'Perlu Kemaskini' : \App\Models\MaklumatLatarBelakangModel::labelStatus($lb['status'] ?? null, $lb['nama_status'] ?? 'Belum Hantar')) ?>
+        <span class="size-1.5 rounded-full <?= $perluBaharui ? 'bg-red-500' : ($dipulangkan !== null ? 'bg-amber-400' : ($bolehUbah ? 'bg-violet-400' : 'bg-sky-500')) ?>" aria-hidden="true"></span>
+        <?= esc($perluBaharui ? 'Telah Tamat Tempoh' : ($dipulangkan !== null ? 'Perlu Kemaskini' : \App\Models\MaklumatLatarBelakangModel::labelStatus($lb['status'] ?? null, $lb['nama_status'] ?? 'Belum Hantar'))) ?>
     </p>
     <a href="<?= url_to('pemohon.permohonan.cetak', $vid) ?>" target="_blank" rel="noopener"
        class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700">
@@ -57,7 +60,12 @@ ob_start();
     'tambahan'   => $kemajuan,
 ], ['saveData' => false]) ?>
 
-<?php if (! $bolehUbah && $slug !== 'akuan'): ?>
+<?php if ($perluBaharui && $slug !== 'pembaharuan'): ?>
+    <div class="dash-masuk mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-red-50 px-5 py-4 ring-1 ring-red-200" style="--d:80ms" role="alert">
+        <p class="text-sm text-red-900"><span class="font-semibold">Pendaftaran telah tamat tempoh.</span> Maklumat boleh dikemas kini selepas bayaran pembaharuan dibuat.</p>
+        <a href="<?= url_to('pemohon.bayaran', $vid) ?>" class="inline-flex items-center rounded-xl bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700">Bayar Pembaharuan</a>
+    </div>
+<?php elseif (! $perluBaharui && ! $bolehUbah && $slug !== 'akuan'): ?>
     <div class="dash-masuk mt-6 flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4" style="--d:80ms" role="status">
         <svg class="mt-0.5 size-5 shrink-0 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         <p class="text-sm text-sky-900"><span class="font-semibold">Mod paparan sahaja.</span> Permohonan ini telah dihantar dan maklumat tidak boleh diubah.</p>
@@ -113,7 +121,7 @@ ob_start();
                             </span>
                             <span class="min-w-0 leading-tight">
                                 <span class="block text-sm font-semibold whitespace-nowrap <?= $aktif ? 'text-sky-900' : 'text-slate-800' ?> lg:whitespace-normal"><?= esc($tajuk) ?></span>
-                                <span class="mt-0.5 block text-xs <?= $siap ? 'text-emerald-600' : 'text-slate-400' ?>"><?= $s === 'akuan' ? ($siap ? 'Dihantar' : 'Belum dihantar') : ($siap ? 'Lengkap' : 'Belum lengkap') ?></span>
+                                <span class="mt-0.5 block text-xs <?= $siap ? 'text-emerald-600' : ($s === 'pembaharuan' ? 'font-semibold text-red-600' : 'text-slate-400') ?>"><?= $s === 'akuan' ? ($siap ? 'Dihantar' : 'Belum dihantar') : ($s === 'pembaharuan' ? ($siap ? 'Telah dibayar' : 'Belum dibayar') : ($siap ? 'Lengkap' : 'Belum lengkap')) ?></span>
                             </span>
                         </a>
                     </li>

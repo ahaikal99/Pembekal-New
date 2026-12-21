@@ -2,15 +2,16 @@
 
 namespace App\Models;
 
+use App\Libraries\StatusPermohonan;
 use CodeIgniter\Model;
 use RuntimeException;
 
 /**
- * Bayaran yuran pendaftaran baharu (jadual `bilyuran`, dikongsi dengan sistem lama) dan
+ * Bayaran yuran pendaftaran baharu & pembaharuan (jadual `bilyuran`, dikongsi dengan sistem lama) dan
  * pengaktifan pendaftaran selepas bayaran: status 5 Telah Diluluskan -> 6 Aktif.
  *
- * Syarikat lama yang tamat tempoh juga berstatus 5 tetapi sudah mempunyai No. Sijil; mereka
- * perlu melalui pembaharuan, jadi bayaran di sini hanya bagi permohonan yang BELUM ada No. Sijil.
+ * Pembaharuan (Jenis 2) dibayar SEBELUM kemas kini & hantar: tamat tempoh -> 7 Kemaskini (Pembaharuan).
+ * Syarikat lama yang tamat tempoh mungkin masih berstatus 5 / 6 tetapi sudah mempunyai No. Sijil.
  *
  * Jadual MyISAM (tiada transaksi): pengesahan & penjanaan No. Sijil dilindungi GET_LOCK
  * (kunci yang sama dengan sistem lama), dan boleh diulang dengan selamat jika terputus.
@@ -24,6 +25,7 @@ class BayaranModel extends Model
     protected $allowedFields = [];
 
     public const JENIS_BAHARU    = 1;
+    public const JENIS_PEMBAHARUAN = 2;
     public const STATUS_BERJAYA  = '00';
     public const STATUS_GAGAL    = '99';
     public const TEMPOH_TAHUN    = 3;
@@ -41,6 +43,34 @@ class BayaranModel extends Model
             && trim((string) ($r['NoSijil'] ?? '')) === '';
     }
 
+    /**
+     * Pendaftaran telah tamat tempoh dan perlu bayaran pembaharuan? Status 99, atau rekod lama (5 / 6)
+     * yang ada No. Sijil dan tarikh tamatnya telah lepas. StatusSyarikat negatif (kod khas sistem lama) tidak terlibat.
+     */
+    public static function perluBaharui(array $r): bool
+    {
+        if ((int) ($r['StatusSyarikat'] ?? 0) < 0) {
+            return false;
+        }
+        $status = (int) ($r['status'] ?? 0);
+        $tamat  = substr((string) ($r['TarikhTamat'] ?? ''), 0, 10);
+
+        return $status === StatusPermohonan::TAMAT_TEMPOH
+            || (in_array($status, [StatusPermohonan::DILULUSKAN, StatusPermohonan::AKTIF], true)
+                && trim((string) ($r['NoSijil'] ?? '')) !== ''
+                && $tamat > '1000-01-01' && $tamat < date('Y-m-d'));
+    }
+
+    /** Jenis bil yang perlu dibayar bagi permohonan ini, atau null. */
+    public static function jenisPerluBayar(array $r): ?int
+    {
+        return match (true) {
+            self::perluBayar($r)   => self::JENIS_BAHARU,
+            self::perluBaharui($r) => self::JENIS_PEMBAHARUAN,
+            default                => null,
+        };
+    }
+
     /** Bil milik pengguna, atau null. */
     public function bil(int $bid, int $loid): ?array
     {
@@ -52,6 +82,23 @@ class BayaranModel extends Model
     {
         return $this->db->table('bilyuran')
             ->where('vid', $vid)->where('Jenis', self::JENIS_BAHARU)->where('status', self::STATUS_BERJAYA)
+            ->orderBy('bid', 'DESC')->get(1)->getRowArray() ?: null;
+    }
+
+    /**
+     * Bil pembaharuan yang telah dibayar bagi tempoh tamat semasa (peraturan sistem lama: dibayar
+     * pada / selepas TarikhTamat), atau null. Bil pembaharuan terdahulu tidak dikira.
+     */
+    public function bilPembaharuanDibayar(array $lb): ?array
+    {
+        $tamat = substr((string) ($lb['TarikhTamat'] ?? ''), 0, 10);
+        if ($tamat <= '1000-01-01') {
+            return null;
+        }
+
+        return $this->db->table('bilyuran')
+            ->where('vid', (int) $lb['vid'])->where('Jenis', self::JENIS_PEMBAHARUAN)->where('status', self::STATUS_BERJAYA)
+            ->where('TarikhMasa >=', $tamat)
             ->orderBy('bid', 'DESC')->get(1)->getRowArray() ?: null;
     }
 
@@ -75,8 +122,23 @@ class BayaranModel extends Model
         return array_map('intval', array_column($rows, 'bid', 'vid'));
     }
 
-    /** Cipta bil yuran pendaftaran, atau guna semula bil yang belum dibayar. @return int bid */
-    public function sediakanBil(array $lb, float $caj): int
+    /**
+     * Sejarah pembayaran pengguna: bil yang berjaya atau gagal, terbaharu dahulu. Bil yang belum
+     * dibayar tidak disertakan. Bil gagal yang dibayar semula ialah baris yang sama.
+     *
+     * @return list<array>
+     */
+    public function sejarah(int $loid): array
+    {
+        return $this->db->table('bilyuran')
+            ->select('bid, vid, NamaSyarikat, NoRujukan, Jenis, Caj, status, NoResit, COALESCE(TarikhMasa, Tarikh) AS masa', false)
+            ->where('loid', $loid)->whereIn('status', [self::STATUS_BERJAYA, self::STATUS_GAGAL])
+            ->orderBy('masa', 'DESC')->orderBy('bid', 'DESC')
+            ->get()->getResultArray();
+    }
+
+    /** Cipta bil yuran pendaftaran / pembaharuan, atau guna semula bil yang belum dibayar. @return int bid */
+    public function sediakanBil(array $lb, float $caj, int $jenis = self::JENIS_BAHARU): int
     {
         $data = [
             'loid'         => (int) $lb['loid'],
@@ -86,7 +148,7 @@ class BayaranModel extends Model
             'NoROC'        => $lb['NoROC'],
             'Email'        => $lb['Email'],
             'Nama'         => $lb['NamaPegawai'],
-            'Jenis'        => self::JENIS_BAHARU,
+            'Jenis'        => $jenis,
             'Tahun'        => date('Y'),
             'Tempoh'       => (string) self::TEMPOH_TAHUN,
             'Caj'          => $caj,
@@ -94,7 +156,7 @@ class BayaranModel extends Model
         ];
 
         $lama = $this->db->table('bilyuran')->select('bid')
-            ->where('vid', (int) $lb['vid'])->where('Jenis', self::JENIS_BAHARU)
+            ->where('vid', (int) $lb['vid'])->where('Jenis', $jenis)
             ->groupStart()->where('status', null)->orWhere('status <>', self::STATUS_BERJAYA)->groupEnd()
             ->orderBy('bid', 'DESC')->get(1)->getRowArray();
         if ($lama !== null) {
@@ -123,20 +185,75 @@ class BayaranModel extends Model
     {
         return $this->denganKunci(function () use ($bid, $vid, $noResit): string {
             $masa = time();
-            $this->belumDibayar($bid)->where('vid', $vid)->update([
-                'status'      => self::STATUS_BERJAYA,
-                'Tarikh'      => date('Y-m-d H:i:s', $masa),
-                'TarikhMasa'  => date('Y-m-d H:i:s', $masa),
-                'fpxTime'     => date('YmdHis', $masa),
-                'NoResit'     => $noResit,
-                'TransaksiID' => $noResit,
-                'Tahun'       => date('Y', $masa),
-                'Mula'        => date('Y-m-d', $masa),
-                'Tamat'       => self::tarikhTamat($masa),
-            ]);
+            $this->tandaBerjaya($bid, $vid, $noResit, $masa, date('Y-m-d', $masa), self::tarikhTamat($masa));
 
             return $this->aktifkanDanRekod($vid);
         });
+    }
+
+    /**
+     * Sahkan bayaran pembaharuan dan buka permohonan untuk dikemas kini (status 7).
+     * Syarat panggilan sama seperti sahkanBayaran(). Tempoh sah belum diketahui sehingga
+     * pembaharuan diluluskan, jadi Mula / Tamat bil dibiarkan kosong.
+     */
+    public function sahkanPembaharuan(int $bid, int $vid, string $noResit): void
+    {
+        $this->denganKunci(function () use ($bid, $vid, $noResit): string {
+            $this->tandaBerjaya($bid, $vid, $noResit, time(), null, null);
+
+            return $this->bukaPembaharuan($bid, $vid);
+        });
+    }
+
+    /** Buka pembaharuan yang bilnya telah dibayar tetapi prosesnya terputus. */
+    public function bukaPembaharuanSemula(int $bid, int $vid): void
+    {
+        $this->denganKunci(fn (): string => $this->bukaPembaharuan($bid, $vid));
+    }
+
+    /**
+     * Status 7, StatusSyarikat 0, Lock 0 dan senarai semak dikosongkan (jawapan pemohon serta tanda
+     * Kaunter & Penyemak bagi kitaran lalu). Dipanggil dalam kunci sahaja; maklumat_latar_belakang
+     * dikemas kini terakhir supaya boleh diulang jika terputus.
+     */
+    private function bukaPembaharuan(int $bid, int $vid): string
+    {
+        $bil = $this->db->table('bilyuran')->where('bid', $bid)->where('vid', $vid)
+            ->where('Jenis', self::JENIS_PEMBAHARUAN)->where('status', self::STATUS_BERJAYA)->get()->getRowArray();
+        if ($bil === null) {
+            throw new RuntimeException("Tiada bayaran pembaharuan disahkan bagi vid {$vid}.");
+        }
+        $lb = $this->db->table('maklumat_latar_belakang')->select('status, StatusSyarikat, NoSijil, TarikhTamat')->where('vid', $vid)->get()->getRowArray();
+        if ($lb === null || ((int) $lb['status'] !== StatusPermohonan::BAHARU_KEMASKINI && ! self::perluBaharui($lb))) {
+            throw new RuntimeException("Permohonan vid {$vid} tidak menunggu bayaran pembaharuan.");
+        }
+
+        if ((int) $lb['status'] !== StatusPermohonan::BAHARU_KEMASKINI) {
+            $tanda = array_diff($this->db->getFieldNames('maklumat_semak'), ['vsid', 'vid']);
+            $this->db->table('maklumat_semak')->where('vid', (string) $vid)->update(array_fill_keys($tanda, null));
+
+            $data = ['status' => StatusPermohonan::BAHARU_KEMASKINI, 'StatusSyarikat' => 0, 'Lock' => '0'];
+            $this->db->table('master_pembekal')->where('vid', (string) $vid)->update($data);
+            $this->db->table('maklumat_latar_belakang')->where('vid', $vid)->update($data);
+        }
+        $this->rekodBayaran($bil, StatusPermohonan::BAHARU_KEMASKINI);
+
+        return '';
+    }
+
+    private function tandaBerjaya(int $bid, int $vid, string $noResit, int $masa, ?string $mula, ?string $tamat): void
+    {
+        $this->belumDibayar($bid)->where('vid', $vid)->update([
+            'status'      => self::STATUS_BERJAYA,
+            'Tarikh'      => date('Y-m-d H:i:s', $masa),
+            'TarikhMasa'  => date('Y-m-d H:i:s', $masa),
+            'fpxTime'     => date('YmdHis', $masa),
+            'NoResit'     => $noResit,
+            'TransaksiID' => $noResit,
+            'Tahun'       => date('Y', $masa),
+            'Mula'        => $mula,
+            'Tamat'       => $tamat,
+        ]);
     }
 
     /** Aktifkan permohonan yang bilnya telah dibayar tetapi pengaktifan terputus. */
@@ -148,15 +265,15 @@ class BayaranModel extends Model
     private function aktifkanDanRekod(int $vid): string
     {
         $noSijil = $this->aktifkan($vid);
-        $this->rekodBayaran($vid);
+        $this->rekodBayaran($this->bilDibayar($vid), PelulusModel::STATUS_AKTIF);
 
         return $noSijil;
     }
 
     /** Rekod bayaran dalam hantar_permohonan (rekod urusan), sekali bagi setiap bil. */
-    private function rekodBayaran(int $vid): void
+    private function rekodBayaran(array $bil, int $status): void
     {
-        $bil     = $this->bilDibayar($vid);
+        $vid     = (int) $bil['vid'];
         $jawatan = $this->db->table('maklumat_latar_belakang')->select('Jawatan')->where('vid', $vid)->get()->getRowArray()['Jawatan'] ?? '';
         $ulasan  = 'No. resit ' . ($bil['NoResit'] ?: '-') . ' (bil ' . $bil['bid'] . '), RM ' . number_format((float) $bil['Caj'], 2);
 
@@ -172,7 +289,7 @@ class BayaranModel extends Model
             'jawatan'    => (string) $jawatan,
             'jenis'      => self::JENIS_REKOD,
             'ulasan'     => $ulasan,
-            'status'     => PelulusModel::STATUS_AKTIF,
+            'status'     => $status,
             'tarikhmasa' => $bil['TarikhMasa'] ?: date('Y-m-d H:i:s'),
         ]);
     }

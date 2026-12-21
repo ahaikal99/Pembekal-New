@@ -11,7 +11,15 @@
  */
 $bulan  = ['', 'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
 $masa   = static fn (?string $t): string => ($t && ! str_starts_with($t, '0000') && $ts = strtotime($t)) ? date('j', $ts) . ' ' . $bulan[(int) date('n', $ts)] . ' ' . date('Y', $ts) . ', ' . date('g:i a', $ts) : '';
-$dihantar = ! $bolehUbah;
+$perluBaharui ??= false;
+$dihantar = ! $bolehUbah && ! $perluBaharui;
+// Pembaharuan: bayar dahulu; penghantaran (7 -> 8) belum dibina
+$notisBaharui = match (true) {
+    $perluBaharui => ['Bayaran pembaharuan diperlukan', 'Buat bayaran pembaharuan dahulu. Selepas itu, maklumat syarikat boleh dikemas kini.'],
+    ! $dihantar && $belumLengkap === [] && (int) ($lb['status'] ?? 0) === \App\Libraries\StatusPermohonan::BAHARU_KEMASKINI
+                  => ['Maklumat telah lengkap', 'Penghantaran permohonan pembaharuan belum dibuka. Maklumat anda telah disimpan.'],
+    default       => null,
+};
 $perluKaunter = (int) ($lb['status'] ?? 0) <= 1; // dihantar semula selepas dipulangkan: terus kepada Penyemak
 ?>
 <?php if ($dihantar): ?>
@@ -54,6 +62,13 @@ $perluKaunter = (int) ($lb['status'] ?? 0) <= 1; // dihantar semula selepas dipu
         </div>
     </section>
 
+<?php elseif ($notisBaharui !== null): ?>
+    <!-- ============ Pembaharuan ============ -->
+    <section class="kad px-6 py-8 text-center sm:px-10">
+        <h3 class="text-lg font-bold text-slate-900"><?= esc($notisBaharui[0]) ?></h3>
+        <p class="mt-1 text-sm text-slate-500"><?= esc($notisBaharui[1]) ?></p>
+    </section>
+
 <?php elseif ($belumLengkap !== []): ?>
     <!-- ============ Belum boleh dihantar ============ -->
     <section class="kad overflow-hidden">
@@ -67,7 +82,7 @@ $perluKaunter = (int) ($lb['status'] ?? 0) <= 1; // dihantar semula selepas dipu
             </div>
         </header>
         <ul class="divide-y divide-slate-100" role="list">
-            <?php foreach (array_slice($bahagian, 0, 5, true) as $s => [$tajuk]): ?>
+            <?php foreach (array_diff_key($bahagian, ['pembaharuan' => 0, 'akuan' => 0]) as $s => [$tajuk]): ?>
                 <?php $siap = ! in_array($s, $belumLengkap, true); ?>
                 <li>
                     <a href="<?= url_to('pemohon.permohonan.bahagian', $vid, $s) ?>" class="group flex items-center gap-4 px-6 py-3.5 transition hover:bg-slate-50 sm:px-8">
@@ -144,6 +159,6 @@ $perluKaunter = (int) ($lb['status'] ?? 0) <= 1; // dihantar semula selepas dipu
 
 <?= view('pemohon/permohonan/_tindakan', [
     'vid' => $vid, 'slug' => $slug, 'bahagian' => $bahagian, 'bolehUbah' => $bolehUbah,
-    'borang' => (! $dihantar && $belumLengkap === []) ? 'borang-bahagian' : null,
+    'borang' => (! $dihantar && $notisBaharui === null && $belumLengkap === []) ? 'borang-bahagian' : null,
     'labelSimpan' => 'Hantar Permohonan',
 ], ['saveData' => false]) ?>

@@ -152,11 +152,11 @@ class SemakanDataModel extends Model
     }
 
     /**
-     * Set status, StatusSyarikat & Lock satu rekod. Bersyarat pada status lama supaya
+     * Set status, StatusSyarikat & Lock (dan TarikhTamat bagi tamat tempoh) satu rekod. Bersyarat pada status lama supaya
      * perubahan serentak (cth. keputusan Penyemak) tidak ditindih.
      *
      * @param 'master_pembekal'|'maklumat_latar_belakang'           $jadual
-     * @param array{status:int, StatusSyarikat:int, Lock:string} $baharu
+     * @param array{status:int, StatusSyarikat:int, Lock:string, TarikhTamat?:string} $baharu
      */
     public function setStatus(string $jadual, int $kunci, ?int $lama, array $baharu): bool
     {

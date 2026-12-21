@@ -3,6 +3,7 @@
 namespace App\Controllers\Manager;
 
 use App\Libraries\LogSistem;
+use App\Libraries\StatusPermohonan;
 use App\Models\SemakanDataModel;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -145,25 +146,80 @@ class SemakanData extends ManagerController
         }
 
         $baharu = ['status' => (int) $kod, 'StatusSyarikat' => $pilihan['StatusSyarikat'], 'Lock' => $pilihan['Lock']];
-        $ubah   = $gagal = [];
+
+        return $this->tukarStatus(
+            $model, $kembali, $baris, $baharu, 'Set Semula Status', (int) $pegawai['id'],
+            'ditukar kepada status ' . (int) $kod . ' (' . $pilihan['label'] . ').',
+            'Tiada perubahan. Rekod yang ditanda sudah berstatus ' . $pilihan['label'] . '.',
+        );
+    }
+
+    /** Tamatkan tempoh baris yang ditanda: status 99, StatusSyarikat 0, Lock 1 dan TarikhTamat semalam. */
+    public function tamatTempoh(string $id): RedirectResponse
+    {
+        $pegawai = $this->wajibMenu(self::MENU);
+        $model   = model(SemakanDataModel::class);
+        $rekod   = $model->cari((int) $id);
+        if ($rekod === null) {
+            return redirect()->route('manager.semakandata')->with('warning', 'Rekod tidak ditemui.');
+        }
+        $kembali = redirect()->route('manager.semakandata.semak', [(int) $id]);
+
+        $baris = $this->barisDitanda($model, $rekod);
+        if ($baris === []) {
+            return $kembali->with('error', 'Sila tandakan sekurang-kurangnya satu rekod.');
+        }
+
+        $semalam = date('Y-m-d', strtotime('-1 day'));
+        $baharu  = ['status' => StatusPermohonan::TAMAT_TEMPOH, 'StatusSyarikat' => 0, 'Lock' => '1', 'TarikhTamat' => $semalam];
+        // Rekod yang sudah tamat tempoh mengekalkan tarikh tamat asalnya
+        $baris = array_filter($baris, static function (array $b) use ($semalam): bool {
+            $r     = $b[2];
+            $tamat = (string) $r['TarikhTamat'];
+
+            return ! ((int) $r['status'] === StatusPermohonan::TAMAT_TEMPOH && (string) $r['StatusSyarikat'] === '0' && (string) $r['Lock'] === '1'
+                && $tamat > '1000-01-01' && $tamat <= $semalam);
+        });
+
+        return $this->tukarStatus(
+            $model, $kembali, $baris, $baharu, 'Tamat Tempoh', (int) $pegawai['id'],
+            'ditamatkan tempoh (tarikh tamat ' . date('d/m/Y', strtotime($semalam)) . ').',
+            'Tiada perubahan. Rekod yang ditanda sudah tamat tempoh.',
+        );
+    }
+
+    /**
+     * Kemas kini status baris yang ditanda, rekod dalam Log Sistem dan pulangkan mesej keputusan.
+     *
+     * @param array<array{0:string, 1:int, 2:array}> $baris
+     * @param array<string, int|string>              $baharu lajur => nilai baharu
+     */
+    private function tukarStatus(SemakanDataModel $model, RedirectResponse $kembali, array $baris, array $baharu, string $tindakan, int $idPegawai, string $berjaya, string $tiadaUbah): RedirectResponse
+    {
+        $ubah = $gagal = [];
         foreach ($baris as [$jadual, $kunci, $r]) {
-            $lama = $r['status'] === null ? null : (int) $r['status'];
-            if ($lama === $baharu['status'] && (int) $r['StatusSyarikat'] === $baharu['StatusSyarikat'] && (string) $r['Lock'] === $baharu['Lock']) {
+            $lama    = $r['status'] === null ? null : (int) $r['status'];
+            $butiran = ['jadual' => $jadual, 'vid' => (int) $r['vid']];
+            $sama    = true;
+            foreach ($baharu as $lajur => $nilai) {
+                $butiran[$lajur . '_lama'] = $r[$lajur];
+                $sama = $sama && $r[$lajur] !== null && (string) $r[$lajur] === (string) $nilai;
+            }
+            if ($sama) {
                 continue;
             }
-            $butiran = ['jadual' => $jadual, 'vid' => (int) $r['vid'], 'status_lama' => $lama, 'StatusSyarikat_lama' => $r['StatusSyarikat'], 'Lock_lama' => $r['Lock']];
             $model->setStatus($jadual, $kunci, $lama, $baharu) ? $ubah[] = $butiran : $gagal[] = $butiran;
         }
         if ($ubah === [] && $gagal === []) {
-            return $kembali->with('warning', 'Tiada perubahan. Rekod yang ditanda sudah berstatus ' . $pilihan['label'] . '.');
+            return $kembali->with('warning', $tiadaUbah);
         }
 
-        LogSistem::catat('Set Semula Status', 'Semakan Data', ['baharu' => $baharu, 'diubah' => $ubah, 'gagal' => $gagal], (int) $pegawai['id'], $gagal === [] ? 'success' : 'failed');
+        LogSistem::catat($tindakan, 'Semakan Data', ['baharu' => $baharu, 'diubah' => $ubah, 'gagal' => $gagal], $idPegawai, $gagal === [] ? 'success' : 'failed');
         if ($gagal !== []) {
             return $kembali->with('error', count($ubah) . ' rekod dikemas kini, ' . count($gagal) . ' rekod gagal kerana datanya telah berubah. Sila semak semula.');
         }
 
-        return $kembali->with('success', count($ubah) . ' rekod ditukar kepada status ' . (int) $kod . ' (' . $pilihan['label'] . ').');
+        return $kembali->with('success', count($ubah) . ' rekod ' . $berjaya);
     }
 
     /**

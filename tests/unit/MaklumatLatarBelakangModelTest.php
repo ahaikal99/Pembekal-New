@@ -34,7 +34,7 @@ final class MaklumatLatarBelakangModelTest extends CIUnitTestCase
         }
 
         // Dipulangkan oleh pelulus selepas ulasan penyemak; syarikat pembaharuan & tamat tempoh
-        foreach ([[7, 4, null], [8, 8, '2020-0002-A'], [9, 99, '2020-0003-A']] as [$vid, $status, $sijil]) {
+        foreach ([[7, 4, null], [8, 8, '2020-0002-A'], [9, 99, '2020-0003-A'], [10, 7, '2020-0004-A']] as [$vid, $status, $sijil]) {
             $db->table('maklumat_latar_belakang')->insert(['vid' => $vid, 'loid' => 5, 'NoRujukan' => 'B-' . $vid, 'NamaSyarikat' => 'S' . $vid, 'status' => $status, 'NoSijil' => $sijil, 'StatusSyarikat' => 0, 'TarikhPendaftaran' => '2026-12-01']);
         }
         $db->table('hantar_permohonan')->insertBatch([
@@ -50,6 +50,8 @@ final class MaklumatLatarBelakangModelTest extends CIUnitTestCase
         $this->assertSame(['bayaran', 'tamat'], [$item[5]['keadaan'], $item[6]['keadaan']]);
         $this->assertSame(['penyemak', 'pelulus', 'Daripada pelulus', 'Perlu Kemaskini'], [$item[1]['ulasan_oleh'], $item[7]['ulasan_oleh'], $item[7]['ulasan'], $item[7]['status_label']]);
         $this->assertSame(['proses', 'tamat', 'Telah Tamat Tempoh'], [$item[8]['keadaan'], $item[9]['keadaan'], $item[9]['status_label']]);
+        $this->assertSame([true, false, false], [$item[9]['perlu_baharui'], $item[5]['perlu_baharui'], $item[10]['perlu_baharui']]);
+        $this->assertSame(['kemaskini', 0, null], [$item[10]['keadaan'], $item[10]['langkah'], $item[10]['ulasan']]);
         // Telah dihantar semula: ulasan lama tidak lagi dipaparkan
         $this->assertSame(['proses', null], [$item[2]['keadaan'], $item[2]['ulasan']]);
     }

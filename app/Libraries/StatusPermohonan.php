@@ -10,7 +10,7 @@ namespace App\Libraries;
  *                3 -pelulus-> 5 (lulus) | 4 (tolak);  4 -hantar semula-> 2;  5 -bayar-> 6
  *   AKTIF        6 -dibuka-> 12 -hantar-> 13 -pelulus-> 6 (lulus) | 12 (tolak)
  *   TAMAT        6 -tarikh tamat-> 99
- *   PEMBAHARUAN  7 hingga 11: label sahaja, aliran belum dibina
+ *   PEMBAHARUAN  99 -bayar-> 7;  8 hingga 11: label sahaja, penghantaran & semakan belum dibina
  *
  * Nota: sistem lama (Pembekal-main) masih memakai 7 Tamat Tempoh, 8 Ditolak, 9 Dibuka Kemas Kini
  * dan 10 Semakan Kemas Kini.

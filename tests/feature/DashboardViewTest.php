@@ -61,7 +61,7 @@ final class DashboardViewTest extends CIUnitTestCase
             $this->item(['vid' => 3, 'nama_syarikat' => 'Kuantan Kimia Rawatan Sdn. Bhd.', 'kategori' => 'Pembekal/Pengilang', 'kategori_kod' => 'C', 'keadaan' => 'proses', 'langkah' => 2, 'status_kod' => 2, 'status_label' => 'Semakan Selesai (Proses Kelulusan)']),
             $this->item(['vid' => 4, 'nama_syarikat' => 'Temerloh Jurutera Awam', 'keadaan' => 'kemaskini', 'langkah' => 1, 'ulasan_oleh' => 'penyemak', 'status_kod' => 4, 'status_label' => 'Ditolak',
                 'ulasan' => 'Sijil SSM telah tamat tempoh', 'ulasan_tarikh' => '2026-12-19']),
-            $this->item(['vid' => 5, 'nama_syarikat' => 'Bentong Bekalan Am', 'kategori' => 'Kontraktor & Pembekal', 'kategori_kod' => 'E', 'keadaan' => 'tamat', 'langkah' => 4, 'status_kod' => 5, 'status_label' => 'Terima Hardcopy (Permohonan) / Selesai', 'tarikh_tamat' => '2024-03-01']),
+            $this->item(['vid' => 5, 'nama_syarikat' => 'Bentong Bekalan Am', 'kategori' => 'Kontraktor & Pembekal', 'kategori_kod' => 'E', 'keadaan' => 'tamat', 'langkah' => 4, 'status_kod' => 5, 'status_label' => 'Terima Hardcopy (Permohonan) / Selesai', 'tarikh_tamat' => '2024-03-01', 'perlu_baharui' => true]),
             $this->item(['vid' => 7, 'keadaan' => 'bayaran', 'langkah' => 3, 'status_kod' => 5, 'status_label' => 'Telah Diluluskan']),
             $this->item(['vid' => 6, 'nama_syarikat' => 'Raub Teknik Enterprise', 'keadaan' => 'draf', 'langkah' => 0, 'status_kod' => 0, 'status_label' => 'Belum Hantar']),
         ]);
@@ -73,6 +73,9 @@ final class DashboardViewTest extends CIUnitTestCase
         $this->assertStringContainsString('Perlu Kemaskini', $html);
         $this->assertSame(1, substr_count($html, 'href="' . url_to('pemohon.bayaran', 7) . '"'));
         $this->assertSame(1, substr_count($html, 'Buat Bayaran'));
+        $this->assertSame(1, substr_count($html, 'href="' . url_to('pemohon.bayaran', 5) . '"'));
+        $this->assertSame(1, substr_count($html, 'Bayar Pembaharuan'));
+        $this->assertSame(1, substr_count($html, 'border-red-300'));
         $this->assertStringContainsString('Ulasan penyemak', $html);
         $this->assertStringContainsString('Sijil SSM telah tamat tempoh', $html);
         $this->assertStringNotContainsString('Ditolak', $html);

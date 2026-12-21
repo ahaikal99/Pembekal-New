@@ -62,7 +62,8 @@ $routes->group('public', ['filter' => 'pemohon'], static function (RouteCollecti
     // Sijil akuan pendaftaran (syarikat aktif sahaja)
     $routes->get('sijil/(:num)', 'Pemohon\Sijil::cetak/$1', ['as' => 'pemohon.sijil.cetak']);
 
-    // Bayaran yuran pendaftaran (permohonan diluluskan, status 5)
+    // Bayaran yuran pendaftaran (status 5) & pembaharuan (tamat tempoh)
+    $routes->get('bayaran', 'Pemohon\Bayaran::sejarah', ['as' => 'pemohon.bayaran.sejarah']);
     $routes->get('bayaran/(:num)', 'Pemohon\Bayaran::index/$1', ['as' => 'pemohon.bayaran']);
     $routes->post('bayaran/(:num)', 'Pemohon\Bayaran::mula/$1', ['as' => 'pemohon.bayaran.mula']);
     $routes->get('bayaran/simulasi/(:num)', 'Pemohon\Bayaran::simulasi/$1', ['as' => 'pemohon.bayaran.simulasi']);
@@ -150,6 +151,7 @@ $routes->group('manager', ['filter' => 'manager'], static function (RouteCollect
     $routes->get('semakan-data/pengguna', 'Manager\SemakanData::cariPengguna', ['as' => 'manager.semakandata.pengguna']);
     $routes->post('semakan-data/(:num)/pengguna', 'Manager\SemakanData::tetapkanPengguna/$1', ['as' => 'manager.semakandata.tetapkan']);
     $routes->post('semakan-data/(:num)/status', 'Manager\SemakanData::setStatus/$1', ['as' => 'manager.semakandata.status']);
+    $routes->post('semakan-data/(:num)/tamat-tempoh', 'Manager\SemakanData::tamatTempoh/$1', ['as' => 'manager.semakandata.tamat']);
     $routes->get('syarikat', 'Manager\SenaraiSyarikat::index', ['as' => 'manager.syarikat']);
     $routes->get('syarikat/(:num)', 'Manager\SenaraiSyarikat::lihat/$1', ['as' => 'manager.syarikat.lihat']);
     $routes->get('syarikat/(:num)/dokumen/(:segment)', 'Manager\SenaraiSyarikat::dokumen/$1/$2', ['as' => 'manager.syarikat.dokumen']);

@@ -253,12 +253,13 @@ class MaklumatLatarBelakangModel extends Model
             && in_array($kod ?? 0, self::STATUS_DALAM_PROSES, true);
         $dipulangkan = ! $aktif && $kod === PenyemakModel::STATUS_KEMASKINI_SEMULA;
         $perluBayar  = ! $aktif && BayaranModel::perluBayar($r);
-        $pernahSijil = in_array($kod, [5, 6], true) || trim((string) $r['NoSijil']) !== '';
+        $bukaBaharui = ! $aktif && in_array($kod, [StatusPermohonan::BAHARU_KEMASKINI, StatusPermohonan::BAHARU_DIPULANG], true);
+        $pernahSijil = in_array($kod, [5, 6, StatusPermohonan::TAMAT_TEMPOH], true) || trim((string) $r['NoSijil']) !== '';
 
         // Keadaan utama kad (menentukan warna & tindakan)
         $keadaan = match (true) {
             $aktif                   => 'aktif',
-            $kemaskini, $dipulangkan => 'kemaskini',
+            $kemaskini, $dipulangkan, $bukaBaharui => 'kemaskini',
             $perluBayar              => 'bayaran',
             in_array($kod, [8, 9, 11], true) => 'proses', // pembaharuan: sudah ada No. Sijil
             $pernahSijil             => 'tamat',
@@ -289,6 +290,7 @@ class MaklumatLatarBelakangModel extends Model
             'status_label'   => self::labelStatus($kod, $r['nama_status'] ?? ''),
             'keadaan'        => $keadaan,
             'langkah'        => $langkah,
+            'perlu_baharui'  => $keadaan === 'tamat' && BayaranModel::perluBaharui($r),
             'ulasan'         => match (true) {
                 $dipulangkan => trim((string) ($pulangan['ulasan'] ?? '')),
                 $kemaskini   => $this->teksUlasan((string) $r['kaunter_ulasan']),

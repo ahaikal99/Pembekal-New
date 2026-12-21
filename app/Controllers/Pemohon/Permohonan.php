@@ -4,9 +4,12 @@ namespace App\Controllers\Pemohon;
 
 use App\Libraries\DokumenPermohonan;
 use App\Libraries\LampiranAduan;
+use App\Libraries\StatusPermohonan;
+use App\Models\BayaranModel;
 use App\Models\PenyemakModel;
 use App\Models\PermohonanModel;
 use App\Models\RujukanModel;
+use App\Models\TetapanSistemModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -32,6 +35,9 @@ class Permohonan extends PemohonController
         'akuan'          => ['Akuan & Hantar', 'Baca perakuan, sahkan maklumat dan hantar permohonan kepada PAIP.', 'akuan'],
     ];
 
+    /** Bahagian pertama tambahan bagi pendaftaran yang tamat tempoh / pembaharuan yang baru dibayar. */
+    public const BAHAGIAN_PEMBAHARUAN = ['pembaharuan' => ['Notis Pembaharuan', 'Pemberitahuan dan bayaran pembaharuan pendaftaran syarikat.', 'pembaharuan']];
+
     /** Bahagian borang yang mesti lengkap sebelum permohonan boleh dihantar. */
     private const BAHAGIAN_BORANG = ['latar-belakang', 'perniagaan', 'dokumen', 'pendaftaran', 'senarai-semak'];
 
@@ -46,9 +52,11 @@ class Permohonan extends PemohonController
     {
         $lb     = $this->syarikat($vid);
         $status = $this->model()->statusBahagian($vid, $lb);
-        $slug   = PermohonanModel::bolehUbah($lb)
-            ? (array_key_first(array_filter($status, static fn (bool $v): bool => ! $v)) ?? array_key_first(self::BAHAGIAN))
-            : 'akuan'; // telah dihantar: papar ringkasan penghantaran
+        $slug   = match (true) {
+            BayaranModel::perluBaharui($lb)   => 'pembaharuan',
+            PermohonanModel::bolehUbah($lb)   => array_key_first(array_filter($status, static fn (bool $v): bool => ! $v)) ?? array_key_first(self::BAHAGIAN),
+            default                           => 'akuan', // telah dihantar: papar ringkasan penghantaran
+        };
 
         session()->keepFlashdata(['success', 'error', 'warning', 'info']);
 
@@ -57,30 +65,45 @@ class Permohonan extends PemohonController
 
     public function bahagian(int $vid, string $slug): string
     {
-        if (! isset(self::BAHAGIAN[$slug])) {
+        $lb           = $this->syarikat($vid);
+        $perluBaharui = BayaranModel::perluBaharui($lb);
+        $bahagian     = ($perluBaharui || (int) $lb['status'] === StatusPermohonan::BAHARU_KEMASKINI ? self::BAHAGIAN_PEMBAHARUAN : []) + self::BAHAGIAN;
+        if (! isset($bahagian[$slug])) {
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $lb = $this->syarikat($vid);
-        $m  = $this->model();
+        $m = $this->model();
         $m->pastikanRekod($vid);
         $rujukan = model(RujukanModel::class);
 
         $data = [
-            'title'     => self::BAHAGIAN[$slug][0] . ' · ' . $lb['NoRujukan'],
+            'title'     => $bahagian[$slug][0] . ' · ' . $lb['NoRujukan'],
             'vid'       => $vid,
             'slug'      => $slug,
             'lb'        => $lb,
-            'bahagian'  => self::BAHAGIAN,
+            'bahagian'  => $bahagian,
             'status'    => $m->statusBahagian($vid, $lb),
-            'bolehUbah' => PermohonanModel::bolehUbah($lb),
+            // Tamat tempoh: borang hanya dibuka selepas bayaran pembaharuan
+            'bolehUbah' => ! $perluBaharui && PermohonanModel::bolehUbah($lb),
+            'perluBaharui' => $perluBaharui,
             'dipulangkan' => null,
         ];
         if ($data['bolehUbah'] && (int) $lb['status'] === PenyemakModel::STATUS_KEMASKINI_SEMULA) {
             $data['dipulangkan'] = $m->ulasanDipulangkan([$vid])[$vid] ?? ['jenis' => '', 'ulasan' => '', 'tarikhmasa' => ''];
         }
 
+        if (isset($bahagian['pembaharuan'])) {
+            $data['status']['pembaharuan'] = ! $perluBaharui;
+        }
+        if ($perluBaharui) {
+            $data['status']['akuan'] = false; // Lock 1 di sini bermaksud tamat tempoh, bukan telah dihantar
+        }
+
         switch ($slug) {
+            case 'pembaharuan':
+                $data['amaun'] = (float) model(TetapanSistemModel::class)->dapat(TetapanSistemModel::BAYARAN_PEMBAHARUAN);
+                break;
+
             case 'latar-belakang':
                 $data += [
                     'jenisDaftar' => array_column($rujukan->jenisPendaftaran(), null, 'id'),
@@ -135,7 +158,7 @@ class Permohonan extends PemohonController
 
         // Kandungan bahagian dijana dahulu; medan dikunci jika permohonan telah dihantar
         borang_kunci(! $data['bolehUbah']);
-        $data['kandungan'] = view('pemohon/permohonan/' . self::BAHAGIAN[$slug][2], $data, ['saveData' => false]);
+        $data['kandungan'] = view('pemohon/permohonan/' . $bahagian[$slug][2], $data, ['saveData' => false]);
 
         return view('pemohon/permohonan/index', $data, ['saveData' => false]);
     }
@@ -715,6 +738,9 @@ class Permohonan extends PemohonController
     {
         $lb = $this->syarikatBolehUbah($vid);
         $m  = $this->model();
+        if ((int) $lb['status'] === StatusPermohonan::BAHARU_KEMASKINI) {
+            return $this->kembali($vid, 'akuan')->with('warning', 'Penghantaran permohonan pembaharuan belum dibuka. Maklumat anda telah disimpan.');
+        }
 
         $status = $m->statusBahagian($vid, $lb);
         $belum  = array_filter(self::BAHAGIAN_BORANG, static fn (string $s): bool => ! $status[$s]);
@@ -775,6 +801,10 @@ class Permohonan extends PemohonController
     private function syarikatBolehUbah(int $vid): array
     {
         $lb = $this->syarikat($vid);
+        if (BayaranModel::perluBaharui($lb)) {
+            throw new RedirectException(redirect()->to(url_to('pemohon.permohonan', $vid))
+                ->with('warning', 'Pendaftaran telah tamat tempoh. Sila buat bayaran pembaharuan sebelum mengemas kini maklumat.'));
+        }
         if (! PermohonanModel::bolehUbah($lb)) {
             \App\Libraries\LogSistem::catat('Ubah Permohonan Yang Telah Dikunci', 'Permohonan', ['vid' => $vid, 'uri' => $this->request->getUri()->getPath()], (int) $lb['loid'], 'failed');
 

@@ -30,10 +30,11 @@ final class PermohonanViewTest extends CIUnitTestCase
     private function render(string $slug, array $tambahan = [], bool $bolehUbah = true, array $lb = []): string
     {
         $d = [
-            'vid' => 7, 'slug' => $slug, 'title' => 'Permohonan', 'lb' => $lb + $this->lb, 'bahagian' => Permohonan::BAHAGIAN,
+            'vid' => 7, 'slug' => $slug, 'title' => 'Permohonan', 'lb' => $lb + $this->lb, 'bahagian' => $bahagian = (isset($tambahan['perluBaharui']) ? Permohonan::BAHAGIAN_PEMBAHARUAN : []) + Permohonan::BAHAGIAN,
             'status' => ($tambahan['status'] ?? []) + ['latar-belakang' => true, 'perniagaan' => false, 'dokumen' => false, 'pendaftaran' => false, 'senarai-semak' => false, 'akuan' => false],
             'bolehUbah' => $bolehUbah,
         ] + $tambahan + match ($slug) {
+            'pembaharuan' => ['amaun' => 50.0],
             'latar-belakang' => [
                 'jenisDaftar' => [1 => ['id' => 1, 'nama' => 'NO SSM / ROC / ROB / SKM', 'kod' => 'SSM']],
                 'kategori'    => [1 => 'Kontraktor'], 'organisasi' => ['1' => 'Sdn Berhad'],
@@ -58,7 +59,7 @@ final class PermohonanViewTest extends CIUnitTestCase
         };
 
         borang_kunci(! $bolehUbah);
-        $d['kandungan'] = view('pemohon/permohonan/' . Permohonan::BAHAGIAN[$slug][2], $d, ['saveData' => false]);
+        $d['kandungan'] = view('pemohon/permohonan/' . $bahagian[$slug][2], $d, ['saveData' => false]);
 
         // Atribut dikod oleh esc(..., 'attr') (cth. "/" -> &#x2F;); nyahkod entiti hex sahaja untuk semakan
         $html = view('pemohon/permohonan/index', $d, ['saveData' => false]);
@@ -77,6 +78,30 @@ final class PermohonanViewTest extends CIUnitTestCase
             $this->assertStringContainsString('aria-current="step"', $html, $slug);
             $this->assertStringContainsString('B-76782026', $html, $slug);
         }
+    }
+
+    public function testNotisPembaharuanDiHadapan(): void
+    {
+        $bayar = 'href="' . url_to('pemohon.bayaran', 7) . '"';
+        $lb    = ['status' => '99', 'Lock' => '1', 'TarikhTamat' => '2026-12-19', 'NoSijil' => '2020-0001-A'];
+        $html  = $this->render('pembaharuan', ['perluBaharui' => true], false, $lb);
+        foreach (['Bahagian 1 daripada 7', 'telah tamat tempoh', '19/12/2026', 'RM 50.00', 'Belum dibayar', $bayar] as $teks) {
+            $this->assertStringContainsString($teks, $html);
+        }
+        $this->assertLessThan(strpos($html, 'Maklumat Latar Belakang'), strpos($html, 'Notis Pembaharuan'));
+
+        $html = $this->render('akuan', ['perluBaharui' => true], false, $lb);
+        $this->assertStringContainsString($bayar, $html);
+        $this->assertStringNotContainsString('Permohonan telah dihantar', $html);
+
+        // Telah dibayar (status 7): borang dibuka, penghantaran belum dibina
+        $lb   = ['status' => '7', 'Lock' => '0'] + $lb;
+        $html = $this->render('pembaharuan', ['perluBaharui' => false, 'status' => ['pembaharuan' => true]], true, $lb);
+        $this->assertStringContainsString('Bayaran pembaharuan telah diterima', $html);
+        $this->assertStringNotContainsString($bayar, $html);
+        $html = $this->render('akuan', ['perluBaharui' => false, 'belumLengkap' => []], true, $lb);
+        $this->assertStringContainsString('belum dibuka', $html);
+        $this->assertStringNotContainsString('Hantar Permohonan', $html);
     }
 
     public function testLatarBelakangMedanUtama(): void

@@ -3,17 +3,21 @@
 <?= $this->section('content') ?>
 <?php
 /**
- * Bayaran yuran pendaftaran (permohonan telah diluluskan).
+ * Bayaran yuran pendaftaran (permohonan telah diluluskan) atau pembaharuan (tamat tempoh).
  *
  * @var array       $lb
  * @var float       $amaun
  * @var string|null $tutup   sebab pembayaran ditutup
  * @var int         $tempoh  tahun
+ * @var bool        $pembaharuan
  */
+$pembaharuan ??= false;
 ?>
 <?= view('partials/pengepala_halaman', [
-    'tajuk'      => 'Bayaran Yuran Pendaftaran',
-    'keterangan' => 'Permohonan anda telah diluluskan. Buat bayaran untuk mengaktifkan pendaftaran syarikat.',
+    'tajuk'      => $pembaharuan ? 'Bayaran Pembaharuan Pendaftaran' : 'Bayaran Yuran Pendaftaran',
+    'keterangan' => $pembaharuan
+        ? 'Pendaftaran syarikat telah tamat tempoh. Selepas bayaran diterima, permohonan dibuka untuk dikemas kini.'
+        : 'Permohonan anda telah diluluskan. Buat bayaran untuk mengaktifkan pendaftaran syarikat.',
 ], ['saveData' => false]) ?>
 
 <section class="kad dash-masuk mx-auto mt-8 max-w-2xl overflow-hidden" style="--d:120ms">
@@ -21,8 +25,8 @@
         <?php foreach ([
             ['Syarikat', $lb['NamaSyarikat']],
             ['No. rujukan', $lb['NoRujukan']],
-            ['Perkara', 'Yuran pendaftaran pembekal'],
-            ['Tempoh sah', $tempoh . ' tahun dari tarikh bayaran'],
+            ['Perkara', $pembaharuan ? 'Yuran pembaharuan pendaftaran pembekal' : 'Yuran pendaftaran pembekal'],
+            ['Tempoh sah', $tempoh . ($pembaharuan ? ' tahun, selepas pembaharuan diluluskan' : ' tahun dari tarikh bayaran')],
         ] as [$label, $nilai]): ?>
             <div class="flex items-baseline justify-between gap-6 py-4">
                 <dt class="shrink-0 text-slate-500"><?= esc($label) ?></dt>

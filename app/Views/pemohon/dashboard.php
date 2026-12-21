@@ -23,7 +23,7 @@ $tema = [
     'kemaskini' => ['Perlu Kemaskini', 'bg-amber-400',   'bg-amber-50 text-amber-800 ring-amber-200',       'bg-amber-500 text-white',   'bg-sky-500',     'ring-amber-500 text-amber-600',     'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z'],
     'proses'    => ['Dalam Proses',    'bg-sky-500',     'bg-sky-50 text-sky-800 ring-sky-200',             'bg-sky-500 text-white',     'bg-sky-500',     'ring-sky-500 text-sky-600',         'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
     'bayaran'   => ['Menunggu Bayaran', 'bg-indigo-500',  'bg-indigo-50 text-indigo-800 ring-indigo-200',    'bg-indigo-500 text-white',  'bg-sky-500',     'ring-indigo-500 text-indigo-600',   'M3 7h18v11H3zM3 11h18M7 15h3'],
-    'tamat'     => ['Tamat Tempoh',    'bg-slate-400',   'bg-slate-100 text-slate-700 ring-slate-200',      'bg-slate-500 text-white',   'bg-slate-400',   'ring-slate-400 text-slate-500',     'M8 3v4M16 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm5 8 4 4m0-4-4 4'],
+    'tamat'     => ['Tamat Tempoh',    'bg-red-500',     'bg-red-50 text-red-800 ring-red-200',             'bg-red-500 text-white',     'bg-red-400',     'ring-red-500 text-red-600',         'M8 3v4M16 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm5 8 4 4m0-4-4 4'],
     'draf'      => ['Belum Dihantar',  'bg-violet-400',  'bg-violet-50 text-violet-800 ring-violet-200',    'bg-violet-500 text-white',  'bg-violet-500',  'ring-violet-500 text-violet-600',   'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6M9 17h4'],
 ];
 $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
@@ -89,9 +89,12 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
 
 <!-- ============ Senarai permohonan ============ -->
 <section class="mt-10" aria-labelledby="tajuk-permohonan">
-    <div class="dash-masuk mb-5" style="--d:120ms">
-        <h2 id="tajuk-permohonan" class="text-lg font-bold tracking-tight text-slate-900">Permohonan saya</h2>
-        <p class="mt-0.5 text-sm text-slate-500">Senarai syarikat yang telah didaftarkan melalui akaun ini.</p>
+    <div class="dash-masuk mb-5 flex flex-wrap items-center justify-between gap-3" style="--d:120ms">
+        <div>
+            <h2 id="tajuk-permohonan" class="text-lg font-bold tracking-tight text-slate-900">Permohonan saya</h2>
+            <p class="mt-0.5 text-sm text-slate-500">Senarai syarikat yang telah didaftarkan melalui akaun ini.</p>
+        </div>
+        <a href="<?= url_to('pemohon.bayaran.sejarah') ?>" class="btn-lembut">Sejarah Pembayaran</a>
     </div>
 
     <?php if ($permohonan === []): ?>
@@ -115,12 +118,12 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                 $nota = match (true) {
                     $p['keadaan'] === 'aktif' && $p['tarikh_tamat'] !== null => 'Sah hingga ' . $tarikhPendek($p['tarikh_tamat']),
                     $p['keadaan'] === 'tamat' && $p['tarikh_tamat'] !== null => 'Tamat pada ' . $tarikhPendek($p['tarikh_tamat']),
-                    $p['keadaan'] === 'kemaskini'                            => 'Sila semak ulasan ' . ($p['ulasan_oleh'] ?? 'pegawai'),
+                    $p['keadaan'] === 'kemaskini' && $p['ulasan'] !== null   => 'Sila semak ulasan ' . ($p['ulasan_oleh'] ?? 'pegawai'),
                     $p['status_label'] !== '' && $p['status_label'] !== $tLabel => $p['status_label'],
                     default                                                  => '',
                 };
                 ?>
-                <li class="dash-masuk relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,.04)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgba(15,23,42,.18)]" style="--d:<?= 180 + $k * 90 ?>ms">
+                <li class="dash-masuk relative overflow-hidden rounded-2xl border <?= $p['keadaan'] === 'tamat' ? 'border-red-300' : 'border-slate-200/80' ?> bg-white shadow-[0_1px_2px_rgba(15,23,42,.04)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgba(15,23,42,.18)]" style="--d:<?= 180 + $k * 90 ?>ms">
                     <span class="absolute inset-y-0 left-0 w-1.5 <?= $tJalur ?>" aria-hidden="true"></span>
 
                     <div class="flex flex-col gap-5 py-5 pr-5 pl-6 sm:pr-6 sm:pl-7 lg:flex-row lg:items-center lg:gap-8">
@@ -234,6 +237,12 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                                    class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v11H3zM3 11h18M7 15h3"/></svg>
                                     Buat Bayaran<span class="sr-only"> <?= esc($p['nama_syarikat']) ?></span>
+                                </a>
+                            <?php elseif (! empty($p['perlu_baharui'])): ?>
+                                <a href="<?= url_to('pemohon.bayaran', $p['vid']) ?>"
+                                   class="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700">
+                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v11H3zM3 11h18M7 15h3"/></svg>
+                                    Bayar Pembaharuan<span class="sr-only"> <?= esc($p['nama_syarikat']) ?></span>
                                 </a>
                             <?php elseif ($p['keadaan'] === 'kemaskini'): ?>
                                 <a href="<?= url_to('pemohon.permohonan', $p['vid']) ?>"

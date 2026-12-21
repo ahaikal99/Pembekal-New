@@ -23,6 +23,12 @@ $bahagian = [
     <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-bold tracking-tight text-slate-900 uppercase sm:text-3xl"><?= esc(trim((string) $rekod['NamaSyarikat']) ?: '—') ?></h1>
         <div class="flex flex-wrap gap-2">
+        <form method="post" action="<?= url_to('manager.semakandata.tamat', (int) $rekod['id']) ?>" novalidate data-simpan="Tamatkan tempoh?"
+              data-sahkan-teks="Rekod yang ditanda akan menjadi Telah Tamat Tempoh (status 99, StatusSyarikat 0, Lock 1) dan TarikhTamat ditetapkan kepada <?= date('d/m/Y', strtotime('-1 day')) ?>." data-sahkan-butang="Ya, tamatkan" data-tajuk-berjaya="Tempoh ditamatkan" data-tajuk-gagal="Gagal ditamatkan">
+            <?= csrf_field() ?>
+            <div data-salinan-tanda hidden></div>
+            <button type="submit" data-perlu-tanda="borang-user" disabled class="btn-gelap disabled:cursor-not-allowed disabled:opacity-50">Tamat Tempoh<span data-bil-tanda></span></button>
+        </form>
         <button type="button" data-buka-dialog="dialog-status" data-perlu-tanda="borang-user" aria-haspopup="dialog" disabled class="btn-gelap disabled:cursor-not-allowed disabled:opacity-50">Set Semula Status<span data-bil-tanda></span></button>
         <button type="button" data-buka-dialog="dialog-user" data-perlu-tanda="borang-user" aria-haspopup="dialog" disabled class="btn-gelap disabled:cursor-not-allowed disabled:opacity-50">Tetapkan Semula User<span data-bil-tanda></span></button>
         </div>

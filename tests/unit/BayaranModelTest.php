@@ -26,6 +26,7 @@ final class BayaranModelTest extends CIUnitTestCase
         }
         $this->sqlite->query('CREATE TABLE bilyuran (bid INTEGER PRIMARY KEY, loid INTEGER, vid INTEGER, NoRujukan TEXT, NamaSyarikat TEXT, NoROC TEXT, Email TEXT, Nama TEXT, Jenis INTEGER, Tahun TEXT, Tempoh TEXT, Caj REAL, status TEXT, Tarikh TEXT, TarikhMasa TEXT, fpxTime TEXT, NoResit TEXT, TransaksiID TEXT, Mula TEXT, Tamat TEXT)');
         $this->sqlite->query('CREATE TABLE hantar_permohonan (id INTEGER PRIMARY KEY, vid TEXT, loid TEXT, nama_penuh TEXT, jawatan TEXT, jenis TEXT, ulasan TEXT, status INTEGER, tarikhmasa TEXT)');
+        $this->sqlite->query('CREATE TABLE maklumat_semak (vsid INTEGER PRIMARY KEY, vid TEXT, SijilSSM TEXT, SijilSSM_Kaunter TEXT, SijilSSM_Penyemak INTEGER, KaunterCheck INTEGER)');
         $this->sqlite->query('CREATE TABLE sijil_running (srid INTEGER PRIMARY KEY, year TEXT, no TEXT)');
         $this->sqlite->query('CREATE TABLE drop_kategori (dkid INTEGER, Kod TEXT)');
         $this->sqlite->table('drop_kategori')->insert(['dkid' => 1, 'Kod' => 'A']);
@@ -109,6 +110,68 @@ final class BayaranModelTest extends CIUnitTestCase
         $this->bil(10);
         $this->expectException(RuntimeException::class);
         $this->model->aktifkanSemula(10);
+    }
+
+    public function testBayaranPembaharuanMembukaPermohonan(): void
+    {
+        $semalam = date('Y-m-d', strtotime('-1 day'));
+        $this->permohonan(20, 99, '2020-0001-A');
+        foreach (self::JADUAL as $j) {
+            $this->sqlite->table($j)->where('vid', '20')->update(['TarikhTamat' => $semalam]);
+        }
+        foreach (['20', '21'] as $v) {
+            $this->sqlite->table('maklumat_semak')->insert(['vid' => $v, 'SijilSSM' => '1', 'SijilSSM_Kaunter' => '1', 'SijilSSM_Penyemak' => 1, 'KaunterCheck' => 1]);
+        }
+        $lb = ['loid' => 5, 'vid' => 20, 'NoRujukan' => 'B-1', 'NamaSyarikat' => 'S', 'NoROC' => '1', 'Email' => 'a@b.my', 'NamaPegawai' => 'ALI', 'TarikhTamat' => $semalam];
+
+        // Bil pembaharuan kitaran lalu tidak dikira
+        $this->sqlite->table('bilyuran')->insert(['vid' => 20, 'loid' => 5, 'Jenis' => 2, 'status' => '00', 'TarikhMasa' => '2020-01-01 10:00:00']);
+        $this->assertNull($this->model->bilPembaharuanDibayar($lb));
+
+        $bid = $this->model->sediakanBil($lb, 50.0, BayaranModel::JENIS_PEMBAHARUAN);
+        try {
+            $this->model->bukaPembaharuanSemula($bid, 20);
+            $this->fail('Belum dibayar');
+        } catch (RuntimeException) {
+        }
+        $this->assertSame(99, (int) $this->sqlite->table('master_pembekal')->where('vid', '20')->get()->getRow()->status);
+
+        $this->model->sahkanPembaharuan($bid, 20, 'SIM0000002');
+        foreach (self::JADUAL as $j) {
+            $r = $this->sqlite->table($j)->where('vid', '20')->get()->getRowArray();
+            $this->assertSame([7, 0, '0', '2020-0001-A', $semalam], [(int) $r['status'], (int) $r['StatusSyarikat'], $r['Lock'], $r['NoSijil'], $r['TarikhTamat']], $j);
+        }
+        $semak = fn (string $v): array => array_values(array_diff_key($this->sqlite->table('maklumat_semak')->where('vid', $v)->get()->getRowArray(), ['vsid' => 0, 'vid' => 0]));
+        $this->assertSame([null, null, null, null], $semak('20'));
+        $this->assertNotContains(null, $semak('21'), 'Syarikat lain tidak terjejas');
+        $this->assertSame($bid, (int) $this->model->bilPembaharuanDibayar($lb)['bid']);
+
+        // Ulangan: jawapan baharu tidak dikosongkan, rekod urusan sekali sahaja
+        $this->sqlite->table('maklumat_semak')->where('vid', '20')->update(['SijilSSM' => '0']);
+        $this->model->sahkanPembaharuan($bid, 20, 'LAIN');
+        $this->assertSame('0', $semak('20')[0]);
+        $rekod = $this->sqlite->table('hantar_permohonan')->get()->getResultArray();
+        $this->assertSame([['20', 'BAYARAN', 7]], array_map(static fn (array $r): array => [$r['vid'], $r['jenis'], (int) $r['status']], $rekod));
+    }
+
+    public function testSejarahMilikPenggunaTanpaBilBelumDibayar(): void
+    {
+        foreach ([[1, 5, '00', '2026-01-01 10:00:00', null], [2, 5, '99', null, '2026-03-01 10:00:00'], [3, 5, null, null, null], [4, 6, '00', '2026-02-01 10:00:00', null], [5, 5, '00', '2026-04-01 10:00:00', null]] as [$bid, $loid, $status, $masa, $tarikh]) {
+            $this->sqlite->table('bilyuran')->insert(['bid' => $bid, 'loid' => $loid, 'vid' => 10, 'Jenis' => 1, 'status' => $status, 'TarikhMasa' => $masa, 'Tarikh' => $tarikh]);
+        }
+        $this->assertSame([5, 2, 1], array_map('intval', array_column($this->model->sejarah(5), 'bid')));
+    }
+
+    public function testSiapaPerluBaharui(): void
+    {
+        $asas = ['status' => '6', 'StatusSyarikat' => '1', 'NoSijil' => '2020-0001-A', 'TarikhTamat' => date('Y-m-d', strtotime('-1 day'))];
+        $this->assertTrue(BayaranModel::perluBaharui($asas));
+        $this->assertTrue(BayaranModel::perluBaharui(['status' => '5', 'StatusSyarikat' => '0'] + $asas));
+        $this->assertTrue(BayaranModel::perluBaharui(['status' => '99', 'StatusSyarikat' => '0']));
+        foreach ([['TarikhTamat' => date('Y-m-d')], ['TarikhTamat' => '0000-00-00'], ['NoSijil' => ''], ['StatusSyarikat' => '-2'], ['status' => '7'], ['status' => '8']] as $g) {
+            $this->assertFalse(BayaranModel::perluBaharui($g + $asas), json_encode($g));
+        }
+        $this->assertSame([2, 1, null], [BayaranModel::jenisPerluBayar($asas), BayaranModel::jenisPerluBayar(['status' => 5]), BayaranModel::jenisPerluBayar(['status' => 7])]);
     }
 
     public function testHanyaPermohonanDiluluskanTanpaSijilPerluBayar(): void

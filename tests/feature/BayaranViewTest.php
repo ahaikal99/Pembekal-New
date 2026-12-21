@@ -23,6 +23,8 @@ final class BayaranViewTest extends CIUnitTestCase
         $this->assertStringContainsString('RM 50.00', $html);
         $this->assertStringNotContainsString('<b>B</b>', $html);
 
+        $this->assertStringContainsString('Yuran pembaharuan pendaftaran pembekal', view('pemohon/bayaran/index', ['pembaharuan' => true] + $d, ['saveData' => false]));
+
         $html = view('pemohon/bayaran/index', ['tutup' => 'Pembayaran ditutup'] + $d, ['saveData' => false]);
         $this->assertStringContainsString('Pembayaran ditutup', $html);
         $this->assertStringNotContainsString('Bayar Sekarang', $html);
@@ -37,6 +39,25 @@ final class BayaranViewTest extends CIUnitTestCase
         foreach (['SIM0000009', '2026-0285-A', '20/12/2029', 'bukan bayaran sebenar'] as $teks) {
             $this->assertStringContainsString($teks, $html);
         }
+    }
+
+    public function testSejarahPembayaran(): void
+    {
+        $b    = ['bid' => 9, 'vid' => 7, 'NamaSyarikat' => 'S <b>X</b>', 'NoRujukan' => 'B-1', 'Jenis' => '2', 'Caj' => '50', 'status' => '00', 'NoResit' => 'SIM0000009', 'masa' => '2026-12-20 10:00:00'];
+        $html = view('pemohon/bayaran/sejarah', ['title' => 'x', 'senarai' => [$b, ['bid' => 8, 'Jenis' => '1', 'status' => '99', 'NoResit' => null] + $b]], ['saveData' => false]);
+        foreach (['20/12/2026, 10:00 AM', 'Yuran pembaharuan', 'Yuran pendaftaran', 'SIM0000009', 'Berjaya', 'Gagal', 'S &lt;b&gt;X&lt;/b&gt;', url_to('pemohon.bayaran.resit.cetak', 9)] as $teks) {
+            $this->assertStringContainsString($teks, $html);
+        }
+        $this->assertStringNotContainsString(url_to('pemohon.bayaran.resit.cetak', 8), $html);
+        $this->assertStringContainsString('Belum ada pembayaran', view('pemohon/bayaran/sejarah', ['title' => 'x', 'senarai' => []], ['saveData' => false]));
+    }
+
+    public function testResitPembaharuan(): void
+    {
+        $bil  = ['bid' => 9, 'vid' => 7, 'Jenis' => '2', 'NamaSyarikat' => 'S', 'NoRujukan' => 'B-1', 'Caj' => '50', 'NoResit' => 'SIM0000009', 'TarikhMasa' => '2026-12-20 10:00:00'];
+        $html = view('pemohon/bayaran/resit', ['title' => 'x', 'bil' => $bil, 'lb' => ['status' => '7', 'NoSijil' => 'S-1', 'TarikhTamat' => '2026-12-19']], ['saveData' => false]);
+        $this->assertStringContainsString('Kemas Kini Permohonan', $html);
+        $this->assertStringNotContainsString('Sah sehingga', $html);
     }
 
     public function testResitRasmi(): void
