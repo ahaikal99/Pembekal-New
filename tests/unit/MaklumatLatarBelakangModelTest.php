@@ -34,11 +34,12 @@ final class MaklumatLatarBelakangModelTest extends CIUnitTestCase
         }
 
         // Dipulangkan oleh pelulus selepas ulasan penyemak; syarikat pembaharuan & tamat tempoh
-        foreach ([[7, 4, null], [8, 8, '2020-0002-A'], [9, 99, '2020-0003-A'], [10, 7, '2020-0004-A']] as [$vid, $status, $sijil]) {
+        foreach ([[7, 4, null], [8, 8, '2020-0002-A'], [9, 99, '2020-0003-A'], [10, 7, '2020-0004-A'], [11, 9, '2020-0005-A'], [12, 10, '2020-0006-A']] as [$vid, $status, $sijil]) {
             $db->table('maklumat_latar_belakang')->insert(['vid' => $vid, 'loid' => 5, 'NoRujukan' => 'B-' . $vid, 'NamaSyarikat' => 'S' . $vid, 'status' => $status, 'NoSijil' => $sijil, 'StatusSyarikat' => 0, 'TarikhPendaftaran' => '2026-12-01']);
         }
         $db->table('hantar_permohonan')->insertBatch([
             ['vid' => '7', 'jenis' => 'TIDAK LENGKAP', 'ulasan' => 'Daripada penyemak', 'tarikhmasa' => '2026-12-10 09:00:00'],
+            ['vid' => '12', 'jenis' => 'TIDAK LENGKAP', 'ulasan' => 'Pembaharuan', 'tarikhmasa' => '2026-12-19 09:00:00'],
             ['vid' => '7', 'jenis' => 'TOLAK', 'ulasan' => 'Daripada pelulus', 'tarikhmasa' => '2026-12-19 09:00:00'],
         ]);
 
@@ -51,7 +52,9 @@ final class MaklumatLatarBelakangModelTest extends CIUnitTestCase
         $this->assertSame(['penyemak', 'pelulus', 'Daripada pelulus', 'Perlu Kemaskini'], [$item[1]['ulasan_oleh'], $item[7]['ulasan_oleh'], $item[7]['ulasan'], $item[7]['status_label']]);
         $this->assertSame(['proses', 'tamat', 'Telah Tamat Tempoh'], [$item[8]['keadaan'], $item[9]['keadaan'], $item[9]['status_label']]);
         $this->assertSame([true, false, false], [$item[9]['perlu_baharui'], $item[5]['perlu_baharui'], $item[10]['perlu_baharui']]);
-        $this->assertSame(['kemaskini', 0, null], [$item[10]['keadaan'], $item[10]['langkah'], $item[10]['ulasan']]);
+        $this->assertSame(['kemaskini', 1, null], [$item[10]['keadaan'], $item[10]['langkah'], $item[10]['ulasan']]);
+        $this->assertSame([['proses', 2], ['proses', 3], ['kemaskini', 1]], array_map(static fn (int $v): array => [$item[$v]['keadaan'], $item[$v]['langkah']], [8, 11, 12]));
+        $this->assertSame(['Pembaharuan', 'Perlu Kemaskini', 'Bayaran'], [$item[12]['ulasan'], $item[12]['status_label'], $item[12]['langkah_nama'][0]]);
         // Telah dihantar semula: ulasan lama tidak lagi dipaparkan
         $this->assertSame(['proses', null], [$item[2]['keadaan'], $item[2]['ulasan']]);
     }

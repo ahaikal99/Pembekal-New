@@ -270,6 +270,42 @@ class BayaranModel extends Model
         return $noSijil;
     }
 
+    /**
+     * Data pengaktifan semula bagi pembaharuan yang diluluskan penyemak: aktif, dan sah 3 tahun
+     * dari hari ini. No. Sijil kekal; nombor baharu dijana hanya jika syarikat belum mempunyainya.
+     *
+     * @return array<string, int|string>
+     */
+    public function dataPembaharuanLulus(int $vid): array
+    {
+        $tamat = self::tarikhTamat(time());
+        $data  = [
+            'status'             => StatusPermohonan::AKTIF,
+            'StatusSyarikat'     => 1,
+            'Lock'               => '1',
+            'TarikhMula'         => date('Y-m-d'),
+            'TarikhTamat'        => $tamat,
+            'TarikhLuputSahlaku' => $tamat,
+        ];
+        $lb = $this->db->table('maklumat_latar_belakang')->select('Kategori, NoSijil')->where('vid', $vid)->get()->getRowArray();
+        if ($lb !== null && trim((string) $lb['NoSijil']) === '') {
+            $data['NoSijil'] = $this->denganKunci(fn (): string => $this->janaNoSijil((int) $lb['Kategori']));
+        }
+
+        return $data;
+    }
+
+    /** Isi tempoh sah pada bil pembaharuan terkini yang telah dibayar (dipaparkan pada resit). */
+    public function tetapkanTempohBil(int $vid, string $mula, string $tamat): void
+    {
+        $bil = $this->db->table('bilyuran')->select('bid')
+            ->where('vid', $vid)->where('Jenis', self::JENIS_PEMBAHARUAN)->where('status', self::STATUS_BERJAYA)
+            ->orderBy('bid', 'DESC')->get(1)->getRowArray();
+        if ($bil !== null) {
+            $this->db->table('bilyuran')->where('bid', $bil['bid'])->update(['Mula' => $mula, 'Tamat' => $tamat]);
+        }
+    }
+
     /** Rekod bayaran dalam hantar_permohonan (rekod urusan), sekali bagi setiap bil. */
     private function rekodBayaran(array $bil, int $status): void
     {

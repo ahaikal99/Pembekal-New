@@ -13,14 +13,8 @@ $bulan  = ['', 'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Og
 $masa   = static fn (?string $t): string => ($t && ! str_starts_with($t, '0000') && $ts = strtotime($t)) ? date('j', $ts) . ' ' . $bulan[(int) date('n', $ts)] . ' ' . date('Y', $ts) . ', ' . date('g:i a', $ts) : '';
 $perluBaharui ??= false;
 $dihantar = ! $bolehUbah && ! $perluBaharui;
-// Pembaharuan: bayar dahulu; penghantaran (7 -> 8) belum dibina
-$notisBaharui = match (true) {
-    $perluBaharui => ['Bayaran pembaharuan diperlukan', 'Buat bayaran pembaharuan dahulu. Selepas itu, maklumat syarikat boleh dikemas kini.'],
-    ! $dihantar && $belumLengkap === [] && (int) ($lb['status'] ?? 0) === \App\Libraries\StatusPermohonan::BAHARU_KEMASKINI
-                  => ['Maklumat telah lengkap', 'Penghantaran permohonan pembaharuan belum dibuka. Maklumat anda telah disimpan.'],
-    default       => null,
-};
-$perluKaunter = (int) ($lb['status'] ?? 0) <= 1; // dihantar semula selepas dipulangkan: terus kepada Penyemak
+// Permohonan baharu yang dihantar semula terus kepada Penyemak; pembaharuan sentiasa melalui kaunter
+$perluKaunter = in_array((int) ($lb['status'] ?? 0), [0, 1, 7, 8, 10], true);
 ?>
 <?php if ($dihantar): ?>
     <!-- ============ Telah dihantar ============ -->
@@ -62,11 +56,11 @@ $perluKaunter = (int) ($lb['status'] ?? 0) <= 1; // dihantar semula selepas dipu
         </div>
     </section>
 
-<?php elseif ($notisBaharui !== null): ?>
-    <!-- ============ Pembaharuan ============ -->
+<?php elseif ($perluBaharui): ?>
+    <!-- ============ Bayar pembaharuan dahulu ============ -->
     <section class="kad px-6 py-8 text-center sm:px-10">
-        <h3 class="text-lg font-bold text-slate-900"><?= esc($notisBaharui[0]) ?></h3>
-        <p class="mt-1 text-sm text-slate-500"><?= esc($notisBaharui[1]) ?></p>
+        <h3 class="text-lg font-bold text-slate-900">Bayaran pembaharuan diperlukan</h3>
+        <p class="mt-1 text-sm text-slate-500">Buat bayaran pembaharuan dahulu. Selepas itu, maklumat syarikat boleh dikemas kini dan dihantar.</p>
     </section>
 
 <?php elseif ($belumLengkap !== []): ?>
@@ -159,6 +153,6 @@ $perluKaunter = (int) ($lb['status'] ?? 0) <= 1; // dihantar semula selepas dipu
 
 <?= view('pemohon/permohonan/_tindakan', [
     'vid' => $vid, 'slug' => $slug, 'bahagian' => $bahagian, 'bolehUbah' => $bolehUbah,
-    'borang' => (! $dihantar && $notisBaharui === null && $belumLengkap === []) ? 'borang-bahagian' : null,
+    'borang' => (! $dihantar && ! $perluBaharui && $belumLengkap === []) ? 'borang-bahagian' : null,
     'labelSimpan' => 'Hantar Permohonan',
 ], ['saveData' => false]) ?>

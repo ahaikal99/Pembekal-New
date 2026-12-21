@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\StatusPermohonan;
 use CodeIgniter\Model;
 
 /**
@@ -383,7 +384,7 @@ class PermohonanModel extends Model
     {
         return $this->db->table('hantar_permohonan')
             ->where('vid', (string) $vid)
-            ->where('jenis', 'PERMOHONAN BARU')
+            ->whereIn('jenis', ['PERMOHONAN BARU', 'PEMBAHARUAN'])
             ->orderBy('id', 'DESC')
             ->get(1)
             ->getRowArray() ?: null;
@@ -396,20 +397,24 @@ class PermohonanModel extends Model
      * Boleh dihantar (selagi belum dikunci):
      *   0 draf, atau 1 rekod lama yang dibuka semula -> 1 (menunggu kaunter)
      *   4 dipulangkan oleh Penyemak / Pelulus        -> 2 (terus kepada Penyemak, tanpa kaunter)
+     *   7 pembaharuan telah dibayar, atau 10 pembaharuan dipulangkan -> 8 (menunggu kaunter)
      * Syarikat berdaftar (StatusSyarikat 1) tidak terlibat.
      *
      * Kemas kini pertama bersyarat (belum dikunci) supaya penghantaran
      * berganda serentak tidak berlaku walaupun jadual MyISAM.
      *
-     * @param bool $hantarSemula permohonan dipulangkan oleh Penyemak / Pelulus (status 4)
+     * @param int $semasa status permohonan semasa
      *
      * @return bool false jika permohonan telah dihantar / tidak boleh dihantar
      */
-    public function hantar(int $vid, int $loid, string $namaPenuh, string $jawatan, bool $hantarSemula = false): bool
+    public function hantar(int $vid, int $loid, string $namaPenuh, string $jawatan, int $semasa = 0): bool
     {
-        [$asal, $baharu] = $hantarSemula
-            ? [[PenyemakModel::STATUS_KEMASKINI_SEMULA], PenyemakModel::STATUS_DITERIMA]
-            : [[0, self::STATUS_DIHANTAR], self::STATUS_DIHANTAR];
+        [$asal, $baharu, $jenis] = match ($semasa) {
+            StatusPermohonan::DIPULANG         => [[$semasa], StatusPermohonan::DITERIMA, 'PERMOHONAN BARU'],
+            StatusPermohonan::BAHARU_KEMASKINI,
+            StatusPermohonan::BAHARU_DIPULANG  => [[$semasa], StatusPermohonan::BAHARU_DIHANTAR, 'PEMBAHARUAN'],
+            default                            => [[0, self::STATUS_DIHANTAR], self::STATUS_DIHANTAR, 'PERMOHONAN BARU'],
+        };
 
         $kini   = date('Y-m-d H:i:s');
         $status = ['Lock' => '1', 'status' => $baharu, 'Hantar' => $kini, 'StatusSyarikat' => 0];
@@ -432,7 +437,7 @@ class PermohonanModel extends Model
             'loid'       => null, // sistem lama: null bagi penghantaran oleh pemohon (loid pegawai bagi tindakan pegawai)
             'nama_penuh' => $namaPenuh,
             'jawatan'    => $jawatan,
-            'jenis'      => 'PERMOHONAN BARU',
+            'jenis'      => $jenis,
             'ulasan'     => '',
             'tarikhmasa' => $kini,
         ]);

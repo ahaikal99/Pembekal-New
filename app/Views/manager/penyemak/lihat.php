@@ -2,6 +2,7 @@
 
 <?= $this->section('content') ?>
 <?php
+use App\Libraries\StatusPermohonan;
 use App\Models\KaunterModel;
 use App\Models\PelulusModel;
 use App\Models\PenyemakModel;
@@ -111,7 +112,8 @@ $hariIni = date('Y-m-d');
 $kosong  = (array) (session('semak_kosong') ?? []);
 $lama    = (array) (old('semakan') ?? []);
 $belumSemak = PenyemakModel::semakanBelumLengkap($semak);
-$navigasi = ['latar' => 'Latar Belakang', 'perniagaan' => 'Perniagaan', 'dokumen' => 'Dokumen', 'pendaftaran' => 'Pendaftaran', 'senarai-semak' => 'Senarai Semak', 'pihak-ketiga' => 'Pihak Ketiga', 'keputusan' => 'Keputusan Penyemak'] + ($peranan === 'pelulus' || $keputusanPelulus !== null ? ['pelulus' => 'Keputusan Pelulus'] : []) + ['rekod' => 'Rekod Urusan'];
+$pembaharuan = in_array($status, StatusPermohonan::PEMBAHARUAN, true); // diluluskan terus oleh penyemak, tanpa pelulus
+$navigasi = ['latar' => 'Latar Belakang', 'perniagaan' => 'Perniagaan', 'dokumen' => 'Dokumen', 'pendaftaran' => 'Pendaftaran', 'senarai-semak' => 'Senarai Semak', 'pihak-ketiga' => 'Pihak Ketiga', 'keputusan' => 'Keputusan Penyemak'] + (! $pembaharuan && ($peranan === 'pelulus' || $keputusanPelulus !== null) ? ['pelulus' => 'Keputusan Pelulus'] : []) + ['rekod' => 'Rekod Urusan'];
 $semakanKemaskini = in_array($status, PenyemakModel::STATUS_SEMAKAN_KEMASKINI, true);
 
 // Tarikh terkini setiap jenis urusan (untuk penunjuk aliran)
@@ -122,6 +124,7 @@ foreach ($rekod as $r) {
         $tarikhUrusan[$j] = (string) $r['tarikhmasa'];
     }
 }
+$namaUrusan  = static fn (array $r): string => PenyemakModel::AKTIVITI[$r['jenis']] ?? ucwords(strtolower((string) $r['jenis']));
 $tarikhJenis = static fn (string ...$jenis): string => $tarikh(max(array_map(static fn ($j) => $tarikhUrusan[$j] ?? '', $jenis)) ?: null);
 
 // Penunjuk aliran: [label, keterangan, selesai|semasa|gagal|akan]
@@ -131,9 +134,18 @@ if ($semakanKemaskini || $status === PenyemakModel::STATUS_DIBUKA_KEMASKINI) {
         ['Kemas Kini', $status === PenyemakModel::STATUS_DIBUKA_KEMASKINI ? 'Sedang dikemas kini' : $tarikh($p['TarikhKemaskini'] ?? null), $status === PenyemakModel::STATUS_DIBUKA_KEMASKINI ? 'semasa' : 'selesai'],
         ['Pelulus', $semakanKemaskini ? 'Menunggu keputusan' : '', $semakanKemaskini ? 'semasa' : 'akan'],
     ];
+} elseif ($pembaharuan) {
+    $hantar  = in_array($status, [StatusPermohonan::BAHARU_DIHANTAR, StatusPermohonan::BAHARU_DITERIMA, StatusPermohonan::BAHARU_DIPULANG], true);
+    $terima  = in_array($status, [StatusPermohonan::BAHARU_DITERIMA, StatusPermohonan::BAHARU_DIPULANG], true);
+    $langkah = [
+        ['Bayaran', $tarikhJenis('BAYARAN'), 'selesai'],
+        ['Dihantar', $hantar ? $tarikhJenis('PEMBAHARUAN') : 'Sedang dikemas kini', $hantar ? 'selesai' : 'semasa'],
+        ['Kaunter', $terima ? $tarikhJenis('SAH TERIMA DOKUMEN') : ($hantar ? 'Menunggu penerimaan' : ''), $terima ? 'selesai' : ($hantar ? 'semasa' : 'akan')],
+        ['Penyemak', match ($status) { StatusPermohonan::BAHARU_DITERIMA => 'Sedang disemak', StatusPermohonan::BAHARU_DIPULANG => 'Tidak lengkap', default => '' }, match ($status) { StatusPermohonan::BAHARU_DITERIMA => 'semasa', StatusPermohonan::BAHARU_DIPULANG => 'gagal', default => 'akan' }],
+        ['Aktif', '', 'akan'],
+    ];
 } else {
-    // Pembaharuan (7-11) & tamat tempoh mengikut peringkat yang setara dengan permohonan baharu
-    $tahap = [7 => 0, 8 => 1, 9 => 2, 10 => 4, 11 => 5, 99 => 6][$status] ?? $status;
+    $tahap = [11 => 5, 99 => 6][$status] ?? $status;
     // Status 4: dipulangkan oleh pelulus (TOLAK) atau penyemak (TIDAK LENGKAP), mengikut keputusan terkini
     $olehPelulus = $tahap === 4 && ($tarikhUrusan['TOLAK'] ?? '') > ($tarikhUrusan['TIDAK LENGKAP'] ?? '');
     $langkah = [
@@ -162,7 +174,7 @@ $tabs = ($modSyarikat ? [
     'senarai-semak' => ['Senarai Semak', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11', $boleh ? 'Bandingkan jawapan pemohon dan kaunter, kemudian tandakan semakan penyemak.' : 'Jawapan pemohon, kaunter dan penyemak bagi setiap dokumen sokongan.',
         $semakSiap ? ($boleh ? 'Telah disimpan' : 'Telah disemak') : '<span data-kiraan-tab-semak>' . $bilSemakTab . '</span>/' . $jumlahSemakTab . ' ditanda', $semakSiap],
     'pihak-ketiga'  => ['Pihak Ketiga', 'M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'Hasil semakan dengan agensi berkaitan (SSM, KKM, CIDB, SPAN, SPRM).', $pihakKetiga !== [] ? count($pihakKetiga) . ' semakan' : 'Tiada semakan', $pihakKetiga !== []],
-    'keputusan'   => ['Keputusan Penyemak', 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4', 'Lengkap: dihantar kepada pelulus. Tidak lengkap: dipulangkan kepada pemohon.',
+    'keputusan'   => ['Keputusan Penyemak', 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4', $pembaharuan ? 'Lengkap: pembaharuan diluluskan dan syarikat aktif semula. Tidak lengkap: dipulangkan kepada pemohon.' : 'Lengkap: dihantar kepada pelulus. Tidak lengkap: dipulangkan kepada pemohon.',
         $boleh ? $amaran : ($keputusan !== null ? esc(ucwords(strtolower((string) $keputusan['jenis']))) : 'Belum ada keputusan'), ! $boleh && $keputusan !== null],
 ] + (isset($navigasi['pelulus']) ? [
     'pelulus'     => ['Keputusan Pelulus', 'M9 12l2 2 4-4M12 2l2.4 2.1 3.2-.3.8 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.8 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.8-3.1L2.8 15.5 4 12.5l-1.2-3 2.8-1.6.8-3.1 3.2.3z', $semakanKemaskini ? 'Kemas kini maklumat syarikat berdaftar.' : 'Lulus: pemohon membuat bayaran. Tolak: dipulangkan kepada pemohon.',
@@ -836,12 +848,12 @@ $butangSimpan = '<button type="submit" class="inline-flex items-center justify-c
     <?= $tajuk('tajuk-keputusan', 'G', $boleh ? 'Buat Keputusan' : 'Keputusan') ?>
     <?php if ($boleh): ?>
         <form method="post" action="<?= url_to('manager.penyemak.keputusan', (int) $p['vid']) ?>" class="grid gap-5 p-5 sm:p-6"
-              data-sahkan="Simpan keputusan semakan?" data-sahkan-teks="LENGKAP: dihantar kepada pelulus. TIDAK LENGKAP: dipulangkan kepada pemohon untuk dikemas kini. Keputusan tidak boleh diubah." data-sahkan-butang="Ya, simpan keputusan">
+              data-sahkan="Simpan keputusan semakan?" data-sahkan-teks="<?= $pembaharuan ? 'LENGKAP: pembaharuan diluluskan dan syarikat aktif semula selama 3 tahun dari hari ini.' : 'LENGKAP: dihantar kepada pelulus.' ?> TIDAK LENGKAP: dipulangkan kepada pemohon untuk dikemas kini. Keputusan tidak boleh diubah." data-sahkan-butang="Ya, simpan keputusan">
             <?= csrf_field() ?>
             <?php if ($belumSemak !== []): ?>
                 <p class="flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-900 ring-1 ring-amber-200/70"><?= $svg('M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z', 'size-4 shrink-0', '2') ?><span>Simpan senarai semak penyemak (tab <button type="button" data-tab-pergi="senarai-semak" class="font-semibold underline underline-offset-2">Senarai Semak</button>) dahulu sebelum membuat keputusan.</span></p>
             <?php endif ?>
-            <?= medan_radio('keputusan', 'Keputusan semakan', ['LENGKAP' => 'Lengkap: hantar kepada pelulus', 'TIDAK LENGKAP' => 'Tidak lengkap: pulangkan kepada pemohon'], '', ['wajib' => true]) ?>
+            <?= medan_radio('keputusan', 'Keputusan semakan', ['LENGKAP' => $pembaharuan ? 'Lengkap: luluskan pembaharuan' : 'Lengkap: hantar kepada pelulus', 'TIDAK LENGKAP' => 'Tidak lengkap: pulangkan kepada pemohon'], '', ['wajib' => true]) ?>
             <?= medan('textarea', 'ulasan', 'Ulasan', '', ['wajib' => true, 'baris' => 3, 'petunjuk' => 'Bagi Tidak Lengkap, nyatakan perkara yang perlu dikemas kini. Ulasan dihantar kepada pemohon melalui emel.', 'attrs' => ['maxlength' => 255]]) ?>
             <?= $perakuan('Perakuan Pegawai Penyemak', 'Dengan ini, saya selaku pegawai penyemak memperakui bahawa:', [
                 'Saya telah menyemak <strong>maklumat syarikat, dokumen sokongan dan senarai semak</strong> permohonan ini berdasarkan dokumen yang dikemukakan oleh pemohon dan pegawai kaunter.',
@@ -857,7 +869,7 @@ $butangSimpan = '<button type="submit" class="inline-flex items-center justify-c
     <?php elseif ($keputusan !== null): ?>
         <?= $kadKeputusan($keputusan, $keputusan['jenis'] === 'LENGKAP', ucwords(strtolower((string) $keputusan['jenis']))) ?>
     <?php else: ?>
-        <?= $kosongKad('Tiada keputusan penyemak bagi permohonan ini' . ($status === PenyemakModel::STATUS_DITERIMA ? ' (anda tiada akses Tindakan Penyemak)' : '') . '.', $jam) ?>
+        <?= $kosongKad('Tiada keputusan penyemak bagi permohonan ini' . (in_array($status, PenyemakModel::STATUS_MENUNGGU, true) ? ' (anda tiada akses Tindakan Penyemak)' : '') . '.', $jam) ?>
     <?php endif ?>
 </section>
 <?= $tutupPanel('keputusan') ?>
@@ -920,20 +932,46 @@ $butangSimpan = '<button type="submit" class="inline-flex items-center justify-c
                     <span class="relative grid size-8 shrink-0 place-items-center rounded-full ring-4 ring-white <?= $negatif ? 'bg-rose-100 text-rose-600' : ($positif ? 'bg-emerald-100 text-emerald-600' : 'bg-sky-100 text-sky-600') ?>">
                         <?= $svg($negatif ? $D['tidak'] : ($positif ? $D['ya'] : 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z'), 'size-3.5', '2.5') ?>
                     </span>
-                    <div class="min-w-0 flex-1 pt-1">
-                        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-                            <p class="text-[13px] font-semibold text-slate-900"><?= esc(PenyemakModel::AKTIVITI[$r['jenis']] ?? ucwords(strtolower((string) $r['jenis']))) ?></p>
-                            <p class="text-[11px] text-slate-400 tabular-nums"><?= esc($tarikh($r['tarikhmasa'], true) ?: '—') ?></p>
-                        </div>
-                        <p class="text-xs text-slate-500"><?= esc(trim((string) $r['nama_penuh']) ?: '—') ?></p>
-                        <?php if (trim((string) $r['ulasan']) !== ''): ?><p class="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-xs break-words text-slate-600 ring-1 ring-slate-200/60">“<?= esc((string) $r['ulasan']) ?>”</p><?php endif ?>
-                    </div>
+                    <button type="button" data-buka-dialog="dialog-urusan-<?= $i ?>" aria-haspopup="dialog" class="-my-1 min-w-0 flex-1 cursor-pointer rounded-xl px-2 py-2 text-left transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-400">
+                        <span class="flex flex-wrap items-baseline justify-between gap-x-3">
+                            <span class="text-[13px] font-semibold text-slate-900"><?= esc($namaUrusan($r)) ?></span>
+                            <span class="text-[11px] text-slate-400 tabular-nums"><?= esc($tarikh($r['tarikhmasa'], true) ?: '—') ?></span>
+                        </span>
+                        <span class="block text-xs text-slate-500"><?= esc(trim((string) $r['nama_penuh']) ?: '—') ?></span>
+                        <?php if (trim((string) $r['ulasan']) !== ''): ?><span class="mt-1 line-clamp-2 text-xs break-words text-slate-600">“<?= esc((string) $r['ulasan']) ?>”</span><?php endif ?>
+                    </button>
                 </li>
             <?php endforeach ?>
         </ol>
     <?php endif ?>
     </section>
 </div>
+
+<!-- ============ Popup butiran rekod urusan ============ -->
+<?php foreach ($rekod as $i => $r):
+    $pegawaiUrusan = ($r['role'] ?? null) !== null; // rekod pemohon tiada peranan
+    $butiranUrusan = [
+        'Tarikh & masa' => $tarikh($r['tarikhmasa'], true),
+        'Nama'          => trim((string) $r['nama_penuh']),
+        'Jawatan'       => trim((string) ($pegawaiUrusan ? $r['nama_jawatan'] ?? '' : $r['jawatan'] ?? '')),
+    ] + ($pegawaiUrusan ? ['Bahagian' => trim((string) ($r['nama_bahagian'] ?? '')), 'Peranan' => trim((string) ($r['nama_peranan'] ?? ''))] : []);
+?>
+    <dialog id="dialog-urusan-<?= $i ?>" class="dialog-borang" aria-labelledby="dialog-urusan-<?= $i ?>-tajuk">
+        <div class="border-b border-slate-100 px-6 py-4">
+            <h2 id="dialog-urusan-<?= $i ?>-tajuk" class="text-base font-bold text-slate-900"><?= esc($namaUrusan($r)) ?></h2>
+            <p class="mt-0.5 text-xs text-slate-500">Urusan <?= $i + 1 ?> daripada <?= count($rekod) ?></p>
+        </div>
+        <dl class="grid gap-4 p-6 sm:grid-cols-2">
+            <?php foreach ($butiranUrusan as $label => $nilai): ?>
+                <div class="min-w-0"><dt class="text-xs text-slate-500"><?= esc($label) ?></dt><dd class="mt-0.5 text-sm font-medium break-words text-slate-900"><?= esc($nilai !== '' ? $nilai : '—') ?></dd></div>
+            <?php endforeach ?>
+            <div class="min-w-0 sm:col-span-2"><dt class="text-xs text-slate-500">Ulasan</dt><dd class="mt-0.5 text-sm break-words whitespace-pre-line text-slate-700"><?= esc(trim((string) $r['ulasan']) ?: 'Tiada ulasan.') ?></dd></div>
+        </dl>
+        <div class="flex justify-end border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <button type="button" data-tutup-dialog class="btn-lembut">Tutup</button>
+        </div>
+    </dialog>
+<?php endforeach ?>
 
 <?php if ($boleh): ?>
     <?php if (session('buka_dialog')): ?><div hidden data-buka-dialog-auto="<?= esc(session('buka_dialog'), 'attr') ?>"></div><?php endif ?>

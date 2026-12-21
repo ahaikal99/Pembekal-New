@@ -168,6 +168,7 @@ $routes->group('manager', ['filter' => 'manager'], static function (RouteCollect
     $routes->get('tiket/(:num)/balasan/(:num)/lampiran/(:num)', 'Manager\TiketBantuan::lampiranBalasan/$1/$2/$3', ['as' => 'manager.tiket.lampiran.balasan']);
     $routes->get('tetapan-sistem', 'Manager\TetapanSistem::index', ['as' => 'manager.tetapansistem']);
     $routes->post('tetapan-sistem', 'Manager\TetapanSistem::simpan', ['as' => 'manager.tetapansistem.simpan']);
+    $routes->post('tetapan-sistem/tamat-tempoh', 'Manager\TetapanSistem::tamatTempoh', ['as' => 'manager.tetapansistem.tamat']);
     $routes->post('tetapan-sistem/tamatkan-sesi', 'Manager\TetapanSistem::tamatkanSesi', ['as' => 'manager.tetapansistem.sesi']);
     $routes->post('tetapan-sistem/tukar-kata-laluan', 'Manager\TetapanSistem::paksaKataLaluan', ['as' => 'manager.tetapansistem.katalaluan']);
     $routes->get('tetapan-smtp', 'Manager\TetapanSmtp::index', ['as' => 'manager.tetapansmtp']);

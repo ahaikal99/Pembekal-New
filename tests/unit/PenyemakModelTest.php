@@ -24,12 +24,15 @@ final class PenyemakModelTest extends CIUnitTestCase
         $semak = implode(', ', array_map(static fn (string $m) => "$m TEXT, {$m}_Kaunter INTEGER, {$m}_Penyemak INTEGER", KaunterModel::medanSemak()));
         foreach ([
             'CREATE TABLE maklumat_latar_belakang (vid INTEGER PRIMARY KEY, NamaSyarikat TEXT, NoROC TEXT, NoROCBaru TEXT, NoSijil TEXT, NoRujukan TEXT, Kategori INTEGER,
-                Hantar TEXT, TarikhKemaskini TEXT, status INTEGER, StatusSyarikat INTEGER, "Lock" TEXT)',
-            'CREATE TABLE master_pembekal (id INTEGER PRIMARY KEY, vid TEXT, status INTEGER, StatusSyarikat INTEGER, "Lock" TEXT, TarikhTamat TEXT)',
+                Hantar TEXT, TarikhKemaskini TEXT, status INTEGER, StatusSyarikat INTEGER, "Lock" TEXT, TarikhMula TEXT, TarikhTamat TEXT, TarikhLuputSahlaku TEXT)',
+            'CREATE TABLE master_pembekal (id INTEGER PRIMARY KEY, vid TEXT, status INTEGER, StatusSyarikat INTEGER, "Lock" TEXT, NoSijil TEXT, TarikhMula TEXT, TarikhTamat TEXT, TarikhLuputSahlaku TEXT)',
             "CREATE TABLE maklumat_semak (vsid INTEGER PRIMARY KEY, vid TEXT, $semak)",
+            'CREATE TABLE jawatan (JenisPegawaiID INTEGER, Label TEXT)',
+            'CREATE TABLE bahagian (BahagianID INTEGER, Label TEXT)',
+            'CREATE TABLE roles (id INTEGER, name TEXT)',
             'CREATE TABLE hantar_permohonan (id INTEGER PRIMARY KEY, vid TEXT, loid TEXT, nama_penuh TEXT, jawatan TEXT, bahagian TEXT, jenis TEXT, role INTEGER, ulasan TEXT, status INTEGER, tarikhmasa TEXT)',
             'CREATE TABLE semakan_pihakketiga (sid INTEGER PRIMARY KEY, vid TEXT, NoRujukan TEXT, DisemakOleh TEXT, TarikhSemak TEXT, Jenis INTEGER, JenisSemakan TEXT, Ulasan TEXT)',
-            'CREATE TABLE bilyuran (bid INTEGER PRIMARY KEY, vid INTEGER, Jenis INTEGER, status TEXT, TarikhMasa TEXT)',
+            'CREATE TABLE bilyuran (bid INTEGER PRIMARY KEY, vid INTEGER, Jenis INTEGER, status TEXT, TarikhMasa TEXT, Mula TEXT, Tamat TEXT)',
             'CREATE TABLE drop_kategori (dkid INTEGER PRIMARY KEY, Kategori TEXT)',
             'CREATE TABLE users (id INTEGER PRIMARY KEY, first_name TEXT)',
         ] as $sql) {
@@ -104,17 +107,57 @@ final class PenyemakModelTest extends CIUnitTestCase
 
     public function testKeputusan(): void
     {
-        $this->assertSame(PenyemakModel::STATUS_DISEMAK, $this->model->simpanKeputusan(20, 'LENGKAP', 'Lengkap', self::pegawai(), false));
+        $this->assertSame(PenyemakModel::STATUS_DISEMAK, $this->model->simpanKeputusan(20, 2, 'LENGKAP', 'Lengkap', self::pegawai()));
         $this->assertSame([3, '1', 3, '1'], $this->statusRekod(20));
         $k = $this->model->keputusanTerkini(20);
         $this->assertSame(['LENGKAP', 'ALI BIN ABU', 'Lengkap', 3, '7'], [$k['jenis'], $k['nama_penuh'], $k['ulasan'], (int) $k['status'], $k['loid']]);
-        $this->assertFalse($this->model->simpanKeputusan(20, 'TIDAK LENGKAP', 'x', self::pegawai(), false));   // telah diproses
+        $this->assertFalse($this->model->simpanKeputusan(20, 2, 'TIDAK LENGKAP', 'x', self::pegawai()));   // telah diproses
 
-        $this->assertSame(PenyemakModel::STATUS_KEMASKINI_SEMULA, $this->model->simpanKeputusan(21, 'TIDAK LENGKAP', 'Sijil SSM tamat', self::pegawai(), false));
+        $this->assertSame(PenyemakModel::STATUS_KEMASKINI_SEMULA, $this->model->simpanKeputusan(21, 2, 'TIDAK LENGKAP', 'Sijil SSM tamat', self::pegawai()));
         $this->assertSame([4, '0', 4, '0'], $this->statusRekod(21));
 
-        $this->assertFalse($this->model->simpanKeputusan(22, 'LENGKAP', 'x', self::pegawai(), false));
+        $this->assertFalse($this->model->simpanKeputusan(22, 2, 'LENGKAP', 'x', self::pegawai()));
         $this->assertSame(['SAH TERIMA DOKUMEN', 'LENGKAP'], array_column($this->model->rekodUrusan(20), 'jenis'));
+    }
+
+    public function testRekodUrusanMemaparkanLabelPegawai(): void
+    {
+        $this->sqlite->table('jawatan')->insert(['JenisPegawaiID' => 7, 'Label' => 'Jurutera']);
+        $this->sqlite->table('bahagian')->insert(['BahagianID' => 1, 'Label' => 'Perolehan']);
+        $this->sqlite->table('roles')->insert(['id' => 5, 'name' => 'Penyemak']);
+        // Pemohon menaip "7" sebagai jawatan: bukan ID jawatan pegawai
+        $this->sqlite->table('hantar_permohonan')->insert(['vid' => '77', 'jenis' => 'PEMBAHARUAN', 'jawatan' => '7', 'tarikhmasa' => '2026-12-01 08:00:00']);
+        $this->sqlite->table('hantar_permohonan')->insert(['vid' => '77', 'jenis' => 'LENGKAP', 'jawatan' => '7', 'bahagian' => '1', 'role' => 5, 'tarikhmasa' => '2026-12-02 08:00:00']);
+
+        [$pemohon, $pegawai] = $this->model->rekodUrusan(77);
+        $this->assertSame([null, null, null], [$pemohon['nama_jawatan'], $pemohon['nama_bahagian'], $pemohon['nama_peranan']]);
+        $this->assertSame(['Jurutera', 'Perolehan', 'Penyemak'], [$pegawai['nama_jawatan'], $pegawai['nama_bahagian'], $pegawai['nama_peranan']]);
+    }
+
+    public function testPembaharuanDiluluskanTanpaPelulus(): void
+    {
+        foreach (['maklumat_latar_belakang', 'master_pembekal'] as $j) {
+            $this->sqlite->table($j)->where('vid', 21)->update(['status' => 9, 'NoSijil' => '2024-0001-A']);
+        }
+        $this->sqlite->table('bilyuran')->insert(['bid' => 1, 'vid' => 21, 'Jenis' => 2, 'status' => '00']);
+        $this->sqlite->table('bilyuran')->insert(['bid' => 2, 'vid' => 21, 'Jenis' => 2, 'status' => '00']);
+        $this->assertSame(2, $this->model->statistik()['tindakan']);
+        $this->assertFalse($this->model->simpanKeputusan(21, 2, 'LENGKAP', 'x', self::pegawai()));   // status telah berubah
+
+        $this->assertSame(10, $this->model->simpanKeputusan(21, 9, 'TIDAK LENGKAP', 'Sijil SSM tamat', self::pegawai()));
+        $this->assertSame([10, '0', 10, '0'], $this->statusRekod(21));
+        $this->assertFalse($this->model->simpanKeputusan(21, 9, 'LENGKAP', 'x', self::pegawai()));
+
+        foreach (['maklumat_latar_belakang', 'master_pembekal'] as $j) {
+            $this->sqlite->table($j)->where('vid', 21)->update(['status' => 9, 'Lock' => '1']);
+        }
+        $this->assertSame(6, $this->model->simpanKeputusan(21, 9, 'LENGKAP', 'OK', self::pegawai()));
+        $tamat = date('Y-m-d', strtotime('+3 years'));
+        foreach (['maklumat_latar_belakang', 'master_pembekal'] as $j) {
+            $r = $this->sqlite->table($j)->where('vid', 21)->get()->getRowArray();
+            $this->assertSame([6, 1, '1', date('Y-m-d'), $tamat, '2024-0001-A'], [(int) $r['status'], (int) $r['StatusSyarikat'], $r['Lock'], $r['TarikhMula'], $r['TarikhTamat'], $r['NoSijil']], $j);
+        }
+        $this->assertSame([null, $tamat], array_column($this->sqlite->table('bilyuran')->orderBy('bid')->get()->getResultArray(), 'Tamat'));
     }
 
     public function testPembaharuanDibayar(): void
@@ -128,8 +171,5 @@ final class PenyemakModelTest extends CIUnitTestCase
 
         $this->sqlite->table('hantar_permohonan')->insert(['vid' => '21', 'jenis' => 'PEMBAHARUAN', 'tarikhmasa' => '2026-11-02 10:00:00']);
         $this->assertTrue($this->model->pembaharuanDibayar(21));
-
-        $this->assertSame(PenyemakModel::STATUS_DILULUSKAN, $this->model->simpanKeputusan(21, 'LENGKAP', 'Lengkap', self::pegawai(), true));
-        $this->assertSame([5, '1', 5, '1'], $this->statusRekod(21));
     }
 }

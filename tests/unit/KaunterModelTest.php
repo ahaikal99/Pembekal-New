@@ -24,8 +24,8 @@ final class KaunterModelTest extends CIUnitTestCase
         $semak = implode(', ', array_map(static fn (string $m) => "$m TEXT, {$m}_Kaunter INTEGER", KaunterModel::medanSemak()));
         foreach ([
             'CREATE TABLE maklumat_latar_belakang (vid INTEGER PRIMARY KEY, NamaSyarikat TEXT, NoROC TEXT, NoROCBaru TEXT, NoSijil TEXT, NoRujukan TEXT, Kategori INTEGER, JenisOrganisasi INTEGER, Negeri TEXT,
-                TarikhPendaftaran TEXT, Hantar TEXT, status INTEGER, StatusSyarikat INTEGER, NamaPegawai TEXT, Jawatan TEXT, NoTelBimbit TEXT, Email TEXT)',
-            'CREATE TABLE master_pembekal (id INTEGER PRIMARY KEY, vid TEXT, status INTEGER)',
+                TarikhPendaftaran TEXT, Hantar TEXT, status INTEGER, StatusSyarikat INTEGER, "Lock" TEXT, NamaPegawai TEXT, Jawatan TEXT, NoTelBimbit TEXT, Email TEXT)',
+            'CREATE TABLE master_pembekal (id INTEGER PRIMARY KEY, vid TEXT, status INTEGER, StatusSyarikat INTEGER, "Lock" TEXT)',
             "CREATE TABLE maklumat_semak (vsid INTEGER PRIMARY KEY, vid TEXT, $semak)",
             'CREATE TABLE hantar_permohonan (id INTEGER PRIMARY KEY, vid TEXT, loid TEXT, nama_penuh TEXT, jawatan TEXT, bahagian TEXT, jenis TEXT, role INTEGER, ulasan TEXT, status INTEGER, tarikhmasa TEXT)',
             'CREATE TABLE drop_kategori (dkid INTEGER PRIMARY KEY, Kategori TEXT)',
@@ -77,6 +77,23 @@ final class KaunterModelTest extends CIUnitTestCase
         $this->assertNull($this->model->cari(14));
         $this->assertSame('ALFA SDN BHD', $this->model->cari(10)['NamaSyarikat']);
         $this->assertSame(['jawatan' => '12', 'bahagian' => 'B2'], $this->model->butiranPegawai(7));
+    }
+
+    public function testPembaharuan(): void
+    {
+        $this->sqlite->table('maklumat_latar_belakang')->insert(['vid' => 15, 'NoSijil' => '2020-0002-A', 'Hantar' => '2026-10-01 08:00:00', 'status' => 8, 'StatusSyarikat' => 0, 'Lock' => '1']);
+        $this->sqlite->table('master_pembekal')->insert(['vid' => '15', 'status' => 8, 'StatusSyarikat' => 0, 'Lock' => '1']);
+        $this->assertSame(3, $this->model->bilMenunggu());
+
+        $pegawai = ['loid' => 7, 'nama_penuh' => 'Ali', 'jawatan' => '12', 'bahagian' => 'B2', 'role' => 3];
+        $semakan = array_fill_keys(KaunterModel::medanSemak(), 1);
+        $this->assertSame('success', $this->model->sahTerima(15, $semakan, $pegawai));
+        foreach (['maklumat_latar_belakang', 'master_pembekal'] as $j) {
+            $r = $this->sqlite->table($j)->where('vid', 15)->get()->getRowArray();
+            $this->assertSame([9, 0, '1'], [(int) $r['status'], (int) $r['StatusSyarikat'], $r['Lock']], $j);
+        }
+        $this->assertSame('received', $this->model->sahTerima(15, $semakan, $pegawai));
+        $this->assertSame(['tindakan' => 2, 'diterima' => 2, 'belum' => 1], $this->model->statistik());
     }
 
     public function testSahTerima(): void

@@ -9,6 +9,8 @@ use App\Models\TetapanSistemModel;
  * @var array<string, array{tutup:bool, mesej:string, dijadual:bool}> $keadaan
  * @var array<string, array{nilai:string, dikemaskini:?string, oleh:?string}> $butiran
  * @var bool $adaLajurKataLaluan
+ * @var list<array> $luput    syarikat aktif yang melepasi TarikhTamat (had paparan)
+ * @var int         $bilLuput jumlah sebenar
  */
 $kad    = 'rounded-3xl bg-white shadow-[0_1px_3px_rgba(15,23,42,.05)] ring-1 ring-slate-200/70';
 $bulan  = ['', 'Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
@@ -34,7 +36,7 @@ $kotak  = 'size-4 shrink-0 accent-emerald-600';
 ?>
 <div class="dash-masuk">
     <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Tetapan Sistem</h1>
-    <p class="mt-1 text-sm text-slate-500">Buka atau tutup portal, jadual penyelenggaraan, sesi pengguna dan polisi kata laluan.</p>
+    <p class="mt-1 text-sm text-slate-500">Buka atau tutup portal, jadual penyelenggaraan, tamat tempoh pendaftaran, sesi pengguna dan polisi kata laluan.</p>
 </div>
 
 <!-- ============ Status semasa ============ -->
@@ -51,6 +53,42 @@ $kotak  = 'size-4 shrink-0 accent-emerald-600';
         </div>
     <?php endforeach ?>
 </dl>
+
+<!-- ============ Tamat tempoh pendaftaran ============ -->
+<section id="tamat-tempoh" class="dash-masuk <?= $kad ?> mt-6 scroll-mt-24 overflow-hidden" style="--d:60ms" aria-labelledby="tajuk-tamat">
+    <div class="flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h2 id="tajuk-tamat" class="text-base font-semibold text-slate-900">Tamat tempoh pendaftaran</h2>
+            <p class="mt-0.5 text-sm <?= $bilLuput > 0 ? 'font-semibold text-red-700' : 'text-slate-500' ?>"><?= $bilLuput > 0 ? number_format($bilLuput) . ' permohonan telah melepasi tarikh tamat tetapi masih berstatus Aktif.' : 'Semua permohonan aktif masih dalam tempoh sah.' ?></p>
+        </div>
+        <div class="flex shrink-0 flex-wrap gap-2">
+            <a href="<?= url_to('manager.tetapansistem') ?>?semak=<?= time() ?>#tamat-tempoh" class="btn-lembut">Semak semula</a>
+            <?php if ($bilLuput > 0): ?>
+                <form method="post" action="<?= url_to('manager.tetapansistem.tamat') ?>"
+                      data-sahkan="Kemas kini <?= number_format($bilLuput) ?> permohonan?" data-sahkan-teks="Status ditukar kepada Telah Tamat Tempoh (status 99, StatusSyarikat 0, Lock 1). Pemohon perlu membayar pembaharuan untuk aktif semula." data-sahkan-butang="Ya, kemas kini">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn-gelap">Kemas kini status</button>
+                </form>
+            <?php endif ?>
+        </div>
+    </div>
+    <?php if ($bilLuput > 0): ?>
+        <details class="border-t border-slate-100">
+            <summary class="cursor-pointer px-6 py-3 text-sm font-medium text-slate-600 hover:text-slate-900">Lihat senarai</summary>
+            <div class="max-h-80 overflow-auto border-t border-slate-100" tabindex="0" role="region" aria-label="Permohonan yang melepasi tarikh tamat">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold text-slate-500"><tr><th scope="col" class="py-2.5 pr-3 pl-6">Syarikat</th><th scope="col" class="px-3 py-2.5">No. sijil</th><th scope="col" class="py-2.5 pr-6 pl-3">Tarikh tamat</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <?php foreach ($luput as $r): ?>
+                            <tr><td class="py-2.5 pr-3 pl-6 font-medium text-slate-900"><?= esc((string) $r['NamaSyarikat']) ?></td><td class="px-3 py-2.5 whitespace-nowrap text-slate-600 tabular-nums"><?= esc(trim((string) $r['NoSijil']) ?: '—') ?></td><td class="py-2.5 pr-6 pl-3 whitespace-nowrap text-slate-600 tabular-nums"><?= ($ts = strtotime((string) $r['TarikhTamat'])) ? date('d/m/Y', $ts) : '—' ?></td></tr>
+                        <?php endforeach ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if ($bilLuput > count($luput)): ?><p class="border-t border-slate-100 px-6 py-3 text-xs text-slate-500">Memaparkan <?= count($luput) ?> daripada <?= number_format($bilLuput) ?>. Semua akan dikemas kini.</p><?php endif ?>
+        </details>
+    <?php endif ?>
+</section>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-3 lg:items-start">
     <!-- ============ Akses & kata laluan ============ -->

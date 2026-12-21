@@ -134,6 +134,55 @@ class SyarikatModel extends Model
     }
 
     /**
+     * Syarat SQL: berstatus Aktif (6) tetapi TarikhTamat telah lepas (hari terakhir sijil masih sah).
+     * StatusSyarikat negatif (kod khas sistem lama) tidak terlibat.
+     */
+    private function syaratLuput(): string
+    {
+        return '`status` = ' . StatusPermohonan::AKTIF . " AND `StatusSyarikat` >= 0 AND `TarikhTamat` > '1000-01-01' AND `TarikhTamat` < " . $this->db->escape(date('Y-m-d'));
+    }
+
+    /** @return list<int> vid yang memenuhi syarat dalam mana-mana satu daripada dua jadual */
+    private function vidLuput(): array
+    {
+        $syarat = $this->syaratLuput();
+
+        return array_values(array_unique(array_map('intval', array_column($this->db->query(
+            "SELECT `vid` FROM `maklumat_latar_belakang` WHERE {$syarat} UNION ALL SELECT `vid` FROM `master_pembekal` WHERE {$syarat}"
+        )->getResultArray(), 'vid'))));
+    }
+
+    /**
+     * Semakan sahaja: syarikat aktif yang perlu ditukar kepada Telah Tamat Tempoh.
+     *
+     * @return array{0: list<array>, 1: int} [senarai paling lama luput dahulu, jumlah]
+     */
+    public function belumDitandaTamat(int $had = 100): array
+    {
+        $vid = $this->vidLuput();
+        if ($vid === []) {
+            return [[], 0];
+        }
+
+        return [$this->db->table('maklumat_latar_belakang')->select('vid, NamaSyarikat, NoSijil, TarikhTamat')
+            ->whereIn('vid', $vid)->orderBy('TarikhTamat')->orderBy('vid')->get($had)->getResultArray(), count($vid)];
+    }
+
+    /** Tukar semua syarikat aktif yang luput kepada status 99, StatusSyarikat 0, Lock 1. @return list<int> vid yang ditukar */
+    public function kemasKiniTamatTempoh(): array
+    {
+        $vid = $this->vidLuput();
+        if ($vid !== []) {
+            $syarat = $this->syaratLuput();
+            $tukar  = '`status` = ' . StatusPermohonan::TAMAT_TEMPOH . ", `StatusSyarikat` = 0, `Lock` = '1'";
+            $this->db->query("UPDATE `maklumat_latar_belakang` SET {$tukar} WHERE {$syarat}");
+            $this->db->query("UPDATE `master_pembekal` SET {$tukar} WHERE {$syarat}");
+        }
+
+        return $vid;
+    }
+
+    /**
      * Tandakan syarikat aktif yang tarikh tamatnya telah lepas sebagai Telah Tamat Tempoh (99)
      * (Permohonan_model::tandakan_tamat_tempoh sistem lama). Sekali sehari, dan hanya
      * selepas migrasi status baharu (system_settings.status_jadual_baharu = 1).
@@ -154,11 +203,7 @@ class SyarikatModel extends Model
                 return 0;
             }
 
-            $syarat = '`status` = ' . StatusPermohonan::AKTIF . " AND `TarikhTamat` IS NOT NULL AND `TarikhTamat` > '1000-01-01' AND `TarikhTamat` < " . $this->db->escape($hariIni);
-            $tukar  = '`status` = ' . StatusPermohonan::TAMAT_TEMPOH . ", `StatusSyarikat` = 0, `Lock` = '1'";
-            $this->db->query("UPDATE `maklumat_latar_belakang` SET {$tukar} WHERE {$syarat}");
-            $this->db->query("UPDATE `master_pembekal` SET {$tukar} WHERE {$syarat}");
-            $jumlah = $this->db->affectedRows();
+            $jumlah = count($this->kemasKiniTamatTempoh());
 
             $baris = ['setting_value' => $hariIni, 'updated_at' => date('Y-m-d H:i:s')];
             $terakhir !== null

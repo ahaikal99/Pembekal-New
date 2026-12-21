@@ -25,7 +25,6 @@ final class ManagerPenyemakTest extends CIUnitTestCase
     public static int $status    = 2;
     public static array $semak   = [];
     public static int|false $hasil = 3;
-    public static bool $dibayar  = false;
     public static array $emel    = [];
 
     protected function setUp(): void
@@ -36,7 +35,6 @@ final class ManagerPenyemakTest extends CIUnitTestCase
         self::$status  = 2;
         self::$semak   = array_fill_keys(array_map(static fn ($m) => $m . '_Penyemak', KaunterModel::medanSemak()), 1);
         self::$hasil   = 3;
-        self::$dibayar = false;
         self::$emel    = [];
 
         $filters                    = config(\Config\Filters::class);
@@ -181,7 +179,10 @@ final class ManagerPenyemakTest extends CIUnitTestCase
 
             public function rekodUrusan(int $vid): array
             {
-                return [['jenis' => 'SAH TERIMA DOKUMEN', 'nama_penuh' => 'SITI', 'ulasan' => '', 'tarikhmasa' => '2026-12-01 10:00:00']];
+                return [
+                    ['jenis' => 'PERMOHONAN BARU', 'nama_penuh' => 'ABU', 'jawatan' => 'Pengarah <i>', 'role' => null, 'ulasan' => null, 'tarikhmasa' => '2026-11-30 10:00:00'],
+                    ['jenis' => 'SAH TERIMA DOKUMEN', 'nama_penuh' => 'SITI', 'jawatan' => '7', 'role' => 3, 'nama_jawatan' => 'Kerani Kaunter', 'nama_bahagian' => 'Perolehan', 'nama_peranan' => 'Kaunter', 'ulasan' => '', 'tarikhmasa' => '2026-12-01 10:00:00'],
+                ];
             }
 
             public function simpanSemakan(int $vid, array $semakan): void
@@ -201,14 +202,9 @@ final class ManagerPenyemakTest extends CIUnitTestCase
                 return $sid === 77;
             }
 
-            public function pembaharuanDibayar(int $vid): bool
+            public function simpanKeputusan(int $vid, int $semasa, string $keputusan, string $ulasan, array $pegawai): int|false
             {
-                return ManagerPenyemakTest::$dibayar;
-            }
-
-            public function simpanKeputusan(int $vid, string $keputusan, string $ulasan, array $pegawai, bool $pembaharuanDibayar): int|false
-            {
-                ManagerPenyemakTest::$panggil[] = ['simpanKeputusan', $vid, $keputusan, $ulasan, $pegawai, $pembaharuanDibayar];
+                ManagerPenyemakTest::$panggil[] = ['simpanKeputusan', $vid, $keputusan, $ulasan, $pegawai, $semasa];
 
                 return ManagerPenyemakTest::$hasil;
             }
@@ -324,8 +320,8 @@ final class ManagerPenyemakTest extends CIUnitTestCase
         $r = $this->pegawai()->post('manager/penyemak/4085/keputusan', ['keputusan' => 'LENGKAP', 'ulasan' => "Semua\n  lengkap", 'akuan' => '1']);
         $r->assertRedirectTo(url_to('manager.penyemak'));
         $this->assertStringContainsString('dihantar kepada pelulus', session('success'));
-        [, $vid, $keputusan, $ulasan, $pegawai, $dibayar] = $this->panggilan('simpanKeputusan')[0];
-        $this->assertSame([4085, 'LENGKAP', 'Semua lengkap', false], [$vid, $keputusan, $ulasan, $dibayar]);
+        [, $vid, $keputusan, $ulasan, $pegawai, $semasa] = $this->panggilan('simpanKeputusan')[0];
+        $this->assertSame([4085, 'LENGKAP', 'Semua lengkap', 2], [$vid, $keputusan, $ulasan, $semasa]);
         $this->assertSame(['loid' => 1, 'nama_penuh' => 'Ali bin Abu', 'jawatan' => 'Penyemak', 'bahagian' => 'B2', 'role' => 1], $pegawai);
         $this->assertSame([], self::$emel);
 
@@ -335,12 +331,21 @@ final class ManagerPenyemakTest extends CIUnitTestCase
         $this->assertSame(['application_update_required', 'abu@contoh.my', ['nama' => 'ABU BAKAR', 'email' => 'abu@contoh.my', 'no_permohonan' => 'B-1', 'catatan' => 'Sijil SSM tamat']], self::$emel[0]);
         $this->assertStringContainsString('dipulangkan', session('success'));
 
-        // Pembaharuan dibayar
-        self::$hasil = 5;
-        self::$dibayar = true;
+        // Pembaharuan: diluluskan terus oleh penyemak
+        self::$status = 9;
+        $html = $this->pegawai()->get('manager/penyemak/4085')->getBody();
+        foreach (['data-buka-dialog="dialog-urusan-1"', '<dialog id="dialog-urusan-1"', 'Kerani Kaunter', 'Pengarah &lt;i&gt;', 'Tiada ulasan.'] as $teks) {
+            $this->assertStringContainsString($teks, $html);
+        }
+        $this->assertStringContainsString('Lengkap: luluskan pembaharuan', $html);
+        $this->assertStringNotContainsString('pelulus.', $html);
+        self::$hasil = 10;
+        $this->pegawai()->post('manager/penyemak/4085/keputusan', ['keputusan' => 'TIDAK LENGKAP', 'ulasan' => 'x', 'akuan' => '1']);
+        $this->assertCount(2, self::$emel);
+        self::$hasil = 6;
         $this->pegawai()->post('manager/penyemak/4085/keputusan', ['keputusan' => 'LENGKAP', 'ulasan' => 'OK', 'akuan' => '1']);
-        $this->assertTrue($this->panggilan('simpanKeputusan')[2][5]);
-        $this->assertStringContainsString('Telah Diluluskan', session('success'));
+        $this->assertSame(9, $this->panggilan('simpanKeputusan')[3][5]);
+        $this->assertStringContainsString('aktif semula', session('success'));
 
         // Telah diproses oleh pegawai lain
         self::$hasil = false;

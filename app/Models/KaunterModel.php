@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\StatusPermohonan;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 
@@ -11,11 +12,12 @@ use CodeIgniter\Model;
  *
  * Permohonan: maklumat_latar_belakang dengan StatusSyarikat = 0 (permohonan baharu / pembaharuan):
  *   status 0 = draf (belum dihantar), 1 = sudah dihantar (menunggu kaunter), 2 = telah diterima kaunter.
+ *   Pembaharuan: 8 = sudah dihantar, 9 = telah diterima kaunter.
  * Semakan kaunter disimpan dalam maklumat_semak.<Medan>_Kaunter (1 = Ya, 0 = Tidak), dan penerimaan
  * direkod dalam hantar_permohonan (jenis "SAH TERIMA DOKUMEN").
  *
  * Jadual maklumat_* & master_pembekal ialah MyISAM (tiada transaksi): kemas kini status pertama
- * bersyarat (status = 1) supaya dua pegawai tidak menerima permohonan yang sama serentak.
+ * bersyarat (status = 1 / 8) supaya dua pegawai tidak menerima permohonan yang sama serentak.
  */
 class KaunterModel extends Model
 {
@@ -25,12 +27,13 @@ class KaunterModel extends Model
     protected $allowedFields = [];
 
     public const STATUS_DRAF     = 0;
-    public const STATUS_DIHANTAR = 1;
-    public const STATUS_DITERIMA = 2;
+    /** Permohonan baharu & pembaharuan. */
+    public const STATUS_DIHANTAR = [StatusPermohonan::DIHANTAR, StatusPermohonan::BAHARU_DIHANTAR];
+    public const STATUS_DITERIMA = [StatusPermohonan::DITERIMA, StatusPermohonan::BAHARU_DITERIMA];
 
     public const JENIS_TERIMA = 'SAH TERIMA DOKUMEN';
 
-    /** tab => [label, keterangan, status, menu] */
+    /** tab => [label, keterangan, status (kod atau senarai kod), menu] */
     public const TAB = [
         'tindakan' => ['Tindakan Kaunter', 'Telah dihantar, menunggu penerimaan', self::STATUS_DIHANTAR, 2],
         'diterima' => ['Telah Diterima', 'Dokumen diterima oleh kaunter', self::STATUS_DITERIMA, 3],
@@ -39,10 +42,10 @@ class KaunterModel extends Model
 
     public const PER_HALAMAN = [10, 25, 50];
 
-    private function asas(int $status, string $carian = '', int $kategori = 0): BaseBuilder
+    private function asas(int|array $status, string $carian = '', int $kategori = 0): BaseBuilder
     {
         $b = $this->db->table('maklumat_latar_belakang m')
-            ->where('m.status', $status)
+            ->whereIn('m.status', (array) $status)
             ->where('m.StatusSyarikat', 0);
 
         if ($carian !== '') {
@@ -158,8 +161,15 @@ class KaunterModel extends Model
         return $medan;
     }
 
+    private function statusSemasa(int $vid): ?int
+    {
+        $r = $this->db->table('maklumat_latar_belakang')->select('status')->where('vid', $vid)->get()->getRowArray();
+
+        return $r === null ? null : (int) $r['status'];
+    }
+
     /**
-     * Sah terima dokumen: status 1 -> 2, simpan semakan kaunter & rekod penerimaan.
+     * Sah terima dokumen: status 1 -> 2 (pembaharuan 8 -> 9), simpan semakan kaunter & rekod penerimaan.
      *
      * @param array<string,int> $semakan medan => 1/0 (semua medan senarai semak)
      * @param array{loid:int, nama_penuh:string, jawatan:string, bahagian:string, role:int} $pegawai
@@ -168,21 +178,29 @@ class KaunterModel extends Model
      */
     public function sahTerima(int $vid, array $semakan, array $pegawai): string
     {
-        $this->db->table('maklumat_latar_belakang')
-            ->where('vid', $vid)->where('status', self::STATUS_DIHANTAR)->where('StatusSyarikat', 0)
-            ->update(['status' => self::STATUS_DITERIMA]);
+        $asal   = $this->statusSemasa($vid);
+        $status = $asal === StatusPermohonan::BAHARU_DIHANTAR
+            ? ['status' => StatusPermohonan::BAHARU_DITERIMA, 'StatusSyarikat' => 0, 'Lock' => '1']
+            : ['status' => StatusPermohonan::DITERIMA];
 
-        if ($this->db->affectedRows() !== 1) {
-            $semasa = $this->db->table('maklumat_latar_belakang')->select('status, StatusSyarikat')->where('vid', $vid)->get()->getRowArray();
+        $berjaya = false;
+        if (in_array($asal, self::STATUS_DIHANTAR, true)) {
+            $this->db->table('maklumat_latar_belakang')
+                ->where('vid', $vid)->where('status', $asal)->where('StatusSyarikat', 0)
+                ->update($status);
+            $berjaya = $this->db->affectedRows() === 1;
+        }
+        if (! $berjaya) {
+            $semasa = $this->statusSemasa($vid);
 
             return match (true) {
-                $semasa === null                                     => 'not_found',
-                (int) $semasa['status'] === self::STATUS_DITERIMA    => 'received',
-                default                                              => 'invalid_status',
+                $semasa === null                                 => 'not_found',
+                in_array($semasa, self::STATUS_DITERIMA, true) => 'received',
+                default                                          => 'invalid_status',
             };
         }
 
-        $this->db->table('master_pembekal')->where('vid', (string) $vid)->update(['status' => self::STATUS_DITERIMA]);
+        $this->db->table('master_pembekal')->where('vid', (string) $vid)->update($status);
 
         $data = [];
         foreach ($semakan as $medan => $nilai) {

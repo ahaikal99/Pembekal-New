@@ -130,7 +130,7 @@ class Penyemak extends ManagerController
     // ------------------------------------------------------------------
 
     /**
-     * Permohonan & akses: status 2 perlukan menu Tindakan Penyemak; status lain (rekod untuk
+     * Permohonan & akses: status 2 / 9 perlukan menu Tindakan Penyemak; status lain (rekod untuk
      * rujukan) boleh dibuka oleh pegawai menu 4 atau 5.
      *
      * @return array{0: array, 1: array, 2: list<int>}
@@ -147,24 +147,25 @@ class Penyemak extends ManagerController
         if ($p === null) {
             throw new RedirectException(redirect()->to(self::laluanTab(in_array(self::MENU_TINDAKAN, $akses, true) ? 'tindakan' : 'disemak'))->with('warning', 'Permohonan tidak ditemui.'));
         }
-        if ((int) $p['status'] === PenyemakModel::STATUS_DITERIMA && ! in_array(self::MENU_TINDAKAN, $akses, true)) {
+        if (in_array((int) $p['status'], PenyemakModel::STATUS_MENUNGGU, true) && ! in_array(self::MENU_TINDAKAN, $akses, true)) {
             self::tolak();
         }
 
         return [$pegawai, $p, $akses];
     }
 
-    /** Permohonan boleh disemak: kedua-dua jadual berstatus 2 (Telah Diterima). */
+    /** Permohonan boleh disemak: kedua-dua jadual berstatus 2, atau 9 bagi pembaharuan (Telah Diterima). */
     private static function bolehSemak(array $p): bool
     {
-        return (int) $p['status'] === PenyemakModel::STATUS_DITERIMA && (int) ($p['status_master'] ?? -1) === PenyemakModel::STATUS_DITERIMA;
+        return in_array((int) $p['status'], PenyemakModel::STATUS_MENUNGGU, true) && (int) ($p['status_master'] ?? -1) === (int) $p['status'];
     }
 
     public function lihat(string $vid): string
     {
         [$pegawai, $p, $akses] = $this->permohonan($vid);
         $tab = match ((int) $p['status']) {
-            PenyemakModel::STATUS_DITERIMA          => 'tindakan',
+            StatusPermohonan::DITERIMA,
+            StatusPermohonan::BAHARU_DITERIMA       => 'tindakan',
             PenyemakModel::STATUS_DIBUKA_KEMASKINI  => 'kemaskini',
             StatusPermohonan::AKTIF_DIHANTAR,
             StatusPermohonan::AKTIF_DISEMAK         => 'semakan',
@@ -195,7 +196,7 @@ class Penyemak extends ManagerController
     }
 
     // ------------------------------------------------------------------
-    // Tindakan (permohonan status 2 sahaja)
+    // Tindakan (permohonan status 2 / 9 sahaja)
     // ------------------------------------------------------------------
 
     /** @return array{0: array, 1: array, 2: RedirectResponse} */
@@ -305,29 +306,29 @@ class Penyemak extends ManagerController
         }
 
         $butiran = model(KaunterModel::class)->butiranPegawai((int) $pegawai['id']);
-        $dibayar = $keputusan === 'LENGKAP' && $this->model()->pembaharuanDibayar($vidInt);
-        $status  = $this->model()->simpanKeputusan($vidInt, $keputusan, $ulasan, [
+        $status  = $this->model()->simpanKeputusan($vidInt, (int) $p['status'], $keputusan, $ulasan, [
             'loid'       => (int) $pegawai['id'],
             'nama_penuh' => (string) $pegawai['nama'],
             'jawatan'    => $butiran['jawatan'] !== '' ? $butiran['jawatan'] : (string) ($pegawai['peranan'] ?? ''),
             'bahagian'   => $butiran['bahagian'],
             'role'       => (int) $pegawai['role'],
-        ], $dibayar);
+        ]);
 
-        LogSistem::catat('Keputusan Penyemak: ' . $keputusan, self::MODUL_LOG, ['vid' => $vidInt, 'syarikat' => $p['NamaSyarikat'], 'ulasan' => $ulasan, 'status_baharu' => $status, 'pembaharuan_dibayar' => $dibayar], (int) $pegawai['id'], $status === false ? 'failed' : 'success');
+        LogSistem::catat('Keputusan Penyemak: ' . $keputusan, self::MODUL_LOG, ['vid' => $vidInt, 'syarikat' => $p['NamaSyarikat'], 'ulasan' => $ulasan, 'status_asal' => (int) $p['status'], 'status_baharu' => $status], (int) $pegawai['id'], $status === false ? 'failed' : 'success');
 
         if ($status === false) {
             return $kembali->with('warning', 'Keputusan tidak disimpan kerana permohonan ini telah diproses.');
         }
 
         $mesej = match ($status) {
-            PenyemakModel::STATUS_KEMASKINI_SEMULA => 'Permohonan ' . $p['NamaSyarikat'] . ' telah dipulangkan kepada pemohon untuk dikemas kini.',
-            PenyemakModel::STATUS_DILULUSKAN       => 'Pembaharuan ' . $p['NamaSyarikat'] . ' disahkan lengkap dan telah dibayar (status Telah Diluluskan). Pengaktifan sijil perlu diselesaikan melalui modul Sijil.',
+            StatusPermohonan::DIPULANG,
+            StatusPermohonan::BAHARU_DIPULANG      => 'Permohonan ' . $p['NamaSyarikat'] . ' telah dipulangkan kepada pemohon untuk dikemas kini.',
+            StatusPermohonan::AKTIF                => 'Pembaharuan ' . $p['NamaSyarikat'] . ' diluluskan. Pendaftaran syarikat kini aktif semula.',
             default                                => 'Permohonan ' . $p['NamaSyarikat'] . ' disahkan lengkap dan dihantar kepada pelulus.',
         };
         $hasil = redirect()->route('manager.penyemak')->with('success', $mesej);
 
-        if ($status === PenyemakModel::STATUS_KEMASKINI_SEMULA) {
+        if (in_array($status, StatusPermohonan::PERLU_KEMASKINI, true)) {
             $hasil = $this->maklumPemohon($p, $ulasan, $hasil);
         }
 

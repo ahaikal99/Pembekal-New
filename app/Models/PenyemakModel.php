@@ -13,12 +13,14 @@ use CodeIgniter\Model;
  *
  * Keputusan penyemak bagi permohonan status 2 (Telah Diterima) — sama seperti sistem lama:
  *   LENGKAP       -> 3 Telah Disemak (ke pelulus, kekal dikunci)
- *                    pembaharuan yang telah dibayar -> 5 Telah Diluluskan (pengaktifan sijil)
  *   TIDAK LENGKAP -> 4 Dibuka Untuk Kemaskini, Lock 0 (dipulangkan kepada pemohon)
+ * Pembaharuan (status 9) tidak melalui pelulus:
+ *   LENGKAP       -> 6 Aktif, StatusSyarikat 1, tempoh sah baharu dari hari ini (No. Sijil kekal)
+ *   TIDAK LENGKAP -> 10 Dibuka Untuk Kemaskini, Lock 0
  * Direkod dalam hantar_permohonan (jenis LENGKAP / TIDAK LENGKAP, status 3).
  *
  * Jadual maklumat_* & master_pembekal MyISAM (tiada transaksi): kemas kini status pertama
- * bersyarat (status = 2) supaya keputusan tidak dibuat dua kali serentak.
+ * bersyarat (status = 2 / 9) supaya keputusan tidak dibuat dua kali serentak.
  */
 class PenyemakModel extends Model
 {
@@ -28,6 +30,8 @@ class PenyemakModel extends Model
     protected $allowedFields = [];
 
     public const STATUS_DITERIMA          = StatusPermohonan::DITERIMA;
+    /** Menunggu semakan penyemak: permohonan baharu & pembaharuan. */
+    public const STATUS_MENUNGGU          = [StatusPermohonan::DITERIMA, StatusPermohonan::BAHARU_DITERIMA];
     public const STATUS_DISEMAK           = StatusPermohonan::DISEMAK;
     public const STATUS_KEMASKINI_SEMULA  = StatusPermohonan::DIPULANG;
     public const STATUS_DILULUSKAN        = StatusPermohonan::DILULUSKAN;
@@ -38,7 +42,7 @@ class PenyemakModel extends Model
 
     /** tab => [label, keterangan, status (kod atau senarai kod), menu] */
     public const TAB = [
-        'tindakan'  => ['Tindakan Penyemak', 'Diterima kaunter, menunggu semakan', self::STATUS_DITERIMA, 4],
+        'tindakan'  => ['Tindakan Penyemak', 'Diterima kaunter, menunggu semakan', self::STATUS_MENUNGGU, 4],
         'disemak'   => ['Telah Disemak', 'Lengkap, dihantar kepada pelulus', self::STATUS_DISEMAK, 5],
         'kemaskini' => ['Dibuka Kemas Kini', 'Syarikat berdaftar mengemas kini maklumat', self::STATUS_DIBUKA_KEMASKINI, 4],
         'semakan'   => ['Semakan Kemas Kini', 'Kemas kini dihantar, menunggu pelulus', self::STATUS_SEMAKAN_KEMASKINI, 4],
@@ -68,7 +72,7 @@ class PenyemakModel extends Model
         'TIDAK LENGKAP'      => 'Semak permohonan: Tidak Lengkap',
         'LULUS'              => 'Lulus permohonan',
         'TOLAK'              => 'Tolak: dipulangkan kepada pemohon',
-        'BAYARAN'            => 'Bayaran yuran pendaftaran',
+        'BAYARAN'            => 'Bayaran yuran',
     ];
 
     private function asas(string $tab, string $carian = '', int $kategori = 0): BaseBuilder
@@ -76,9 +80,9 @@ class PenyemakModel extends Model
         $status = self::TAB[$tab][2];
         $b      = $this->db->table('maklumat_latar_belakang m')->whereIn('m.status', (array) $status);
 
-        if ($status === self::STATUS_DITERIMA || $status === self::STATUS_DISEMAK) {
+        if ($tab === 'tindakan' || $tab === 'disemak') {
             // Seperti sistem lama: kedua-dua jadual mesti pada status yang sama
-            $b->join('master_pembekal p', 'p.vid = m.vid')->where('p.status', $status);
+            $b->join('master_pembekal p', 'p.vid = m.vid')->where('p.status = m.status', null, false);
         } else {
             $b->where('m.NoSijil IS NOT NULL', null, false)->where('m.NoSijil <>', '');
         }
@@ -263,13 +267,21 @@ class PenyemakModel extends Model
             ->orderBy('id', 'DESC')->get(1)->getRowArray() ?: null;
     }
 
-    /** Semua rekod hantar_permohonan mengikut masa. @return list<array> */
+    /**
+     * Semua rekod hantar_permohonan mengikut masa. Rekod pegawai (role diisi) menyimpan ID jawatan
+     * dan bahagian, jadi labelnya diambil daripada jadual rujukan; jawatan pemohon ialah teks.
+     *
+     * @return list<array>
+     */
     public function rekodUrusan(int $vid): array
     {
-        return $this->db->table('hantar_permohonan')
-            ->select('id, jenis, nama_penuh, jawatan, ulasan, tarikhmasa')
-            ->where('vid', (string) $vid)
-            ->orderBy('tarikhmasa')->orderBy('id')
+        return $this->db->table('hantar_permohonan h')
+            ->select('h.id, h.jenis, h.nama_penuh, h.jawatan, h.role, h.ulasan, h.tarikhmasa, j.Label AS nama_jawatan, b.Label AS nama_bahagian, r.name AS nama_peranan')
+            ->join('jawatan j', 'j.JenisPegawaiID = h.jawatan AND h.role IS NOT NULL', 'left')
+            ->join('bahagian b', 'b.BahagianID = h.bahagian AND h.role IS NOT NULL', 'left')
+            ->join('roles r', 'r.id = h.role', 'left')
+            ->where('h.vid', (string) $vid)
+            ->orderBy('h.tarikhmasa')->orderBy('h.id')
             ->get()->getResultArray();
     }
 
@@ -301,22 +313,34 @@ class PenyemakModel extends Model
      *
      * @param array{loid:int, nama_penuh:string, jawatan:string, bahagian:string, role:int} $pegawai
      *
-     * @return int|false status baharu, atau false jika permohonan tidak lagi berstatus 2
+     * @param int $semasa status permohonan yang dipaparkan kepada penyemak (2 / 9)
+     *
+     * @return int|false status baharu, atau false jika permohonan tidak lagi berstatus $semasa
      */
-    public function simpanKeputusan(int $vid, string $keputusan, string $ulasan, array $pegawai, bool $pembaharuanDibayar): int|false
+    public function simpanKeputusan(int $vid, int $semasa, string $keputusan, string $ulasan, array $pegawai): int|false
     {
-        $status = match (true) {
-            $keputusan === 'TIDAK LENGKAP' => ['status' => self::STATUS_KEMASKINI_SEMULA, 'StatusSyarikat' => 0, 'Lock' => '0'],
-            $pembaharuanDibayar            => ['status' => self::STATUS_DILULUSKAN, 'StatusSyarikat' => 0, 'Lock' => '1'],
-            default                        => ['status' => self::STATUS_DISEMAK, 'StatusSyarikat' => 0, 'Lock' => '1'],
+        if (! in_array($semasa, self::STATUS_MENUNGGU, true)) {
+            return false;
+        }
+        $pembaharuan = $semasa === StatusPermohonan::BAHARU_DITERIMA;
+        $lengkap     = $keputusan === 'LENGKAP';
+        $bayaran     = new BayaranModel($this->db);
+        $status      = match (true) {
+            $pembaharuan && $lengkap => $bayaran->dataPembaharuanLulus($vid),
+            $pembaharuan             => ['status' => StatusPermohonan::BAHARU_DIPULANG, 'StatusSyarikat' => 0, 'Lock' => '0'],
+            $lengkap                 => ['status' => self::STATUS_DISEMAK, 'StatusSyarikat' => 0, 'Lock' => '1'],
+            default                  => ['status' => self::STATUS_KEMASKINI_SEMULA, 'StatusSyarikat' => 0, 'Lock' => '0'],
         };
 
-        $this->db->table('maklumat_latar_belakang')->where('vid', $vid)->where('status', self::STATUS_DITERIMA)->update($status);
+        $this->db->table('maklumat_latar_belakang')->where('vid', $vid)->where('status', $semasa)->update($status);
         if ($this->db->affectedRows() !== 1) {
             return false;
         }
 
         $this->db->table('master_pembekal')->where('vid', (string) $vid)->update($status);
+        if ($pembaharuan && $lengkap) {
+            $bayaran->tetapkanTempohBil($vid, $status['TarikhMula'], $status['TarikhTamat']);
+        }
         $this->db->table('hantar_permohonan')->insert([
             'vid'        => (string) $vid,
             'loid'       => (string) $pegawai['loid'],

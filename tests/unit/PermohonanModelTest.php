@@ -51,6 +51,8 @@ final class PermohonanModelTest extends CIUnitTestCase
         yield 'draf baharu' => [0, null, 1];
         yield 'draf Lock 0' => [0, '0', 1];
         yield 'dipulangkan Penyemak' => [4, '0', 2];
+        yield 'pembaharuan telah dibayar' => [7, '0', 8];
+        yield 'pembaharuan dipulangkan' => [10, '0', 8];
         yield 'rekod lama dibuka semula' => [1, '0', 1];
     }
 
@@ -59,11 +61,12 @@ final class PermohonanModelTest extends CIUnitTestCase
     {
         $this->cipta($status, $lock);
 
-        $this->assertTrue($this->model->hantar(10, 5, 'ALI', 'PENGARAH', $status === 4));
+        $this->assertTrue($this->model->hantar(10, 5, 'ALI', 'PENGARAH', $status));
         $this->semakRekod($baharu, '1', 0);
+        $this->assertSame($baharu === 8 ? 'PEMBAHARUAN' : 'PERMOHONAN BARU', $this->model->akuan(10)['jenis']);
 
         // Penghantaran berganda ditolak
-        $this->assertFalse($this->model->hantar(10, 5, 'ALI', 'PENGARAH', $status === 4));
+        $this->assertFalse($this->model->hantar(10, 5, 'ALI', 'PENGARAH', $status));
         $this->assertSame(1, $this->sqlite->table('hantar_permohonan')->countAllResults());
     }
 

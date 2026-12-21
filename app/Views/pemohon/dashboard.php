@@ -139,7 +139,7 @@ $langkahNama = \App\Models\MaklumatLatarBelakangModel::LANGKAH;
                         <!-- Pergerakan proses -->
                         <div class="min-w-0 flex-1">
                             <ol class="flex items-start" aria-label="Pergerakan proses permohonan">
-                                <?php foreach ($langkahNama as $i => $namaLangkah): ?>
+                                <?php foreach ($p['langkah_nama'] ?? $langkahNama as $i => $namaLangkah): ?>
                                     <?php
                                     $amaran  = $p['keadaan'] === 'kemaskini' && $i === $semasa;
                                     $tamat   = $p['keadaan'] === 'tamat' && $i === $semasa;

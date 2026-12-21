@@ -6,7 +6,6 @@ use App\Libraries\DokumenPermohonan;
 use App\Libraries\LampiranAduan;
 use App\Libraries\StatusPermohonan;
 use App\Models\BayaranModel;
-use App\Models\PenyemakModel;
 use App\Models\PermohonanModel;
 use App\Models\RujukanModel;
 use App\Models\TetapanSistemModel;
@@ -67,7 +66,7 @@ class Permohonan extends PemohonController
     {
         $lb           = $this->syarikat($vid);
         $perluBaharui = BayaranModel::perluBaharui($lb);
-        $bahagian     = ($perluBaharui || (int) $lb['status'] === StatusPermohonan::BAHARU_KEMASKINI ? self::BAHAGIAN_PEMBAHARUAN : []) + self::BAHAGIAN;
+        $bahagian     = ($perluBaharui || in_array((int) $lb['status'], StatusPermohonan::PEMBAHARUAN, true) ? self::BAHAGIAN_PEMBAHARUAN : []) + self::BAHAGIAN;
         if (! isset($bahagian[$slug])) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -88,7 +87,7 @@ class Permohonan extends PemohonController
             'perluBaharui' => $perluBaharui,
             'dipulangkan' => null,
         ];
-        if ($data['bolehUbah'] && (int) $lb['status'] === PenyemakModel::STATUS_KEMASKINI_SEMULA) {
+        if ($data['bolehUbah'] && in_array((int) $lb['status'], StatusPermohonan::PERLU_KEMASKINI, true)) {
             $data['dipulangkan'] = $m->ulasanDipulangkan([$vid])[$vid] ?? ['jenis' => '', 'ulasan' => '', 'tarikhmasa' => ''];
         }
 
@@ -738,9 +737,6 @@ class Permohonan extends PemohonController
     {
         $lb = $this->syarikatBolehUbah($vid);
         $m  = $this->model();
-        if ((int) $lb['status'] === StatusPermohonan::BAHARU_KEMASKINI) {
-            return $this->kembali($vid, 'akuan')->with('warning', 'Penghantaran permohonan pembaharuan belum dibuka. Maklumat anda telah disimpan.');
-        }
 
         $status = $m->statusBahagian($vid, $lb);
         $belum  = array_filter(self::BAHAGIAN_BORANG, static fn (string $s): bool => ! $status[$s]);
@@ -763,13 +759,17 @@ class Permohonan extends PemohonController
             return $this->gagal($vid, 'akuan', $ralat);
         }
 
-        $semula = (int) $lb['status'] === PenyemakModel::STATUS_KEMASKINI_SEMULA;
-        if (! $m->hantar($vid, (int) $lb['loid'], $d['nama_penuh'], $d['jawatan'], $semula)) {
+        $semasa = (int) $lb['status'];
+        if (! $m->hantar($vid, (int) $lb['loid'], $d['nama_penuh'], $d['jawatan'], $semasa)) {
             return $this->kembali($vid, 'akuan')->with('warning', 'Permohonan ini telah dihantar sebelum ini.');
         }
 
         return $this->kembali($vid, 'akuan')
-            ->with('success', 'Permohonan ' . $lb['NoRujukan'] . ($semula ? ' telah dihantar semula kepada Penyemak untuk semakan.' : ' telah dihantar. Sila serahkan dokumen fizikal ke kaunter PAIP.'));
+            ->with('success', 'Permohonan ' . (in_array($semasa, StatusPermohonan::PEMBAHARUAN, true) ? 'pembaharuan ' : '') . $lb['NoRujukan'] . match ($semasa) {
+                StatusPermohonan::DIPULANG        => ' telah dihantar semula kepada Penyemak untuk semakan.',
+                StatusPermohonan::BAHARU_DIPULANG => ' telah dihantar semula. Sila serahkan dokumen fizikal ke kaunter PAIP.',
+                default                           => ' telah dihantar. Sila serahkan dokumen fizikal ke kaunter PAIP.',
+            });
     }
 
     // ==================================================================

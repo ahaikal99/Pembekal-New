@@ -41,6 +41,7 @@ $tarikh = $tamat > '1000-01-01' && ($ts = strtotime($tamat)) ? date('d/m/Y', $ts
                 <li>Buat bayaran yuran pembaharuan.</li>
                 <li>Semak dan kemas kini maklumat serta dokumen syarikat.</li>
                 <li>Isi semula Senarai Semak. Jawapan terdahulu dikosongkan selepas bayaran.</li>
+                <li>Hantar permohonan dan serahkan dokumen fizikal ke kaunter PAIP.</li>
             </ol>
             <a href="<?= url_to('pemohon.bayaran', $vid) ?>" class="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700">Bayar Pembaharuan</a>
         </div>
@@ -48,7 +49,7 @@ $tarikh = $tamat > '1000-01-01' && ($ts = strtotime($tamat)) ? date('d/m/Y', $ts
 <?php else: ?>
     <section class="kad px-6 py-8 sm:px-8" role="status">
         <h3 class="text-lg font-bold text-emerald-800">Bayaran pembaharuan telah diterima</h3>
-        <p class="mt-1 text-sm leading-relaxed text-slate-600">Sila semak dan kemas kini maklumat serta dokumen syarikat, kemudian isi semula Senarai Semak.</p>
+        <p class="mt-1 text-sm leading-relaxed text-slate-600"><?= $bolehUbah ? 'Sila semak dan kemas kini maklumat serta dokumen syarikat, lengkapkan Senarai Semak, kemudian hantar permohonan.' : 'Permohonan pembaharuan telah dihantar dan sedang diproses oleh PAIP.' ?></p>
     </section>
 <?php endif ?>
 

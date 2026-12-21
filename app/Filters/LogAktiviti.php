@@ -81,6 +81,7 @@ class LogAktiviti implements FilterInterface
         'manager.tiket.jabatan'       => ['Pindah Jabatan Tiket', 'Tiket Bantuan'],
         'manager.tiket.nota'          => ['Tambah Nota Tiket', 'Tiket Bantuan'],
         'manager.tetapansistem.simpan'     => ['Kemas Kini Tetapan Sistem', 'Tetapan Sistem'],
+        'manager.tetapansistem.tamat'      => ['Kemas Kini Tamat Tempoh', 'Tetapan Sistem'],
         'manager.tetapansistem.sesi'       => ['Tamatkan Sesi Pengguna', 'Tetapan Sistem'],
         'manager.tetapansistem.katalaluan' => ['Wajibkan Tukar Kata Laluan', 'Tetapan Sistem'],
         'manager.tetapansmtp.simpan'  => ['Kemas Kini Tetapan SMTP', 'Tetapan SMTP'],

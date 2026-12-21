@@ -10,7 +10,8 @@ namespace App\Libraries;
  *                3 -pelulus-> 5 (lulus) | 4 (tolak);  4 -hantar semula-> 2;  5 -bayar-> 6
  *   AKTIF        6 -dibuka-> 12 -hantar-> 13 -pelulus-> 6 (lulus) | 12 (tolak)
  *   TAMAT        6 -tarikh tamat-> 99
- *   PEMBAHARUAN  99 -bayar-> 7;  8 hingga 11: label sahaja, penghantaran & semakan belum dibina
+ *   PEMBAHARUAN  99 -bayar-> 7 -hantar-> 8 -kaunter-> 9 -penyemak-> 6 (lengkap; tanpa pelulus) | 10 (tidak lengkap)
+ *                10 -hantar semula-> 8;  11 tidak digunakan
  *
  * Nota: sistem lama (Pembekal-main) masih memakai 7 Tamat Tempoh, 8 Ditolak, 9 Dibuka Kemas Kini
  * dan 10 Semakan Kemas Kini.
@@ -39,6 +40,12 @@ final class StatusPermohonan
 
     /** Kemas kini syarikat aktif yang menunggu keputusan pelulus. */
     public const SEMAKAN_KEMASKINI = [self::AKTIF_DIHANTAR, self::AKTIF_DISEMAK];
+
+    /** Pembaharuan yang telah dibayar dan masih dalam proses. */
+    public const PEMBAHARUAN = [self::BAHARU_KEMASKINI, self::BAHARU_DIHANTAR, self::BAHARU_DITERIMA, self::BAHARU_DIPULANG];
+
+    /** Dipulangkan kepada pemohon bersama ulasan. */
+    public const PERLU_KEMASKINI = [self::DIPULANG, self::BAHARU_DIPULANG];
 
     /** kod => [label, nada warna] */
     public const SENARAI = [

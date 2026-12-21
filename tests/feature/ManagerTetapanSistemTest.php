@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\MenuPegawaiModel;
+use App\Models\SyarikatModel;
 use App\Models\TetapanSistemModel;
 use App\Models\UserModel;
 use CodeIgniter\Config\Factories;
@@ -22,6 +23,7 @@ final class ManagerTetapanSistemTest extends CIUnitTestCase
     public static int $masaTukar = 0;
     public static bool $adaLajur = true;
     public static int $role = 1;
+    public static array $luput = [];
 
     public static function hash(): string
     {
@@ -39,6 +41,7 @@ final class ManagerTetapanSistemTest extends CIUnitTestCase
         self::$masaTukar = time();
         self::$adaLajur  = true;
         self::$role      = 1;
+        self::$luput     = [];
 
         $filters                    = config(\Config\Filters::class);
         $filters->globals['before'] = array_filter($filters->globals['before'], static fn ($f, $k) => $f !== 'csrf' && $k !== 'csrf', ARRAY_FILTER_USE_BOTH);
@@ -87,6 +90,22 @@ final class ManagerTetapanSistemTest extends CIUnitTestCase
             public function update($id = null, $row = null): bool
             {
                 return true;
+            }
+        });
+        Factories::injectMock('models', SyarikatModel::class, new class () extends SyarikatModel {
+            public function __construct() {}
+
+            public function belumDitandaTamat(int $had = 100): array
+            {
+                return [array_map(static fn (int $v): array => ['vid' => $v, 'NamaSyarikat' => 'S <b>' . $v . '</b>', 'NoSijil' => '2020-1-A', 'TarikhTamat' => '2026-01-31'], ManagerTetapanSistemTest::$luput), count(ManagerTetapanSistemTest::$luput)];
+            }
+
+            public function kemasKiniTamatTempoh(): array
+            {
+                $v = ManagerTetapanSistemTest::$luput;
+                ManagerTetapanSistemTest::$luput = [];
+
+                return $v;
             }
         });
         Factories::injectMock('models', MenuPegawaiModel::class, new class () extends MenuPegawaiModel {
@@ -197,6 +216,25 @@ final class ManagerTetapanSistemTest extends CIUnitTestCase
         $this->pegawai()->post('manager/tetapan-sistem', self::borang())->assertRedirectTo(url_to('manager.dashboard'));
         $this->pegawai()->post('manager/tetapan-sistem/tamatkan-sesi', ['jenis' => 'public'])->assertRedirectTo(url_to('manager.dashboard'));
         $this->assertSame([], self::$tulis);
+    }
+
+    public function testTamatTempoh(): void
+    {
+        $url = url_to('manager.tetapansistem.tamat');
+        $this->assertStringNotContainsString($url, $this->pegawai()->get('manager/tetapan-sistem')->getBody());
+
+        self::$luput = [5, 6];
+        $html = $this->pegawai()->get('manager/tetapan-sistem')->getBody();
+        foreach ([$url, '2 permohonan telah melepasi tarikh tamat', 'S &lt;b&gt;5&lt;/b&gt;', '31/01/2026'] as $teks) {
+            $this->assertStringContainsString($teks, $html);
+        }
+
+        self::$menu = [1];
+        $this->pegawai()->post('manager/tetapan-sistem/tamat-tempoh')->assertRedirectTo(url_to('manager.dashboard'));
+        $this->assertCount(2, self::$luput);
+        self::$menu = [1, 21];
+        $this->pegawai()->post('manager/tetapan-sistem/tamat-tempoh')->assertSessionHas('success', '2 permohonan telah ditukar kepada Telah Tamat Tempoh.');
+        $this->pegawai()->post('manager/tetapan-sistem/tamat-tempoh')->assertSessionHas('info');
     }
 
     public function testSimpanTetapan(): void

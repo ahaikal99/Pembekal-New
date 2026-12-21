@@ -3,6 +3,7 @@
 namespace App\Controllers\Manager;
 
 use App\Libraries\LogSistem;
+use App\Models\SyarikatModel;
 use App\Models\TetapanSistemModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -12,6 +13,7 @@ use DateTimeImmutable;
  * Menu "Tetapan Sistem" (ID 21), setara Tetapan::sistem sistem lama (kunci system_settings sama):
  *  - Buka / tutup portal pemohon, portal pegawai & pembayaran (serta-merta atau mengikut jadual)
  *  - Tempoh luput kata laluan pemohon & pegawai
+ *  - Semak & tukar syarikat aktif yang melepasi TarikhTamat kepada Telah Tamat Tempoh
  *  - Tamatkan semua sesi; wajibkan semua pengguna menukar kata laluan
  */
 class TetapanSistem extends ManagerController
@@ -39,7 +41,11 @@ class TetapanSistem extends ManagerController
             $keadaan[$s] = $this->model()->penutupan($s);
         }
 
+        [$luput, $bilLuput] = model(SyarikatModel::class)->belumDitandaTamat();
+
         return view('manager/tetapan_sistem', [
+            'luput'       => $luput,
+            'bilLuput'    => $bilLuput,
             'title'       => 'Tetapan Sistem',
             'menu'        => 'tetapan-sistem',
             'pegawai'     => $pegawai,
@@ -120,6 +126,19 @@ class TetapanSistem extends ManagerController
         }
 
         return redirect()->route('manager.tetapansistem')->with('success', $mesej);
+    }
+
+    /** Tukar semua syarikat aktif yang telah melepasi TarikhTamat kepada Telah Tamat Tempoh (99). */
+    public function tamatTempoh(): RedirectResponse
+    {
+        $pegawai = $this->wajibMenu(self::MENU);
+        $vid     = model(SyarikatModel::class)->kemasKiniTamatTempoh();
+        if ($vid === []) {
+            return redirect()->route('manager.tetapansistem')->with('info', 'Tiada permohonan yang perlu dikemas kini.');
+        }
+        LogSistem::catat('Kemas Kini Tamat Tempoh', self::MODUL_LOG, ['jumlah' => count($vid), 'vid' => $vid], (int) $pegawai['id']);
+
+        return redirect()->route('manager.tetapansistem')->with('success', count($vid) . ' permohonan telah ditukar kepada Telah Tamat Tempoh.');
     }
 
     public function tamatkanSesi(): RedirectResponse

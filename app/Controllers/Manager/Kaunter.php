@@ -12,7 +12,7 @@ use CodeIgniter\HTTP\RedirectResponse;
 /**
  * Kaunter: menu "Tindakan Kaunter" (ID 2, termasuk tab Belum Dihantar) dan
  * "Telah Diterima Kaunter" (ID 3). Pegawai kaunter menyemak dokumen fizikal
- * permohonan yang telah dihantar dan mengesahkan penerimaannya (status 1 -> 2).
+ * permohonan yang telah dihantar dan mengesahkan penerimaannya (status 1 -> 2, pembaharuan 8 -> 9).
  */
 class Kaunter extends ManagerController
 {
@@ -114,13 +114,13 @@ class Kaunter extends ManagerController
         }
 
         $p = ctype_digit($vid) ? $this->model()->cari((int) $vid) : null;
-        if ($p === null || ! in_array((int) $p['status'], [KaunterModel::STATUS_DIHANTAR, KaunterModel::STATUS_DITERIMA], true)) {
+        if ($p === null || ! in_array((int) $p['status'], [...KaunterModel::STATUS_DIHANTAR, ...KaunterModel::STATUS_DITERIMA], true)) {
             throw new RedirectException(redirect()->to(self::laluanTab(in_array(self::MENU_TINDAKAN, $akses, true) ? 'tindakan' : 'diterima'))
                 ->with('warning', $p === null ? 'Permohonan tidak ditemui.' : 'Permohonan ini belum dihantar oleh pemohon.'));
         }
 
         // Dihantar: hanya pegawai Tindakan Kaunter. Diterima: Tindakan atau Telah Diterima Kaunter.
-        if ((int) $p['status'] === KaunterModel::STATUS_DIHANTAR && ! in_array(self::MENU_TINDAKAN, $akses, true)) {
+        if (in_array((int) $p['status'], KaunterModel::STATUS_DIHANTAR, true) && ! in_array(self::MENU_TINDAKAN, $akses, true)) {
             self::tolak();
         }
 
@@ -130,7 +130,7 @@ class Kaunter extends ManagerController
     public function semak(string $vid): string
     {
         [$pegawai, $p] = $this->permohonan($vid);
-        $diterima = (int) $p['status'] === KaunterModel::STATUS_DITERIMA;
+        $diterima = in_array((int) $p['status'], KaunterModel::STATUS_DITERIMA, true);
         $akses    = $this->aksesKaunter($pegawai);
 
         return view('manager/kaunter/semak', [

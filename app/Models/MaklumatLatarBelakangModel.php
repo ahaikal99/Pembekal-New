@@ -19,12 +19,15 @@ class MaklumatLatarBelakangModel extends Model
     /** Langkah proses yang dipaparkan kepada pemohon. */
     public const LANGKAH = ['Dihantar', 'Semakan', 'Kelulusan', 'Bayaran', 'Aktif'];
 
+    /** Langkah pembaharuan: dibayar dahulu, dan diluluskan terus oleh penyemak. */
+    public const LANGKAH_PEMBAHARUAN = ['Bayaran', 'Dihantar', 'Kaunter', 'Semakan', 'Aktif'];
+
     /** Label status kepada pemohon (jadual status_permohonan; drop_statuspengesahan tidak lagi tepat). */
     public static function labelStatus(mixed $kod, ?string $lalai): string
     {
         return match (true) {
             ! is_numeric($kod)                         => (string) $lalai,
-            (int) $kod === StatusPermohonan::DIPULANG => 'Perlu Kemaskini',
+            in_array((int) $kod, StatusPermohonan::PERLU_KEMASKINI, true) => 'Perlu Kemaskini',
             default                                    => StatusPermohonan::SENARAI[(int) $kod][0] ?? (string) $lalai,
         };
     }
@@ -32,7 +35,6 @@ class MaklumatLatarBelakangModel extends Model
     /** Status permohonan yang masih dalam proses (ulasan kemaskini masih relevan). */
     private const STATUS_DALAM_PROSES = [
         StatusPermohonan::DRAF, StatusPermohonan::DIHANTAR, StatusPermohonan::DITERIMA,
-        StatusPermohonan::BAHARU_DIHANTAR, StatusPermohonan::BAHARU_DITERIMA,
     ];
 
     protected $table         = 'maklumat_latar_belakang';
@@ -62,7 +64,7 @@ class MaklumatLatarBelakangModel extends Model
             ->get()
             ->getResultArray();
 
-        $dipulangkan = array_filter($rows, static fn (array $r): bool => (int) $r['status'] === PenyemakModel::STATUS_KEMASKINI_SEMULA);
+        $dipulangkan = array_filter($rows, static fn (array $r): bool => in_array((int) $r['status'], StatusPermohonan::PERLU_KEMASKINI, true));
         $ulasan      = (new PermohonanModel($this->db))->ulasanDipulangkan(array_column($dipulangkan, 'vid'));
 
         $resit       = (new BayaranModel($this->db))->resitTerkini(array_column($rows, 'vid'), $userId);
@@ -251,9 +253,10 @@ class MaklumatLatarBelakangModel extends Model
         $kemaskini  = ! $aktif
             && $r['kaunter_status'] !== null && (int) $r['kaunter_status'] === 0
             && in_array($kod ?? 0, self::STATUS_DALAM_PROSES, true);
-        $dipulangkan = ! $aktif && $kod === PenyemakModel::STATUS_KEMASKINI_SEMULA;
+        $dipulangkan = ! $aktif && in_array($kod, StatusPermohonan::PERLU_KEMASKINI, true);
         $perluBayar  = ! $aktif && BayaranModel::perluBayar($r);
-        $bukaBaharui = ! $aktif && in_array($kod, [StatusPermohonan::BAHARU_KEMASKINI, StatusPermohonan::BAHARU_DIPULANG], true);
+        $bukaBaharui = ! $aktif && $kod === StatusPermohonan::BAHARU_KEMASKINI;
+        $pembaharuan = ! $aktif && in_array($kod, StatusPermohonan::PEMBAHARUAN, true);
         $pernahSijil = in_array($kod, [5, 6, StatusPermohonan::TAMAT_TEMPOH], true) || trim((string) $r['NoSijil']) !== '';
 
         // Keadaan utama kad (menentukan warna & tindakan)
@@ -267,12 +270,13 @@ class MaklumatLatarBelakangModel extends Model
             default                  => 'draf',
         };
 
-        // Kedudukan dalam langkah proses (indeks LANGKAH yang sedang berjalan)
+        // Kedudukan dalam langkah proses (indeks LANGKAH / LANGKAH_PEMBAHARUAN yang sedang berjalan)
         $langkah = match (true) {
+            $pembaharuan => [StatusPermohonan::BAHARU_DIHANTAR => 2, StatusPermohonan::BAHARU_DITERIMA => 3][$kod] ?? 1,
             $aktif || $keadaan === 'tamat' => 4,
             $perluBayar || $kod === 11     => 3,
             $kod === 3                     => 2,
-            in_array($kod, [1, 2, 4, 8, 9], true) => 1,
+            in_array($kod, [1, 2, 4], true) => 1,
             default                        => 0,
         };
 
@@ -290,6 +294,7 @@ class MaklumatLatarBelakangModel extends Model
             'status_label'   => self::labelStatus($kod, $r['nama_status'] ?? ''),
             'keadaan'        => $keadaan,
             'langkah'        => $langkah,
+            'langkah_nama'   => $pembaharuan ? self::LANGKAH_PEMBAHARUAN : self::LANGKAH,
             'perlu_baharui'  => $keadaan === 'tamat' && BayaranModel::perluBaharui($r),
             'ulasan'         => match (true) {
                 $dipulangkan => trim((string) ($pulangan['ulasan'] ?? '')),

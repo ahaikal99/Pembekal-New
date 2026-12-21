@@ -30,6 +30,8 @@ class PapanPemukaPegawaiModel extends Model
         StatusPermohonan::DIHANTAR => 'Menunggu kaunter',
         StatusPermohonan::DITERIMA => 'Menunggu penyemak',
         StatusPermohonan::DISEMAK  => 'Menunggu pelulus',
+        StatusPermohonan::BAHARU_DIHANTAR => 'Menunggu kaunter',
+        StatusPermohonan::BAHARU_DITERIMA => 'Menunggu penyemak',
     ];
 
     /** Kiraan utama (kad KPI). */
@@ -38,8 +40,8 @@ class PapanPemukaPegawaiModel extends Model
         $hariIni = date('Y-m-d');
         $r = $this->db->query(
             'SELECT
-                SUM(status = 1) AS kaunter,
-                SUM(status = 2) AS semak,
+                SUM(status IN (1, 8)) AS kaunter,
+                SUM(status IN (2, 9)) AS semak,
                 SUM(status = 3) AS kelulusan,
                 SUM(StatusSyarikat = 1 AND TarikhTamat >= ?) AS aktif,
                 SUM(StatusSyarikat = 1 AND TarikhTamat BETWEEN ? AND ?) AS tamat30,

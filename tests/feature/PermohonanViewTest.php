@@ -94,14 +94,14 @@ final class PermohonanViewTest extends CIUnitTestCase
         $this->assertStringContainsString($bayar, $html);
         $this->assertStringNotContainsString('Permohonan telah dihantar', $html);
 
-        // Telah dibayar (status 7): borang dibuka, penghantaran belum dibina
+        // Telah dibayar (status 7): borang dibuka dan boleh dihantar
         $lb   = ['status' => '7', 'Lock' => '0'] + $lb;
         $html = $this->render('pembaharuan', ['perluBaharui' => false, 'status' => ['pembaharuan' => true]], true, $lb);
         $this->assertStringContainsString('Bayaran pembaharuan telah diterima', $html);
         $this->assertStringNotContainsString($bayar, $html);
         $html = $this->render('akuan', ['perluBaharui' => false, 'belumLengkap' => []], true, $lb);
-        $this->assertStringContainsString('belum dibuka', $html);
-        $this->assertStringNotContainsString('Hantar Permohonan', $html);
+        $this->assertStringContainsString('Hantar Permohonan', $html);
+        $this->assertStringContainsString('ke kaunter PAIP', $html);
     }
 
     public function testLatarBelakangMedanUtama(): void
